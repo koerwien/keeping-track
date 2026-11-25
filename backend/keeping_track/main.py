@@ -29,7 +29,6 @@ class StatusBody(BaseModel):
 class CaptureBody(BaseModel):
     parent: str | None = None
     name: str
-    status: str | None = None
 
 
 class StateBody(BaseModel):
@@ -143,10 +142,8 @@ def create_app(nodes_dir: Path) -> FastAPI:
     async def capture(body: CaptureBody):
         if not body.name or "/" in body.name or "\\" in body.name:
             raise HTTPException(status_code=400, detail="invalid name")
-        if body.status is not None and body.status not in STATUS_VOCAB:
-            raise HTTPException(status_code=400, detail="unknown status")
         try:
-            stem, created = store.capture(body.parent, body.name, body.status)
+            stem, created = store.capture(body.parent, body.name)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         stems = [s for s in (body.parent, stem) if s]

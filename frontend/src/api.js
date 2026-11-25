@@ -27,8 +27,7 @@ export const api = {
   resolve: (stem) => request(`/api/node/${enc(stem)}/resolve`, { method: 'POST' }),
   saveProse: (stem, prose) => request(`/api/node/${enc(stem)}`, json('PUT', { prose })),
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
-  capture: (parent, name, status) =>
-    request('/api/capture', json('POST', { parent, name, status })),
+  capture: (parent, name) => request('/api/capture', json('POST', { parent, name })),
   remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),
   orphans: () => request('/api/orphans'),
   sweep: () => request('/api/orphans/sweep', { method: 'POST' }),

@@ -192,15 +192,15 @@ surveying.
 │   ▸ learn-rust                (doing)                  │
 │   ▸ taxes 2026                (todo)                   │
 │                                                       │
-│   [ + new …                   ] ⏎ todo · ⇧⏎ note     │
+│   [ + new …                             ] ⏎            │
 └──────────────────────────────────────────────────────┘
 ```
 
 - Home is **virtual** — a query, not a file. It cannot be deleted or
   lost; an empty forest shows an empty home with just the capture box.
-- **Capture on home creates a root:** a bare `<title>.txt` — a new
+- **Capture on home creates a root:** an empty `<title>.txt` — a new
   top-level hierarchy, or just a stray note if that's what you want.
-  `⏎` → `status: todo`; `⇧⏎` → plain note.
+  New roots start with no status: the segmented control decides later.
 - **First screen:** the last position recorded in `.keeping-track/`,
   falling back to home — and if that file no longer exists, also
   home. `↑ up` from any root leads here.
@@ -222,7 +222,7 @@ surveying.
 │   ▸ declare deductible X                  (done)                │
 │   ▸ an unwritten ghost              (unwritten)                │
 │                                                               │
-│   [ + capture …                        ] ⏎ todo · ⇧⏎ note    │
+│   [ + capture …                        ] ⏎            │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -245,8 +245,8 @@ surveying.
 - **Quick capture** (the two-part act): append `- <title>` to this
   node's text (end of file) — an unwritten child, exactly like a
   hand-typed dash line (it materializes as todo when opened). Capture
-  on home creates the root file directly — status `todo` on `⏎`,
-  plain note on `⇧⏎` (keys that only matter there).
+  on home creates an empty root file directly. The capture keys are
+  gone: one behavior, one key (`⏎`).
 - **Status control:** `todo / doing / done` plus `—` — unset, which
   removes the line and de-taskifies the file.
 
@@ -371,7 +371,7 @@ reversible:
   adoption.
 - **Leading whitespace before `- ` is ignored** — indentation is
   cosmetic; a pasted outline flattens into this node's children.
-- **Capture keys:** on home, `⏎` = root file with `status: todo`,
-  `⇧⏎` = plain note. On a node page, capture only adds the unwritten
-  child either way — it materializes as todo when opened.
+- **Capture key:** `⏎` adds a root (home, an empty file) or a child
+  (a node page, only the unwritten dash line — it materializes as
+  todo when opened). No shift-variant: capture has one behavior.
 - **One confirm** on `✕ del`; none anywhere else.

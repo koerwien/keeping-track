@@ -15,12 +15,13 @@ def store(tmp_path):
 # --- capture ---
 
 def test_capture_root_and_child(store):
-    stem, created = store.capture(None, "welcome", "todo")
+    stem, created = store.capture(None, "welcome")
     assert created and stem == "welcome"
-    assert (store.nodes / "welcome.txt").read_text() == "status: todo\n\n"
+    # a new root starts with no status: the segmented control decides later
+    assert (store.nodes / "welcome.txt").read_text() == ""
 
     # a child is only the dash line — an unwritten child, like hand-typed
-    child, created = store.capture("welcome", "keep_track", None)
+    child, created = store.capture("welcome", "keep_track")
     assert not created
     assert not (store.nodes / "welcome_keep__track.txt").exists()
     assert "- keep_track\n" in store.read_raw("welcome")
@@ -28,26 +29,26 @@ def test_capture_root_and_child(store):
 
 def test_capture_adopts_existing_root(store):
     store.write_raw("orphan", "precious content\n")
-    stem, created = store.capture(None, "orphan", "todo")
+    stem, created = store.capture(None, "orphan")
     assert not created
     # adopted as-is, never overwritten
     assert store.read_raw("orphan") == "precious content\n"
 
 
 def test_capture_adopts_existing_child(store):
-    store.capture(None, "parent", None)
+    store.capture(None, "parent")
     # the file's stem escapes the child name's underscore: "hidden_child"
     store.write_raw("parent_hidden__child", "keep me\n")
-    _, created = store.capture("parent", "hidden_child", "todo")
+    _, created = store.capture("parent", "hidden_child")
     assert not created
     assert store.read_raw("parent_hidden__child") == "keep me\n"
     assert "- hidden_child\n" in store.read_raw("parent")
 
 
 def test_capture_appends_at_end_after_existing_children(store):
-    store.capture(None, "root", None)
-    store.capture("root", "first", None)
-    store.capture("root", "second", None)
+    store.capture(None, "root")
+    store.capture("root", "first")
+    store.capture("root", "second")
     raw = store.read_raw("root")
     assert raw.index("- first\n") < raw.index("- second\n")
 
@@ -55,8 +56,9 @@ def test_capture_appends_at_end_after_existing_children(store):
 # --- read_node ---
 
 def test_read_node_children_status_and_ghosts(store):
-    store.capture(None, "root", "doing")
-    store.capture("root", "materialized", None)
+    store.capture(None, "root")
+    store.set_status("root", "doing")
+    store.capture("root", "materialized")
     store.resolve("root_materialized")  # the ghost becomes a todo file
     node = store.read_node("root")
     assert node["status"] == "doing"
@@ -80,9 +82,9 @@ def test_read_node_children_status_and_ghosts(store):
 # --- delete ---
 
 def test_delete_scratches_first_dash_line(store):
-    store.capture(None, "root", None)
-    store.capture("root", "child", None)
-    store.capture("root", "child", None)  # duplicate line, same child
+    store.capture(None, "root")
+    store.capture("root", "child")
+    store.capture("root", "child")  # duplicate line, same child
     assert store.read_raw("root").count("- child\n") == 2
     store.delete("root_child")
     assert not (store.nodes / "root_child.txt").exists()
@@ -90,9 +92,9 @@ def test_delete_scratches_first_dash_line(store):
 
 
 def test_delete_takes_the_subtree(store):
-    store.capture(None, "root", None)
-    store.capture("root", "child", None)
-    store.capture("root_child", "grandchild", None)
+    store.capture(None, "root")
+    store.capture("root", "child")
+    store.capture("root_child", "grandchild")
     store.resolve("root_child")  # materialize the subtree
     store.resolve("root_child_grandchild")
     count = store.delete("root_child")
@@ -103,7 +105,7 @@ def test_delete_takes_the_subtree(store):
 
 
 def test_delete_root_removes_just_the_file(store):
-    store.capture(None, "solo", None)
+    store.capture(None, "solo")
     assert store.delete("solo")
     assert not (store.nodes / "solo.txt").exists()
 
@@ -111,11 +113,11 @@ def test_delete_root_removes_just_the_file(store):
 # --- rename ---
 
 def test_rename_root_cascades_filenames_only(store):
-    store.capture(None, "old", None)
-    store.capture("old", "child", None)
-    store.capture("old_child", "grand", None)
-    store.capture("old", "other", None)
-    store.capture(None, "keep__me", None)  # unrelated root, escaped stem
+    store.capture(None, "old")
+    store.capture("old", "child")
+    store.capture("old_child", "grand")
+    store.capture("old", "other")
+    store.capture(None, "keep__me")  # unrelated root, escaped stem
     store.resolve("old_child")  # renames cascade over materialized files
     store.resolve("old_child_grand")
 
@@ -133,17 +135,17 @@ def test_rename_root_cascades_filenames_only(store):
 
 
 def test_rename_rewrites_parent_dash_line_in_place(store):
-    store.capture(None, "root", None)
-    store.capture("root", "first", None)
-    store.capture("root", "kid", None)
-    store.capture("root", "last", None)
+    store.capture(None, "root")
+    store.capture("root", "first")
+    store.capture("root", "kid")
+    store.capture("root", "last")
     store.resolve("root_kid")  # rename works on materialized nodes
     store.rename("root_kid", "renamed")
     assert store.read_raw("root") == "- first\n- renamed\n- last\n"
 
 
 def test_rename_escaped_name(store):
-    store.capture(None, "root", None)
+    store.capture(None, "root")
     store.rename("root", "my_var")
     # the root's own name escapes: my_var → my__var.txt
     assert (store.nodes / "my__var.txt").exists()
@@ -151,9 +153,9 @@ def test_rename_escaped_name(store):
 
 def test_rename_prefix_false_positive(store):
     # a root named "test_" lives in "test__.txt" — NOT a descendant of "test"
-    store.capture(None, "test", None)
-    store.capture("test", "child", None)
-    store.capture(None, "test_", None)
+    store.capture(None, "test")
+    store.capture("test", "child")
+    store.capture(None, "test_")
     store.resolve("test_child")  # materialize, so the rename cascade has it
     store.rename("test", "new")
     assert (store.nodes / "test__.txt").exists()
@@ -161,14 +163,14 @@ def test_rename_prefix_false_positive(store):
 
 
 def test_rename_onto_existing_fails(store):
-    store.capture(None, "a", None)
-    store.capture(None, "b", None)
+    store.capture(None, "a")
+    store.capture(None, "b")
     with pytest.raises(ValueError):
         store.rename("a", "b")
 
 
 def test_rename_same_name_is_noop(store):
-    store.capture(None, "same", None)
+    store.capture(None, "same")
     store.rename("same", "same")
     assert (store.nodes / "same.txt").exists()
 
@@ -176,9 +178,9 @@ def test_rename_same_name_is_noop(store):
 # --- prose saves follow dash-line edits (an edited line is a rename) ---
 
 def test_write_prose_renames_edited_dash_line(store):
-    store.capture(None, "root", None)
-    store.capture("root", "old", None)  # "- old\n" in root
-    store.capture("root_old", "grand", None)
+    store.capture(None, "root")
+    store.capture("root", "old")  # "- old\n" in root
+    store.capture("root_old", "grand")
     store.resolve("root_old")  # renames only apply to materialized children
     store.resolve("root_old_grand")
     store.write_prose("root", "- new\n")  # the dash line "old" → "new"
@@ -191,9 +193,9 @@ def test_write_prose_renames_edited_dash_line(store):
 
 
 def test_write_prose_mid_list_edit(store):
-    store.capture(None, "root", None)
+    store.capture(None, "root")
     for name in ("a", "b", "c"):
-        store.capture("root", name, None)
+        store.capture("root", name)
         store.resolve(f"root_{name}")  # materialize, so the edit renames
     store.write_prose("root", "- a\n- x\n- c\n")
     assert (store.nodes / "root_a.txt").exists()
@@ -203,8 +205,8 @@ def test_write_prose_mid_list_edit(store):
 
 
 def test_write_prose_new_line_stays_ghost(store):
-    store.capture(None, "root", None)
-    store.capture("root", "a", None)
+    store.capture(None, "root")
+    store.capture("root", "a")
     store.write_prose("root", "- a\n- b\n")  # added, nothing removed
     child = store.read_node("root")["children"][1]
     assert child["name"] == "b"
@@ -213,9 +215,9 @@ def test_write_prose_new_line_stays_ghost(store):
 
 
 def test_write_prose_removed_line_deletes_subtree(store):
-    store.capture(None, "root", None)
-    store.capture("root", "a", None)
-    store.capture("root_a", "sub", None)
+    store.capture(None, "root")
+    store.capture("root", "a")
+    store.capture("root_a", "sub")
     store.resolve("root_a")  # materialize the subtree
     store.resolve("root_a_sub")
     store.write_prose("root", "")  # line removed → the node goes with it
@@ -225,8 +227,8 @@ def test_write_prose_removed_line_deletes_subtree(store):
 
 
 def test_orphans_and_sweep(store):
-    store.capture(None, "root", None)
-    store.capture("root", "kid", None)
+    store.capture(None, "root")
+    store.capture("root", "kid")
     store.resolve("root_kid")  # a materialized child is not an orphan
     store.write_raw("hidden_stray", "unreferenced\n")  # parent "hidden" doesn't exist
     store.write_raw("hidden_stray_kid", "orphan of the orphan\n")
@@ -239,9 +241,9 @@ def test_orphans_and_sweep(store):
 
 
 def test_write_prose_reorder_does_not_rename(store):
-    store.capture(None, "root", None)
-    store.capture("root", "a", None)
-    store.capture("root", "b", None)
+    store.capture(None, "root")
+    store.capture("root", "a")
+    store.capture("root", "b")
     store.resolve("root_a")
     store.resolve("root_b")
     store.write_prose("root", "- b\n- a\n")  # pure reorder
@@ -250,7 +252,7 @@ def test_write_prose_reorder_does_not_rename(store):
 
 
 def test_write_prose_ghost_edit_stays_ghost(store):
-    store.capture(None, "root", None)
+    store.capture(None, "root")
     store.write_prose("root", "- ghost\n")
     store.write_prose("root", "- renamed\n")  # a ghost being renamed: no file to move
     child = store.read_node("root")["children"][0]
@@ -274,8 +276,8 @@ def test_resolve_adopts_orphan_without_overwrite(store):
 
 
 def test_read_node_children_hints(store):
-    store.capture(None, "root", None)
-    store.capture("root", "kid", None)
+    store.capture(None, "root")
+    store.capture("root", "kid")
     store.write_prose("root_kid", "first line here\n- not content\n")
     node = store.read_node("root")
     # the hint skips dash lines (those declare subnodes, not content)
@@ -283,16 +285,16 @@ def test_read_node_children_hints(store):
 
 
 def test_hint_caps_at_three_lines(store):
-    store.capture(None, "root", None)
-    store.capture("root", "kid", None)
+    store.capture(None, "root")
+    store.capture("root", "kid")
     store.write_prose("root_kid", "one\ntwo\nthree\nfour\n- not content\n")
     node = store.read_node("root")
     assert node["children"][0]["hint"] == "one\ntwo\nthree"
 
 
 def test_diff_dash_lines(store):
-    store.capture(None, "root", None)
-    store.capture("root", "kid", None)
+    store.capture(None, "root")
+    store.capture("root", "kid")
     store.resolve("root_kid")  # renames only apply to materialized children
     plan = store.diff_dash_lines("root", "- kid\n", "- renamed\n")
     assert plan == {"renames": [["kid", "renamed"]], "deletions": []}
@@ -305,16 +307,16 @@ def test_diff_dash_lines(store):
 # --- home ---
 
 def test_roots_sorted_alphabetically(store):
-    store.capture(None, "zzz", None)
-    store.capture(None, "aaa", None)
+    store.capture(None, "zzz")
+    store.capture(None, "aaa")
     # a stable order: status edits touch files and must not reorder
     os.utime(store.nodes / "aaa.txt", (1, 1))
     assert [r["stem"] for r in store.roots()] == ["aaa", "zzz"]
 
 
 def test_roots_excludes_children_and_non_txt(store):
-    store.capture(None, "root", None)
-    store.capture("root", "child", None)
+    store.capture(None, "root")
+    store.capture("root", "child")
     (store.nodes / ".gitkeep").touch()
     assert [r["stem"] for r in store.roots()] == ["root"]
 
@@ -330,7 +332,8 @@ def test_last_position_round_trip(store):
 # --- prose / status writes ---
 
 def test_write_prose_preserves_status(store):
-    store.capture(None, "task", "doing")
+    store.capture(None, "task")
+    store.set_status("task", "doing")
     store.write_prose("task", "hello\n")
     node = store.read_node("task")
     assert node["status"] == "doing"
@@ -338,7 +341,7 @@ def test_write_prose_preserves_status(store):
 
 
 def test_set_status_round_trip(store):
-    store.capture(None, "note", None)
+    store.capture(None, "note")
     store.write_prose("note", "words\n")
     store.set_status("note", "done")
     assert store.read_raw("note") == "status: done\n\nwords\n"

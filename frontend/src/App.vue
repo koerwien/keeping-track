@@ -139,14 +139,11 @@ async function flushSave() {
 
 // --- capture: two-part act, ⏎ = todo, ⇧⏎ = plain note ---
 
-async function submitCapture(status) {
+async function submitCapture() {
   const name = capture.value.trim()
   if (!name) return
-  const parent = view.value === 'node' ? node.value.stem : null
-  // on a node page, capture only adds the unwritten child — the status
-  // keys only matter on home, where capture creates the root file
   try {
-    await api.capture(parent, name, parent === null ? status : null)
+    await api.capture(view.value === 'node' ? node.value.stem : null, name)
     capture.value = ''
     if (view.value === 'node') setNode(await api.node(node.value.stem))
     else await refreshHome()
@@ -230,7 +227,7 @@ onBeforeUnmount(() => {
         </li>
       </ul>
       <p v-if="!roots.length" class="empty">
-        The forest is empty. Capture a root below — ⏎ makes it a task, ⇧⏎ a note.
+        The forest is empty. Capture a root below.
       </p>
       <button
         v-if="orphans.length"
@@ -247,10 +244,9 @@ onBeforeUnmount(() => {
         <input
           v-model="capture"
           placeholder="+ new root …"
-          @keydown.enter.exact.prevent="submitCapture('todo')"
-          @keydown.shift.enter.prevent="submitCapture(null)"
+          @keydown.enter.exact.prevent="submitCapture()"
         />
-        <span class="hint">⏎ todo · ⇧⏎ note</span>
+        <span class="hint">⏎ add a root</span>
       </div>
     </div>
 
@@ -338,10 +334,9 @@ onBeforeUnmount(() => {
         <input
           v-model="capture"
           placeholder="+ capture …"
-          @keydown.enter.exact.prevent="submitCapture('todo')"
-          @keydown.shift.enter.prevent="submitCapture(null)"
+          @keydown.enter.exact.prevent="submitCapture()"
         />
-        <span class="hint">{{ view === 'home' ? '⏎ todo · ⇧⏎ note' : '⏎ add a child' }}</span>
+        <span class="hint">⏎ add a child</span>
       </div>
     </div>
   </div>

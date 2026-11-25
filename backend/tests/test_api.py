@@ -17,15 +17,16 @@ def test_home_empty(client):
 
 def test_capture_and_node(client):
     stem = client.post(
-        "/api/capture", json={"parent": None, "name": "welcome", "status": "todo"}
+        "/api/capture", json={"parent": None, "name": "welcome"}
     ).json()["stem"]
     assert stem == "welcome"
 
     node = client.get(f"/api/node/{stem}").json()
     assert node["name"] == "welcome"
-    assert node["status"] == "todo"
+    # a new root starts with no status: the segmented control decides later
+    assert node["status"] is None
 
-    client.post("/api/capture", json={"parent": stem, "name": "child one", "status": None})
+    client.post("/api/capture", json={"parent": stem, "name": "child one"})
     node = client.get(f"/api/node/{stem}").json()
     assert node["children"][0]["name"] == "child one"
     assert node["children"][0]["stem"] == "welcome_child one"
@@ -41,11 +42,13 @@ def test_resolve_creates_ghost(client):
 
 
 def test_save_prose_and_status(client):
-    client.post("/api/capture", json={"parent": None, "name": "n", "status": "todo"})
+    client.post("/api/capture", json={"parent": None, "name": "n"})
     client.put("/api/node/n", json={"prose": "hello\n"})
     node = client.get("/api/node/n").json()
     assert node["prose"] == "hello\n"
-    assert node["status"] == "todo"
+
+    client.patch("/api/node/n", json={"status": "todo"})
+    assert client.get("/api/node/n").json()["status"] == "todo"
 
     client.patch("/api/node/n", json={"status": "done"})
     assert client.get("/api/node/n").json()["status"] == "done"
@@ -57,33 +60,34 @@ def test_save_prose_and_status(client):
 
 
 def test_delete_scratches_parent_line(client):
-    client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
-    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
     client.delete("/api/node/root_kid")
     assert client.get("/api/node/root_kid").json()["exists"] is False
     assert client.get("/api/node/root").json()["children"] == []
 
 
 def test_rename_endpoint(client):
-    client.post("/api/capture", json={"parent": None, "name": "old", "status": "todo"})
+    client.post("/api/capture", json={"parent": None, "name": "old"})
+    client.patch("/api/node/old", json={"status": "todo"})
     r = client.post("/api/node/old/rename", json={"name": "brand new"})
     assert r.status_code == 200
     assert r.json()["stem"] == "brand new"
     assert client.get("/api/node/old").json()["exists"] is False
     node = client.get("/api/node/brand%20new").json()
     assert node["name"] == "brand new"
-    assert node["status"] == "todo"
+    assert node["status"] == "todo"  # the rename preserves the status
 
     # renaming onto an existing node is refused
-    client.post("/api/capture", json={"parent": None, "name": "other", "status": None})
+    client.post("/api/capture", json={"parent": None, "name": "other"})
     assert client.post(
         "/api/node/other/rename", json={"name": "brand new"}
     ).status_code == 400
 
 
 def test_put_prose_removing_line_deletes_subtree(client):
-    client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
-    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
     client.put("/api/node/root", json={"prose": ""})
     assert client.get("/api/node/root_kid").json()["exists"] is False
     assert client.get("/api/orphans").json() == {"orphans": []}
@@ -97,8 +101,8 @@ def test_orphans_and_sweep(client):
 
 
 def test_preview_diff(client):
-    client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
-    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
     client.post("/api/node/root_kid/resolve")  # renames need a materialized child
     plan = client.post(
         "/api/node/root/preview-diff", json={"prose": "- renamed\n"}
@@ -116,7 +120,7 @@ def test_state_round_trip(client):
 
 def test_invalid_inputs_rejected(client):
     assert client.post(
-        "/api/capture", json={"parent": None, "name": "a/b", "status": None}
+        "/api/capture", json={"parent": None, "name": "a/b"}
     ).status_code == 400
     assert client.patch("/api/node/x", json={"status": "later"}).status_code == 400
     # a slash can never reach the stem: the router rejects %2F before the handler

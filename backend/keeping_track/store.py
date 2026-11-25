@@ -151,19 +151,20 @@ class Store:
 
     # --- capture & delete ---
 
-    def capture(self, parent: str | None, name: str, status: str | None) -> tuple[str, bool]:
+    def capture(self, parent: str | None, name: str) -> tuple[str, bool]:
         """Capture: a child is only the `- <name>` line appended at the end
         of the parent's prose — an unwritten child, exactly like a
         hand-typed dash line (it materializes as todo when opened). A root
-        has no parent prose to live in, so its file is created directly
-        (adopted as-is if it exists — never overwritten)."""
+        has no parent prose to live in, so an empty file is created directly
+        (adopted as-is if it exists — never overwritten). New roots start
+        with no status: the segmented control decides later."""
         if not name or "/" in name or "\\" in name:
             raise ValueError(f"invalid name: {name!r}")
         stem = forest.child_stem(parent, name)
         if parent is None:
             created = not self.exists(stem)
             if created:
-                self.write_raw(stem, forest.join_content(status, ""))
+                self.write_raw(stem, "")
             return stem, created
         if not self.exists(parent):
             # the dash line has to live in the parent's prose: the parent
