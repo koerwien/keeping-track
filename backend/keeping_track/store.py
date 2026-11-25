@@ -98,10 +98,11 @@ class Store:
 
         One rule, three consequences (DESIGN.md §2.3): ghosts materialize,
         outline-first authoring works, and orphans are adopted — never
-        overwritten.
+        overwritten. A materialized node starts as todo: opening it is
+        choosing to work on it.
         """
         if not self.exists(stem):
-            self.write_raw(stem, "")
+            self.write_raw(stem, forest.join_content("todo", ""))
         return self.read_node(stem)
 
     def write_prose(self, stem: str, prose: str) -> None:

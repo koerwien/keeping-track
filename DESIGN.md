@@ -122,7 +122,8 @@ Ask the accountant about the deductible before December.
   file whose `__` meant it literally reads as escaped — the usual
   cost of any escaping scheme. A bare `- ` names nothing.)
 - **Opening a child resolves by name:** the derived file exists → it
-  opens; it doesn't → it is created as an empty plain note. One rule,
+  opens; it doesn't → it is created as a todo (opening it is choosing
+  to work on it). One rule,
   three consequences: **ghost children** (a not-yet-materialized dash
   line renders as unwritten), **outline-first authoring** (sketch an
   outline of dash lines, click children into existence as you go), and

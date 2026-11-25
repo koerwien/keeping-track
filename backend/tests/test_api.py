@@ -35,7 +35,9 @@ def test_resolve_creates_ghost(client):
     node = client.get("/api/node/ghost").json()
     assert node["exists"] is False
     client.post("/api/node/ghost/resolve")
-    assert client.get("/api/node/ghost").json()["exists"] is True
+    created = client.get("/api/node/ghost").json()
+    assert created["exists"] is True
+    assert created["status"] == "todo"
 
 
 def test_save_prose_and_status(client):

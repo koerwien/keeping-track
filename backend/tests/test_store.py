@@ -247,7 +247,8 @@ def test_resolve_materializes_ghost(store):
     assert not store.exists("ghost")
     store.resolve("ghost")
     assert store.exists("ghost")
-    assert store.read_raw("ghost") == ""
+    # a materialized node starts as todo: opening it is choosing to work on it
+    assert store.read_node("ghost")["status"] == "todo"
 
 
 def test_resolve_adopts_orphan_without_overwrite(store):
