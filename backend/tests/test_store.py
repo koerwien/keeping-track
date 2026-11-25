@@ -64,6 +64,7 @@ def test_read_node_children_status_and_ghosts(store):
         "stem": "root_materialized",
         "status": None,
         "exists": True,
+        "hint": "",
     }
 
     # a ghost: dash line without a file
@@ -176,7 +177,7 @@ def test_write_prose_renames_edited_dash_line(store):
     # the descendant's filename followed the rename
     assert (store.nodes / "root_new_grand.txt").exists()
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True}
+    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": ""}
 
 
 def test_write_prose_mid_list_edit(store):
@@ -237,7 +238,7 @@ def test_write_prose_ghost_edit_stays_ghost(store):
     store.write_prose("root", "- ghost\n")
     store.write_prose("root", "- renamed\n")  # a ghost being renamed: no file to move
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False}
+    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False, "hint": ""}
 
 
 # --- resolve ---
@@ -253,6 +254,15 @@ def test_resolve_adopts_orphan_without_overwrite(store):
     store.write_raw("orphan", "content\n")
     node = store.resolve("orphan")
     assert node["prose"] == "content\n"
+
+
+def test_read_node_children_hints(store):
+    store.capture(None, "root", None)
+    store.capture("root", "kid", None)
+    store.write_prose("root_kid", "first line here\n- not content\n")
+    node = store.read_node("root")
+    # the hint skips dash lines (those declare subnodes, not content)
+    assert node["children"][0]["hint"] == "first line here"
 
 
 def test_diff_dash_lines(store):

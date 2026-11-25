@@ -54,12 +54,15 @@ class Store:
         for name in forest.child_names(prose):
             cstem = forest.child_stem(stem, name)
             craw = self.read_raw(cstem)
-            cstatus, _ = forest.split_content(craw) if craw is not None else (None, "")
+            cstatus, cprose = (
+                forest.split_content(craw) if craw is not None else (None, "")
+            )
             children.append({
                 "name": name,
                 "stem": cstem,
                 "status": cstatus,
                 "exists": craw is not None,  # False → a ghost child
+                "hint": self._hint(cprose),  # subtle content hint
             })
         return {
             "stem": stem,
@@ -75,6 +78,17 @@ class Store:
             "children": children,
             "exists": raw is not None,
         }
+
+    @staticmethod
+    def _hint(prose: str) -> str:
+        """A subtle content hint for a card: the first line of prose that
+        isn't a child declaration, trimmed and truncated."""
+        for line in prose.split("\n"):
+            stripped = line.strip()
+            if not stripped or stripped.startswith("- "):
+                continue
+            return stripped[:79] + "…" if len(stripped) > 79 else stripped
+        return ""
 
     def resolve(self, stem: str) -> dict:
         """Open-resolve by name: create the empty file if it doesn't exist.

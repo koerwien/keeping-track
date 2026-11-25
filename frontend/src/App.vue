@@ -272,17 +272,23 @@ onBeforeUnmount(() => {
 
       <section v-if="node.children.length" class="subnodes">
         <h2>subnodes</h2>
-        <ul class="list">
-          <li v-for="(c, i) in node.children" :key="i">
-            <button class="link" :class="{ ghost: !c.exists }" @click="openStem(c.stem)">
-              ▸ {{ c.name }}
-            </button>
+        <ul class="cards">
+          <li
+            v-for="(c, i) in node.children"
+            :key="i"
+            :class="{ 'is-ghost': !c.exists }"
+            @click="openStem(c.stem)"
+          >
+            <div class="card-text">
+              <div class="card-name" :class="{ ghost: !c.exists }">▸ {{ c.name }}</div>
+              <div v-if="c.hint" class="card-hint">{{ c.hint }}</div>
+            </div>
             <span v-if="!c.exists" class="chip unwritten">unwritten</span>
             <span v-else-if="c.status" class="chip" :class="c.status">{{ c.status }}</span>
             <button
               class="row-del"
-              title="delete this subnode — its file is removed, its dash line scratched here"
-              @click="delChild(c)"
+              title="delete this subnode — its whole subtree is removed"
+              @click.stop="delChild(c)"
             >
               ✕
             </button>
