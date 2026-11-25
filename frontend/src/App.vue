@@ -157,6 +157,10 @@ onBeforeUnmount(() => {
     <!-- the node page -->
     <div v-else-if="node">
       <header class="top">
+        <div class="actions">
+          <button class="btn" title="jump to the home view" @click="goHome">⌂ home</button>
+          <button class="btn" title="go to the parent" @click="goUp">↑ up</button>
+        </div>
         <nav class="crumbs">
           <template v-for="(c, i) in node.crumbs" :key="c.stem">
             <span v-if="i" class="sep">/</span>
@@ -164,8 +168,6 @@ onBeforeUnmount(() => {
           </template>
         </nav>
         <div class="actions">
-          <button class="btn" title="jump to the home view" @click="goHome">⌂ home</button>
-          <button class="btn" title="go to the parent" @click="goUp">↑ up</button>
           <button class="btn danger" title="the clean two-file delete" @click="del">✕ del</button>
         </div>
       </header>

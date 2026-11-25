@@ -200,7 +200,7 @@ surveying.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ taxes 2026 / collect receipts   [ ⌂ home ] [ ↑ up ] [ ✕ del ] │
+│ [ ⌂ home ] [ ↑ up ]  taxes 2026 / collect receipts  [ ✕ del ] │
 │ status:  [ todo · doing · done · — ]                          │
 │──────────────────────────────────────────────────────────────│
 │ Ask the accountant about the deductible before December.      │

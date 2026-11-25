@@ -24,7 +24,6 @@ body {
 
 .top {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
   gap: 12px;
   flex-wrap: wrap;
@@ -39,6 +38,7 @@ body {
 }
 
 .crumbs {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
