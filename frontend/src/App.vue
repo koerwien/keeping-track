@@ -220,7 +220,13 @@ onBeforeUnmount(() => {
           </button>
           <div class="card-name">{{ r.name }}</div>
           <div v-if="r.hint" class="card-hint">{{ r.hint }}</div>
-          <span v-if="r.status" class="chip" :class="r.status">{{ r.status }}</span>
+          <span
+            v-if="r.status"
+            class="chip"
+            :class="r.status"
+            title="click to rotate the status"
+            @click.stop="rotateStatus(r)"
+          >{{ r.status }}</span>
         </li>
       </ul>
       <p v-if="!roots.length" class="empty">
