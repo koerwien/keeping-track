@@ -163,6 +163,67 @@ def test_rename_same_name_is_noop(store):
     assert (store.nodes / "same.txt").exists()
 
 
+# --- prose saves follow dash-line edits (an edited line is a rename) ---
+
+def test_write_prose_renames_edited_dash_line(store):
+    store.capture(None, "root", None)
+    store.capture("root", "old", None)  # root_old.txt, "- old\n" in root
+    store.capture("root_old", "grand", None)  # root_old_grand.txt
+    store.write_prose("root", "- new\n")  # the dash line "old" → "new"
+    assert (store.nodes / "root_new.txt").exists()
+    assert not (store.nodes / "root_old.txt").exists()
+    # the descendant's filename followed the rename
+    assert (store.nodes / "root_new_grand.txt").exists()
+    child = store.read_node("root")["children"][0]
+    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True}
+
+
+def test_write_prose_mid_list_edit(store):
+    store.capture(None, "root", None)
+    for name in ("a", "b", "c"):
+        store.capture("root", name, None)
+    store.write_prose("root", "- a\n- x\n- c\n")
+    assert (store.nodes / "root_a.txt").exists()
+    assert (store.nodes / "root_c.txt").exists()
+    assert (store.nodes / "root_x.txt").exists()
+    assert not (store.nodes / "root_b.txt").exists()
+
+
+def test_write_prose_new_line_stays_ghost(store):
+    store.capture(None, "root", None)
+    store.capture("root", "a", None)
+    store.write_prose("root", "- a\n- b\n")  # added, nothing removed
+    child = store.read_node("root")["children"][1]
+    assert child["name"] == "b"
+    assert child["exists"] is False  # ghost — outline-first flow untouched
+    assert not (store.nodes / "root_b.txt").exists()
+
+
+def test_write_prose_removed_line_orphans(store):
+    store.capture(None, "root", None)
+    store.capture("root", "a", None)
+    store.write_prose("root", "")  # removed, nothing added
+    assert (store.nodes / "root_a.txt").exists()  # hidden orphan on disk
+    assert store.read_node("root")["children"] == []
+
+
+def test_write_prose_reorder_does_not_rename(store):
+    store.capture(None, "root", None)
+    store.capture("root", "a", None)
+    store.capture("root", "b", None)
+    store.write_prose("root", "- b\n- a\n")  # pure reorder
+    assert (store.nodes / "root_a.txt").exists()
+    assert (store.nodes / "root_b.txt").exists()
+
+
+def test_write_prose_ghost_edit_stays_ghost(store):
+    store.capture(None, "root", None)
+    store.write_prose("root", "- ghost\n")
+    store.write_prose("root", "- renamed\n")  # a ghost being renamed: no file to move
+    child = store.read_node("root")["children"][0]
+    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False}
+
+
 # --- resolve ---
 
 def test_resolve_materializes_ghost(store):

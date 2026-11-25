@@ -228,10 +228,11 @@ surveying.
   (everything before the last `_`), and from a root, home.
 - **Prose** is a plain textarea holding the raw text (the `status:`
   line is owned by the segmented control, not the textarea). No
-  rendering, ever. Editing a dash line's text is a de-facto rename
-  without cascade: the old child goes dark, the new name becomes a
-  ghost — until the file is renamed on disk (terminal `mv`; the
-  watcher re-syncs).
+  rendering, ever. Editing a dash line's text renames the child —
+  the file and its descendants' filenames follow (sequence-aligned:
+  inserted lines stay ghosts, deleted lines orphan, as before).
+  Hand edits in an external editor are only *followed*, so there
+  they still orphan + ghost.
 - **Subnodes** are rendered from the dash lines, in line order, each
   showing the status read from its file. Children without a status
   show no marker; ghosts render as unwritten. Text and links
@@ -310,7 +311,9 @@ in these four ways:
    the derived child file;
 3. delete: remove the file + scratch its one dash line;
 4. save the prose block exactly as the user typed it in the
-   textarea.
+   textarea — following dash-line edits: a changed line renames the
+   child (files cascade), an inserted line stays a ghost, a deleted
+   line orphans its file.
 
 Everything else — moves, repairs, re-parenting — is terminal work that
 the app only *follows* (via the watcher), never performs.

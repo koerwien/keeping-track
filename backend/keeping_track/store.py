@@ -1,12 +1,14 @@
 """Filesystem operations over the flat forest. All I/O lives here.
 
-The app writes files only in the four sanctioned ways (DESIGN.md §4.1):
+The app writes files only in the sanctioned ways (DESIGN.md §4.1):
 set/remove the status line, capture (append a dash line + create the
 derived file), delete (remove the file + scratch the dash line), and save
-the prose block exactly as the user typed it.
+the prose block exactly as the user typed it — following dash-line edits,
+since a changed line is a rename.
 """
 from __future__ import annotations
 
+import difflib
 import json
 from pathlib import Path
 
@@ -87,7 +89,21 @@ class Store:
 
     def write_prose(self, stem: str, prose: str) -> None:
         raw = self.read_raw(stem)
-        status, _ = forest.split_content(raw) if raw is not None else (None, "")
+        status, old_prose = forest.split_content(raw) if raw is not None else (None, "")
+        # A dash line edited in prose is a rename: the child file (and its
+        # descendants) follow. Inserts stay ghosts; deletions orphan their
+        # files — the outline-first and hidden-orphan flows are untouched.
+        old_names = forest.child_names(old_prose)
+        new_names = forest.child_names(prose)
+        matcher = difflib.SequenceMatcher(a=old_names, b=new_names, autojunk=False)
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag != "replace":
+                continue
+            for k in range(min(i2 - i1, j2 - j1)):
+                old_child = forest.child_stem(stem, old_names[i1 + k])
+                new_child = forest.child_stem(stem, new_names[j1 + k])
+                if self.exists(old_child) and not self.exists(new_child):
+                    self._cascade_rename_files(old_child, new_child)
         self.write_raw(stem, forest.join_content(status, prose))
 
     def set_status(self, stem: str, status: str | None) -> None:
@@ -147,20 +163,28 @@ class Store:
             raise ValueError(f"a node named {new_name!r} already exists here")
         if not self.exists(stem):
             raise ValueError(f"no such node: {stem!r}")
-        self._path(stem).rename(self._path(new_stem))
-        for p in self.nodes.glob("*.txt"):
-            desc = forest.parse(p.stem)
-            if desc[: len(path)] == path:
-                p.rename(
-                    self.nodes
-                    / f"{forest.build([new_name] + desc[len(path):])}.txt"
-                )
+        self._cascade_rename_files(stem, new_stem)
         if len(path) > 1:
             parent = forest.build(path[:-1])
             status, prose = forest.split_content(self.read_raw(parent))
             prose = forest.replace_dash_line(prose, path[-1], new_name)
             self.write_raw(parent, forest.join_content(status, prose))
         return new_stem
+
+    def _cascade_rename_files(self, old_stem: str, new_stem: str) -> None:
+        """Rename a node's file and every materialized descendant's file
+        (matched by parsed lineage, so escaped look-alikes never match).
+        Text is untouched."""
+        self._path(old_stem).rename(self._path(new_stem))
+        old_path = forest.parse(old_stem)
+        new_path = forest.parse(new_stem)
+        for p in self.nodes.glob("*.txt"):
+            desc = forest.parse(p.stem)
+            if desc[: len(old_path)] == old_path:
+                p.rename(
+                    self.nodes
+                    / f"{forest.build(new_path + desc[len(old_path):])}.txt"
+                )
 
     # --- home & app state ---
 
