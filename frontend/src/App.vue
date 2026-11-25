@@ -136,8 +136,11 @@ async function flushSave() {
 async function submitCapture(status) {
   const name = capture.value.trim()
   if (!name) return
+  const parent = view.value === 'node' ? node.value.stem : null
+  // on a node page, capture only adds the unwritten child — the status
+  // keys only matter on home, where capture creates the root file
   try {
-    await api.capture(view.value === 'node' ? node.value.stem : null, name, status)
+    await api.capture(parent, name, parent === null ? status : null)
     capture.value = ''
     if (view.value === 'node') setNode(await api.node(node.value.stem))
     else await refreshHome()
@@ -319,7 +322,7 @@ onBeforeUnmount(() => {
           @keydown.enter.exact.prevent="submitCapture('todo')"
           @keydown.shift.enter.prevent="submitCapture(null)"
         />
-        <span class="hint">⏎ todo · ⇧⏎ note</span>
+        <span class="hint">{{ view === 'home' ? '⏎ todo · ⇧⏎ note' : '⏎ add a child' }}</span>
       </div>
     </div>
   </div>
