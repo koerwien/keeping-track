@@ -2,7 +2,8 @@
 
 A dated diary of working sessions: what was done, and why where it
 matters. The plan of record stays in `DESIGN.md`; this records how we
-got there.
+got there. Maintained by the agent itself — new steps are added here as
+they land, without being asked.
 
 ## 2026-11-25
 
@@ -55,7 +56,28 @@ nodes — they go too"), and the prose-removal confirm sums the total —
 from a read-only `subtree_size` that is the exact twin of the delete
 count, so the warning can never lie.
 
-**Throughout:** every step committed and tested (70 → 76 passing),
+**10. Drag & drop re-parenting** (`cacd15a`)
+Cards on home and node pages are draggable; dropping one onto another
+makes the dragged node a child of the target — a real re-parent in the
+file model: the dash line scratched from the old parent, referenced in
+the new parent's (adopting a matching ghost line instead of duplicating
+it), and the file cascade-renames to the new lineage. Refused into the
+node's own subtree; ghosts are neither draggable nor targets. The saved
+last position follows into the moved subtree — a stale stem would
+materialize as a stray on the next open.
+
+**11. The inverse move as a button** (`1194425`)
+`⤒ root` on the node page moves the current node to the root level —
+one `move` code path now takes `None` for the root level, shared by
+drag & drop and the button.
+
+**12. Clashes auto-rename** (`1c84848`)
+Moving past a name clash is not an error: the moved node's name gets
+numeric suffixes (`x`, `x 2`, `x 3`, …) skipping taken suffixes, so
+names stay unique without a dead end. The own-subtree refusal stays —
+that is logic, not naming.
+
+**Throughout:** every step committed and tested (70 → 88 passing),
 server restarts always killed only the `:8000` listener, and `nodes/`
 stayed the raw truth to verify behavior against.
 
