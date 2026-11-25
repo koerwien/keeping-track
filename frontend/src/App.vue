@@ -87,6 +87,18 @@ async function setStatus(s) {
   setNode(await api.setStatus(node.value.stem, s))
 }
 
+// --- card status chip: click rotates todo → doing → done → todo ---
+
+async function rotateStatus(c) {
+  const next = { todo: 'doing', doing: 'done', done: 'todo' }[c.status] || 'todo'
+  c.status = next // optimistic — trivial PATCH, and the push reconciles anyway
+  try {
+    await api.setStatus(c.stem, next)
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
 // --- prose save (debounced, then flushed on navigation) ---
 
 function onProseInput() {
@@ -289,7 +301,13 @@ onBeforeUnmount(() => {
             <div class="card-name" :class="{ ghost: !c.exists }">{{ c.name }}</div>
             <div v-if="c.hint" class="card-hint">{{ c.hint }}</div>
             <span v-if="!c.exists" class="chip unwritten">unwritten</span>
-            <span v-else-if="c.status" class="chip" :class="c.status">{{ c.status }}</span>
+            <span
+              v-else-if="c.status"
+              class="chip"
+              :class="c.status"
+              title="click to rotate the status"
+              @click.stop="rotateStatus(c)"
+            >{{ c.status }}</span>
           </li>
         </ul>
       </section>
