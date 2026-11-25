@@ -304,11 +304,12 @@ def test_diff_dash_lines(store):
 
 # --- home ---
 
-def test_roots_sorted_by_mtime_desc(store):
-    store.capture(None, "aaa", None)
+def test_roots_sorted_alphabetically(store):
     store.capture(None, "zzz", None)
+    store.capture(None, "aaa", None)
+    # a stable order: status edits touch files and must not reorder
     os.utime(store.nodes / "aaa.txt", (1, 1))
-    assert [r["stem"] for r in store.roots()] == ["zzz", "aaa"]
+    assert [r["stem"] for r in store.roots()] == ["aaa", "zzz"]
 
 
 def test_roots_excludes_children_and_non_txt(store):

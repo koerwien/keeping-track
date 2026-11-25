@@ -240,8 +240,10 @@ class Store:
     # --- home & app state ---
 
     def roots(self) -> list[dict]:
-        """The forest: stems without an unescaped underscore, newest-touched
-        first (a view-level signal, never written back)."""
+        """The forest: stems without an unescaped underscore, alphabetical.
+
+        A stable order on purpose: status edits and prose saves touch the
+        files, and the view must not reorder itself under the cursor."""
         out = []
         for path in self.nodes.glob("*.txt"):
             stem = path.stem
@@ -253,11 +255,8 @@ class Store:
                 "name": forest.parse(stem)[0],
                 "status": status,
                 "hint": self._hint(prose),
-                "mtime": path.stat().st_mtime,
             })
-        out.sort(key=lambda r: r["mtime"], reverse=True)
-        for entry in out:
-            del entry["mtime"]
+        out.sort(key=lambda r: r["name"].lower())
         return out
 
     def orphans(self) -> list[str]:

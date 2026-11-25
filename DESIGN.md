@@ -169,10 +169,11 @@ bookkeeping line) bought.
 - **Siblings:** authored line order — the dash lines' position in the
   parent's prose. This replaced the earlier "sort by time" idea:
   with structure in prose, the author *is* the order.
-- **Roots on the home view:** filesystem mtime, newest first — a
-  view-level signal reading as "which trees are alive". Deliberately
-  not data: a fresh git checkout may reshuffle it, which is
-  harmless by principle 3. mtime is read here, never written.
+- **Roots on the home view:** alphabetical — a stable order, on
+  purpose. The earlier "mtime, newest first" reading of "which trees
+  are alive" broke down once every status edit and prose save touched
+  the files: cards reordered under the cursor. View-level, never
+  written back.
 
 ## 3. Interface — one node at a time
 
@@ -363,8 +364,8 @@ the app only *follows* (via the watcher), never performs.
 None blocking V1. Defaults baked in while writing, all cheaply
 reversible:
 
-- **Home order:** mtime, newest first (view-level; alphabetical is
-  the deterministic alternative).
+- **Home order:** alphabetical (stable — edits must not reorder the
+  view; mtime was tried and discarded).
 - **Ghost resolution:** clicking a child opens the file or creates
   it — the one rule that gives ghosts, materialization, and orphan
   adoption.
