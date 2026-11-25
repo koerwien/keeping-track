@@ -83,6 +83,12 @@ async function delChild(child) {
   setNode(await api.node(node.value.stem))
 }
 
+async function delRoot(root) {
+  if (!confirm(`Delete “${root.name}” and its whole subtree? This cannot be undone.`)) return
+  await api.remove(root.stem)
+  await refreshHome()
+}
+
 async function setStatus(s) {
   setNode(await api.setStatus(node.value.stem, s))
 }
@@ -203,11 +209,18 @@ onBeforeUnmount(() => {
       <header class="top">
         <span class="brand">keeping-track</span>
       </header>
-      <ul class="list">
-        <li v-for="(r, i) in roots" :key="r.stem">
-          <button class="link" @click="openStem(r.stem)">▸ {{ r.name }}</button>
+      <ul class="cards">
+        <li v-for="r in roots" :key="r.stem" @click="openStem(r.stem)">
+          <button
+            class="row-del"
+            title="delete this root — its whole subtree is removed"
+            @click.stop="delRoot(r)"
+          >
+            ✕
+          </button>
+          <div class="card-name">{{ r.name }}</div>
+          <div v-if="r.hint" class="card-hint">{{ r.hint }}</div>
           <span v-if="r.status" class="chip" :class="r.status">{{ r.status }}</span>
-          <span v-else class="chip">note</span>
         </li>
       </ul>
       <p v-if="!roots.length" class="empty">

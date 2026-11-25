@@ -247,11 +247,12 @@ class Store:
             stem = path.stem
             if not forest.is_root(stem):
                 continue
-            status, _ = forest.split_content(path.read_text(encoding="utf-8"))
+            status, prose = forest.split_content(path.read_text(encoding="utf-8"))
             out.append({
                 "stem": stem,
                 "name": forest.parse(stem)[0],
                 "status": status,
+                "hint": self._hint(prose),
                 "mtime": path.stat().st_mtime,
             })
         out.sort(key=lambda r: r["mtime"], reverse=True)
