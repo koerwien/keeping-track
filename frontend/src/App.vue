@@ -103,6 +103,12 @@ async function setStatus(s) {
 
 // --- prose save (debounced, then flushed on navigation) ---
 
+function onProseInput() {
+  dirty.value = true
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(flushSave, 700)
+}
+
 async function flushSave() {
   clearTimeout(saveTimer)
   if (!dirty.value || !node.value || !node.value.exists) return
