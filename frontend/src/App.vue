@@ -206,6 +206,9 @@ onBeforeUnmount(() => {
       >
         🧹 sweep {{ orphans.length }} orphan{{ orphans.length === 1 ? '' : 's' }}
       </button>
+      <ul v-if="orphans.length" class="orphan-list">
+        <li v-for="o in orphans" :key="o"><code>{{ o }}</code></li>
+      </ul>
       <div class="capture">
         <input
           v-model="capture"
