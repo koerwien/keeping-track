@@ -112,6 +112,13 @@ def test_preview_diff(client):
     assert plan == {"renames": [], "deletions": ["kid"]}
 
 
+def test_node_size(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
+    client.post("/api/node/root_kid/resolve")
+    assert client.get("/api/node/root/size").json() == {"size": 2}
+
+
 def test_state_round_trip(client):
     assert client.get("/api/state").json() == {"last_position": None}
     client.put("/api/state", json={"last_position": "abc"})

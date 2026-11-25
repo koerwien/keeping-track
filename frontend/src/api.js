@@ -29,6 +29,7 @@ export const api = {
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
   capture: (parent, name) => request('/api/capture', json('POST', { parent, name })),
   remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),
+  size: (stem) => request(`/api/node/${enc(stem)}/size`),
   orphans: () => request('/api/orphans'),
   sweep: () => request('/api/orphans/sweep', { method: 'POST' }),
   rename: (stem, name) =>

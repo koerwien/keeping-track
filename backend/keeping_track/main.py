@@ -118,6 +118,13 @@ def create_app(nodes_dir: Path) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc))
         return store.diff_dash_lines(stem, old_prose, body.prose)
 
+    @app.get("/api/node/{stem}/size")
+    async def node_size(stem: str):
+        try:
+            return {"size": store.subtree_size(stem)}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
     @app.put("/api/node/{stem}")
     async def put_node(stem: str, body: ProseBody):
         try:

@@ -226,6 +226,18 @@ def test_write_prose_removed_line_deletes_subtree(store):
     assert store.read_node("root")["children"] == []
 
 
+def test_subtree_size(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.capture("root_kid", "grand")
+    store.resolve("root_kid")
+    store.resolve("root_kid_grand")
+    # only materialized files count — ghosts have nothing to delete
+    assert store.subtree_size("root") == 3
+    assert store.subtree_size("root_kid") == 2
+    assert store.subtree_size("missing") == 0
+
+
 def test_orphans_and_sweep(store):
     store.capture(None, "root")
     store.capture("root", "kid")

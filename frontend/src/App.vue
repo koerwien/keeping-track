@@ -76,7 +76,8 @@ async function renameNode() {
 }
 
 async function delChild(child) {
-  if (!confirm(`Delete “${child.name}” and its whole subtree? This cannot be undone.`)) return
+  const extra = await subtreeWarning(child.stem)
+  if (!confirm(`Delete “${child.name}”?${extra}\n\nThis cannot be undone.`)) return
   // the scratch edits THIS node's prose — save pending edits first
   await flushSave()
   await api.remove(child.stem)
@@ -84,9 +85,21 @@ async function delChild(child) {
 }
 
 async function delRoot(root) {
-  if (!confirm(`Delete “${root.name}” and its whole subtree? This cannot be undone.`)) return
+  const extra = await subtreeWarning(root.stem)
+  if (!confirm(`Delete “${root.name}”?${extra}\n\nThis cannot be undone.`)) return
   await api.remove(root.stem)
   await refreshHome()
+}
+
+// how big the subtree is that a delete would take too
+async function subtreeWarning(stem) {
+  const { size } = await api.size(stem)
+  if (size < 2) return ''
+  const rest = size - 1
+  return (
+    `\n\nIts subtree holds ${rest} more node${rest === 1 ? '' : 's'}` +
+    ' — they go too.'
+  )
 }
 
 async function setStatus(s) {
@@ -120,8 +133,21 @@ async function flushSave() {
   // deletions need the same confirm as the delete button
   const plan = await api.previewDiff(node.value.stem, node.value.prose)
   if (plan.deletions.length) {
+    // the removed nodes' stems are known from the last server read
+    const byName = new Map(node.value.children.map((c) => [c.name, c.stem]))
+    const sizes = await Promise.all(
+      plan.deletions.map((n) =>
+        byName.has(n) ? api.size(byName.get(n)).then((r) => r.size) : 1
+      )
+    )
+    const total = sizes.reduce((a, b) => a + b, 0)
+    const withSubtrees =
+      total > plan.deletions.length
+        ? ` Together with their subtrees that is ${total} nodes.`
+        : ''
     const msg =
-      `You removed the subnode line(s): ${plan.deletions.join(', ')}.\n\n` +
+      `You removed the subnode line(s): ${plan.deletions.join(', ')}.` +
+      withSubtrees + '\n\n' +
       'Those nodes and their whole subtrees will be deleted permanently. Proceed?'
     if (!confirm(msg)) {
       node.value.prose = lastSavedProse // put the lines back

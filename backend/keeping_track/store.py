@@ -200,6 +200,19 @@ class Store:
         self._path(stem).unlink(missing_ok=True)
         return count + 1
 
+    def subtree_size(self, stem: str) -> int:
+        """Read-only twin of _delete_subtree_files: how many files a delete
+        would take — the node and every materialized descendant referenced
+        in prose. Ghosts count as nothing (they have no files)."""
+        raw = self.read_raw(stem)
+        if raw is None:
+            return 0
+        count = 0
+        _, prose = forest.split_content(raw)
+        for name in forest.child_names(prose):
+            count += self.subtree_size(forest.child_stem(stem, name))
+        return count + 1
+
     def rename(self, stem: str, new_name: str) -> str:
         """Rename a node in place. Filenames carry the lineage, so a rename
         cascades through filenames only: the node's file and every
