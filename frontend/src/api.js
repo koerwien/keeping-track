@@ -34,6 +34,8 @@ export const api = {
   sweep: () => request('/api/orphans/sweep', { method: 'POST' }),
   rename: (stem, name) =>
     request(`/api/node/${enc(stem)}/rename`, json('POST', { name })),
+  previewDiff: (stem, prose) =>
+    request(`/api/node/${enc(stem)}/preview-diff`, json('POST', { prose })),
   state: () => request('/api/state'),
   setState: (last_position) => request('/api/state', json('PUT', { last_position })),
 }

@@ -18,20 +18,6 @@ function setNode(data) {
   lastSavedProse = data.prose
 }
 
-// view-level check for the confirm: dash lines removed since the last save
-function removedSubnodeLines(currentProse) {
-  const names = (text) =>
-    text
-      .split('\n')
-      .map((l) => l.replace(/^\s+/, ''))
-      .filter((l) => l.startsWith('- '))
-      .map((l) => l.slice(2).trim())
-      .filter(Boolean)
-  const before = new Set(names(lastSavedProse))
-  const after = new Set(names(currentProse))
-  return [...before].filter((n) => !after.has(n))
-}
-
 async function refreshHome() {
   roots.value = (await api.home()).roots
   orphans.value = (await api.orphans()).orphans
@@ -112,12 +98,12 @@ function onProseInput() {
 async function flushSave() {
   clearTimeout(saveTimer)
   if (!dirty.value || !node.value || !node.value.exists) return
-  // removing dash lines deletes those nodes (and their subtrees) —
-  // the same confirm as the delete button, before the save lands
-  const gone = removedSubnodeLines(node.value.prose)
-  if (gone.length) {
+  // ask the server what this save would do: renames cascade silently,
+  // deletions need the same confirm as the delete button
+  const plan = await api.previewDiff(node.value.stem, node.value.prose)
+  if (plan.deletions.length) {
     const msg =
-      `You removed the subnode line(s): ${gone.join(', ')}.\n\n` +
+      `You removed the subnode line(s): ${plan.deletions.join(', ')}.\n\n` +
       'Those nodes and their whole subtrees will be deleted permanently. Proceed?'
     if (!confirm(msg)) {
       node.value.prose = lastSavedProse // put the lines back

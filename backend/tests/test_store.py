@@ -255,6 +255,17 @@ def test_resolve_adopts_orphan_without_overwrite(store):
     assert node["prose"] == "content\n"
 
 
+def test_diff_dash_lines(store):
+    store.capture(None, "root", None)
+    store.capture("root", "kid", None)
+    plan = store.diff_dash_lines("root", "- kid\n", "- renamed\n")
+    assert plan == {"renames": [["kid", "renamed"]], "deletions": []}
+    plan = store.diff_dash_lines("root", "- kid\n", "")
+    assert plan == {"renames": [], "deletions": ["kid"]}
+    plan = store.diff_dash_lines("root", "- a\n- b\n", "- b\n- a\n")
+    assert plan == {"renames": [], "deletions": []}  # a pure reorder
+
+
 # --- home ---
 
 def test_roots_sorted_by_mtime_desc(store):

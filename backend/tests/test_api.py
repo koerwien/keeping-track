@@ -94,6 +94,17 @@ def test_orphans_and_sweep(client):
     assert client.get("/api/orphans").json()["orphans"] == []
 
 
+def test_preview_diff(client):
+    client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
+    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    plan = client.post(
+        "/api/node/root/preview-diff", json={"prose": "- renamed\n"}
+    ).json()
+    assert plan == {"renames": [["kid", "renamed"]], "deletions": []}
+    plan = client.post("/api/node/root/preview-diff", json={"prose": ""}).json()
+    assert plan == {"renames": [], "deletions": ["kid"]}
+
+
 def test_state_round_trip(client):
     assert client.get("/api/state").json() == {"last_position": None}
     client.put("/api/state", json={"last_position": "abc"})

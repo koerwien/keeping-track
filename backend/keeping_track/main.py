@@ -108,6 +108,17 @@ def create_app(nodes_dir: Path) -> FastAPI:
         await broadcast({"type": "changed", "stems": [stem, new_stem]})
         return {"stem": new_stem}
 
+    @app.post("/api/node/{stem}/preview-diff")
+    async def preview_diff(stem: str, body: ProseBody):
+        try:
+            raw = store.read_raw(stem)
+            status, old_prose = (
+                forest.split_content(raw) if raw is not None else (None, "")
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return store.diff_dash_lines(stem, old_prose, body.prose)
+
     @app.put("/api/node/{stem}")
     async def put_node(stem: str, body: ProseBody):
         try:

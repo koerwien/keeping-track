@@ -90,11 +90,25 @@ class Store:
     def write_prose(self, stem: str, prose: str) -> None:
         raw = self.read_raw(stem)
         status, old_prose = forest.split_content(raw) if raw is not None else (None, "")
-        # A dash line edited in prose is a rename: the child file (and its
-        # descendants) follow. Inserts stay ghosts; deletions orphan their
-        # files — the outline-first and hidden-orphan flows are untouched.
+        plan = self.diff_dash_lines(stem, old_prose, prose)
+        for old, new in plan["renames"]:
+            self._cascade_rename_files(
+                forest.child_stem(stem, old), forest.child_stem(stem, new)
+            )
+        for name in plan["deletions"]:
+            # the line is gone from the prose: the node goes with it
+            # (the UI confirms this before the save lands)
+            self._delete_subtree_files(forest.child_stem(stem, name))
+        self.write_raw(stem, forest.join_content(status, prose))
+
+    def diff_dash_lines(self, stem: str, old_prose: str, new_prose: str) -> dict:
+        """Sequence-align the child-name lists and report what a prose save
+        would do, read-only: renames cascade silently; deletions take the
+        node's subtree (the UI confirms those first)."""
         old_names = forest.child_names(old_prose)
-        new_names = forest.child_names(prose)
+        new_names = forest.child_names(new_prose)
+        renames: list[list[str]] = []
+        deletions: list[str] = []
         matcher = difflib.SequenceMatcher(a=old_names, b=new_names, autojunk=False)
         for tag, i1, i2, j1, j2 in matcher.get_opcodes():
             if tag == "replace":
@@ -102,19 +116,15 @@ class Store:
                     old_child = forest.child_stem(stem, old_names[i1 + k])
                     new_child = forest.child_stem(stem, new_names[j1 + k])
                     if self.exists(old_child) and not self.exists(new_child):
-                        self._cascade_rename_files(old_child, new_child)
+                        renames.append([old_names[i1 + k], new_names[j1 + k]])
             elif tag == "delete":
-                # a line gone from the prose: the node goes with it (the UI
-                # confirms this before the save lands). Careful: the
-                # alignment can flag a name "deleted" that still exists
-                # elsewhere in the new prose (that's how reorders align) —
-                # only delete names genuinely absent from the new list.
+                # careful: the alignment can flag a name "deleted" that still
+                # exists elsewhere in the new prose (that's how reorders
+                # align) — only names genuinely absent from the new list go
                 for k in range(i1, i2):
                     if old_names[k] not in new_names:
-                        self._delete_subtree_files(
-                            forest.child_stem(stem, old_names[k])
-                        )
-        self.write_raw(stem, forest.join_content(status, prose))
+                        deletions.append(old_names[k])
+        return {"renames": renames, "deletions": deletions}
 
     def set_status(self, stem: str, status: str | None) -> None:
         raw = self.read_raw(stem)
