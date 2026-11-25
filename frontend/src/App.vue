@@ -47,8 +47,7 @@ async function del() {
   const msg =
     `Delete “${n.name}”?\n\n` +
     'Its file is removed and its dash line is scratched from the parent. ' +
-    'Its own children survive on disk, hidden. ' +
-    'This is permanent — nodes/ is unversioned, so git cannot undo it.'
+    'Its own children survive on disk, hidden. This cannot be undone.'
   if (!confirm(msg)) return
   await api.remove(n.stem)
   if (n.parent) openStem(n.parent)
