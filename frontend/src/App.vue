@@ -287,9 +287,9 @@ onBeforeUnmount(() => {
               ✕
             </button>
             <div class="card-name" :class="{ ghost: !c.exists }">{{ c.name }}</div>
+            <div v-if="c.hint" class="card-hint">{{ c.hint }}</div>
             <span v-if="!c.exists" class="chip unwritten">unwritten</span>
             <span v-else-if="c.status" class="chip" :class="c.status">{{ c.status }}</span>
-            <div v-if="c.hint" class="card-hint">{{ c.hint }}</div>
           </li>
         </ul>
       </section>

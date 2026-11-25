@@ -265,6 +265,14 @@ def test_read_node_children_hints(store):
     assert node["children"][0]["hint"] == "first line here"
 
 
+def test_hint_caps_at_three_lines(store):
+    store.capture(None, "root", None)
+    store.capture("root", "kid", None)
+    store.write_prose("root_kid", "one\ntwo\nthree\nfour\n- not content\n")
+    node = store.read_node("root")
+    assert node["children"][0]["hint"] == "one\ntwo\nthree"
+
+
 def test_diff_dash_lines(store):
     store.capture(None, "root", None)
     store.capture("root", "kid", None)

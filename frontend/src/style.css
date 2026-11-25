@@ -238,10 +238,17 @@ body {
 .card-hint {
   color: var(--faint);
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 1.4;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+}
+
+.cards .chip {
+  margin-top: auto; /* pin the status to the card's bottom edge */
 }
 
 .chip {

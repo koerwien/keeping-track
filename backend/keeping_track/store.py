@@ -81,14 +81,17 @@ class Store:
 
     @staticmethod
     def _hint(prose: str) -> str:
-        """A subtle content hint for a card: the first line of prose that
-        isn't a child declaration, trimmed and truncated."""
+        """A subtle content hint for a card: up to the first three lines of
+        prose that aren't child declarations (those declare subnodes)."""
+        lines = []
         for line in prose.split("\n"):
             stripped = line.strip()
             if not stripped or stripped.startswith("- "):
                 continue
-            return stripped[:79] + "…" if len(stripped) > 79 else stripped
-        return ""
+            lines.append(stripped[:100])
+            if len(lines) == 3:
+                break
+        return "\n".join(lines)
 
     def resolve(self, stem: str) -> dict:
         """Open-resolve by name: create the empty file if it doesn't exist.
