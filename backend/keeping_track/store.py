@@ -132,6 +132,36 @@ class Store:
             self.write_raw(parent, forest.join_content(status, prose))
         return existed
 
+    def rename(self, stem: str, new_name: str) -> str:
+        """Rename a node in place. Filenames carry the lineage, so a rename
+        cascades through filenames only: the node's file and every
+        materialized descendant's file re-prefix, and (for non-roots) the
+        parent's dash line follows. No other text is touched."""
+        if not new_name or "/" in new_name or "\\" in new_name:
+            raise ValueError(f"invalid name: {new_name!r}")
+        path = forest.parse(stem)
+        new_stem = forest.build(path[:-1] + [new_name])
+        if new_stem == stem:
+            return new_stem
+        if self.exists(new_stem):
+            raise ValueError(f"a node named {new_name!r} already exists here")
+        if not self.exists(stem):
+            raise ValueError(f"no such node: {stem!r}")
+        self._path(stem).rename(self._path(new_stem))
+        for p in self.nodes.glob("*.txt"):
+            desc = forest.parse(p.stem)
+            if desc[: len(path)] == path:
+                p.rename(
+                    self.nodes
+                    / f"{forest.build([new_name] + desc[len(path):])}.txt"
+                )
+        if len(path) > 1:
+            parent = forest.build(path[:-1])
+            status, prose = forest.split_content(self.read_raw(parent))
+            prose = forest.replace_dash_line(prose, path[-1], new_name)
+            self.write_raw(parent, forest.join_content(status, prose))
+        return new_stem
+
     # --- home & app state ---
 
     def roots(self) -> list[dict]:

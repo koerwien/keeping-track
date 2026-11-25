@@ -1,3 +1,6 @@
+# task data — lives on disk, unversioned (the repo holds the app)
+nodes/
+
 # app state — disposable, per-machine (DESIGN.md §4)
 .keeping-track/
 

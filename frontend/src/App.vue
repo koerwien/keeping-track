@@ -54,6 +54,19 @@ async function del() {
   else goHome()
 }
 
+async function renameNode() {
+  const n = node.value
+  const name = prompt('New name', n.name)
+  if (!name || !name.trim() || name.trim() === n.name) return
+  try {
+    // the rename cascades through descendant filenames; navigate to the new stem
+    const { stem } = await api.rename(n.stem, name.trim())
+    await openStem(stem)
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
 async function setStatus(s) {
   node.value = await api.setStatus(node.value.stem, s)
 }
@@ -168,6 +181,7 @@ onBeforeUnmount(() => {
           </template>
         </nav>
         <div class="actions">
+          <button class="btn" title="rename — cascades through descendant filenames" @click="renameNode">✎ rename</button>
           <button class="btn danger" title="the clean two-file delete" @click="del">✕ del</button>
         </div>
       </header>

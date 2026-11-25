@@ -102,6 +102,67 @@ def test_delete_root_removes_just_the_file(store):
     assert not (store.nodes / "solo.txt").exists()
 
 
+# --- rename ---
+
+def test_rename_root_cascades_filenames_only(store):
+    store.capture(None, "old", None)
+    store.capture("old", "child", None)
+    store.capture("old_child", "grand", None)
+    store.capture("old", "other", None)
+    store.capture(None, "keep__me", None)  # unrelated root, escaped stem
+
+    new = store.rename("old", "new")
+    assert new == "new"
+    assert (store.nodes / "new.txt").exists()
+    assert not (store.nodes / "old.txt").exists()
+    assert (store.nodes / "new_child.txt").exists()
+    assert (store.nodes / "new_child_grand.txt").exists()
+    assert not (store.nodes / "old_child.txt").exists()
+    # unrelated node untouched — name "keep__me" escapes to "keep____me.txt"
+    assert (store.nodes / "keep____me.txt").exists()
+    # text untouched — filenames carry the lineage
+    assert "- other\n" in store.read_raw("new")
+
+
+def test_rename_rewrites_parent_dash_line_in_place(store):
+    store.capture(None, "root", None)
+    store.capture("root", "first", None)
+    store.capture("root", "kid", None)
+    store.capture("root", "last", None)
+    store.rename("root_kid", "renamed")
+    assert store.read_raw("root") == "- first\n- renamed\n- last\n"
+
+
+def test_rename_escaped_name(store):
+    store.capture(None, "root", None)
+    store.rename("root", "my_var")
+    # the root's own name escapes: my_var → my__var.txt
+    assert (store.nodes / "my__var.txt").exists()
+
+
+def test_rename_prefix_false_positive(store):
+    # a root named "test_" lives in "test__.txt" — NOT a descendant of "test"
+    store.capture(None, "test", None)
+    store.capture("test", "child", None)
+    store.capture(None, "test_", None)
+    store.rename("test", "new")
+    assert (store.nodes / "test__.txt").exists()
+    assert (store.nodes / "new_child.txt").exists()
+
+
+def test_rename_onto_existing_fails(store):
+    store.capture(None, "a", None)
+    store.capture(None, "b", None)
+    with pytest.raises(ValueError):
+        store.rename("a", "b")
+
+
+def test_rename_same_name_is_noop(store):
+    store.capture(None, "same", None)
+    store.rename("same", "same")
+    assert (store.nodes / "same.txt").exists()
+
+
 # --- resolve ---
 
 def test_resolve_materializes_ghost(store):

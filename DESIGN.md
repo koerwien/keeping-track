@@ -15,7 +15,7 @@ both.**
 1. **The filesystem is the database.** All data is plain-text files in
    one flat `nodes/` folder. If the app vanished tomorrow, everything
    still makes sense on its own — readable with `cat`, editable in any
-   tool, versioned in git.
+   tool.
 2. **The prose is the tree.** Hierarchy lives in a node's text, not in
    folders: `cat` any file and its outline is right there. Tree changes
    diff as text.
@@ -28,7 +28,7 @@ both.**
    prose the user just typed. Nothing else is ever rewritten.
 5. **Honest minimalism.** No backlog guilt, no artificial states, no
    ceremony. A task you abandon is deleted, not parked in a "someday"
-   status — git is the undo.
+   status — there is no trash.
 6. **Structural minimalism.** One optional structured line (`status:`),
    one piece of in-text syntax (the `- ` child lines), one screen at a
    time. Everything else is prose — including any time information you
@@ -69,6 +69,9 @@ keeping-track/                      the repo — not part of the data
   **no root file, no tree-wide index, no special node of any kind**.
 - Everything outside `nodes/` is invisible to the app. No ignore
   lists, no exceptions.
+- **`nodes/` is gitignored by choice** — the repo holds the app, not
+  the data. The data lives on disk, unversioned: what is deleted stays
+  deleted.
 
 ### 2.2 File contract — one optional line
 
@@ -144,7 +147,7 @@ it. When the mirrors disagree — a hand `mv` in the terminal, an
 edited dash line — **dash lines win**: navigation shows exactly what
 the parents' texts declare. An unreferenced file with an unescaped
 `_` in its stem is **hidden**: intact on disk, invisible in the app,
-no warning, no error. The terminal and git remain the escape hatch.
+no warning, no error. The terminal remains the escape hatch.
 
 ### 2.5 Zero filesystem invariants
 
@@ -152,7 +155,9 @@ There is **no guaranteed file, no indispensable line, nothing to
 bootstrap or protect.** `nodes/` may be empty, may hold a dozen roots,
 may contain only hidden orphans — the app starts anyway and renders
 home. The only consistency requirements are the ones the app itself
-creates through capture and delete. All repair is git's job. That is
+creates through capture and delete. There is no repair mechanism —
+`nodes/` is gitignored by choice, so what is deleted stays deleted.
+That is
 what killing `index.txt` (the guaranteed root) and `updated:` (the
 bookkeeping line) bought.
 
@@ -254,8 +259,9 @@ Consequences, accepted:
 - Deleting a **ghost** is just the scratch (there is no file).
   Deleting a **root** (from home) is just the file (there is no
   parent line).
-- No trash, no undelete. **Git is the undo** — the only one there
-  will ever be, and the app needs nothing more.
+- No trash, no undelete, and `nodes/` is gitignored by choice — a
+  delete is permanent. (Put the folder back under git and history is
+  the undo again.)
 
 ## 4. Stack
 
@@ -271,8 +277,7 @@ Consequences, accepted:
 │   └── serves the built Vue bundle (dist/) — no second server  │
 │                                                                │
 │  watchfiles (watches nodes/) → external edits become events;  │
-│  the SPA re-renders. One author, one machine: last write wins, │
-│  git is the backstop.                                          │
+│  the SPA re-renders. One author, one machine: last write wins. │
 └────────────────────────────────────────────────────────────────┘
           ▲ HTTP + WS
    Vue 3 + Vite — the single page: home or one node page
@@ -304,18 +309,18 @@ in these four ways:
 4. save the prose block exactly as the user typed it in the
    textarea.
 
-Everything else — renames, moves, repairs, re-parenting — is terminal
-+ git work that the app only *follows* (via the watcher), never
-performs.
+Everything else — moves, repairs, re-parenting — is terminal work that
+the app only *follows* (via the watcher), never performs.
 
 ## 5. Non-goals (V1, deliberately absent)
 
 - No tree sidebar, no global tree view — home + one node at a time.
 - No cross-tree queries ("all `doing`"), no fuzzy jump palette.
-- No in-app rename / move — an edited dash line simply orphans +
-  ghosts (3.2); the cascading rename is deferred (6), not vetoed.
+- No in-app *move* — an edited dash line simply orphans +
+  ghosts (3.2). Rename IS implemented (3.2); re-parenting stays out.
 - No due dates, tags, priorities, reminders, recurrence.
-- No `dropped` status, no trash, no undelete — delete + git.
+- No `dropped` status, no trash, no undelete — a delete is permanent
+  (`nodes/` is gitignored by choice).
 - No Markdown rendering or preview. `.txt` means: write whatever,
   the app renders nothing.
 - No folders, no nesting, no timestamps *in* files (mtime is read
@@ -329,8 +334,9 @@ performs.
   day.
 - **Cross-tree status views** and a **fuzzy jump palette**, once the
   forest outgrows the one-page flow.
-- **In-app rename / move with cascade** — mechanical now: rewrite one
-  stem through every descendant filename + the parent's dash line.
+- **In-app move** (re-parenting) — rename's cascade (3.2) settled the
+  mechanics; moving a node under a different parent is the remaining
+  half.
 - **Orphan browser** — a view listing hidden unreferenced files, for
   sweeping or re-adopting.
 - **Committed last-position**, so a second machine resumes where this

@@ -62,6 +62,23 @@ def test_delete_scratches_parent_line(client):
     assert client.get("/api/node/root").json()["children"] == []
 
 
+def test_rename_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "old", "status": "todo"})
+    r = client.post("/api/node/old/rename", json={"name": "brand new"})
+    assert r.status_code == 200
+    assert r.json()["stem"] == "brand new"
+    assert client.get("/api/node/old").json()["exists"] is False
+    node = client.get("/api/node/brand%20new").json()
+    assert node["name"] == "brand new"
+    assert node["status"] == "todo"
+
+    # renaming onto an existing node is refused
+    client.post("/api/capture", json={"parent": None, "name": "other", "status": None})
+    assert client.post(
+        "/api/node/other/rename", json={"name": "brand new"}
+    ).status_code == 400
+
+
 def test_state_round_trip(client):
     assert client.get("/api/state").json() == {"last_position": None}
     client.put("/api/state", json={"last_position": "abc"})

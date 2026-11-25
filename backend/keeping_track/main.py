@@ -36,6 +36,10 @@ class StateBody(BaseModel):
     last_position: str | None = None
 
 
+class RenameBody(BaseModel):
+    name: str
+
+
 def default_nodes_dir() -> Path:
     env = os.environ.get("KEEPING_TRACK_NODES")
     if env:
@@ -93,6 +97,15 @@ def create_app(nodes_dir: Path) -> FastAPI:
             return store.resolve(stem)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/node/{stem}/rename")
+    async def rename_node(stem: str, body: RenameBody):
+        try:
+            new_stem = store.rename(stem, body.name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        await broadcast({"type": "changed", "stems": [stem, new_stem]})
+        return {"stem": new_stem}
 
     @app.put("/api/node/{stem}")
     async def put_node(stem: str, body: ProseBody):

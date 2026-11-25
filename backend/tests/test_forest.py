@@ -95,3 +95,12 @@ def test_scratch_removes_first_match_only():
 def test_scratch_leaves_other_lines():
     prose = "- keep me\n- drop me\nmore\n"
     assert forest.scratch_dash_line(prose, "drop me") == "- keep me\nmore\n"
+
+
+def test_replace_dash_line_in_place():
+    prose = "- a\n  - b\n- c\n"
+    assert forest.replace_dash_line(prose, "b", "renamed") == "- a\n  - renamed\n- c\n"
+
+
+def test_replace_dash_line_all_matches():
+    assert forest.replace_dash_line("- a\n- a\n", "a", "b") == "- b\n- b\n"

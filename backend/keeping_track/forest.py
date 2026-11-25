@@ -134,3 +134,17 @@ def scratch_dash_line(prose: str, name: str) -> str:
                 continue
         out.append(line)
     return "\n".join(out)
+
+
+def replace_dash_line(prose: str, old: str, new: str) -> str:
+    """Rewrite every dash line referencing `old` to `new`, in place —
+    order and indentation preserved."""
+    out: list[str] = []
+    for line in prose.split("\n"):
+        stripped = line.lstrip()
+        if stripped.startswith("- ") and stripped[2:].strip() == old:
+            indent = line[: len(line) - len(stripped)]
+            out.append(f"{indent}- {new}")
+        else:
+            out.append(line)
+    return "\n".join(out)

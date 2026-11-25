@@ -30,6 +30,8 @@ export const api = {
   capture: (parent, name, status) =>
     request('/api/capture', json('POST', { parent, name, status })),
   remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),
+  rename: (stem, name) =>
+    request(`/api/node/${enc(stem)}/rename`, json('POST', { name })),
   state: () => request('/api/state'),
   setState: (last_position) => request('/api/state', json('PUT', { last_position })),
 }
