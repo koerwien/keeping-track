@@ -152,24 +152,29 @@ class Store:
     # --- capture & delete ---
 
     def capture(self, parent: str | None, name: str, status: str | None) -> tuple[str, bool]:
-        """The two-part capture: create the derived file (unless it already
-        exists — then adopt it as-is, never overwrite) and append the
-        `- <name>` line at the end of the parent's prose."""
+        """Capture: a child is only the `- <name>` line appended at the end
+        of the parent's prose — an unwritten child, exactly like a
+        hand-typed dash line (it materializes as todo when opened). A root
+        has no parent prose to live in, so its file is created directly
+        (adopted as-is if it exists — never overwritten)."""
         if not name or "/" in name or "\\" in name:
             raise ValueError(f"invalid name: {name!r}")
         stem = forest.child_stem(parent, name)
-        created = not self.exists(stem)
-        if created:
-            self.write_raw(stem, forest.join_content(status, ""))
-        if parent is not None:
-            if not self.exists(parent):
-                self.write_raw(parent, "")
-            pstatus, prose = forest.split_content(self.read_raw(parent))
-            if prose and not prose.endswith("\n"):
-                prose += "\n"
-            prose += f"- {name}\n"
-            self.write_raw(parent, forest.join_content(pstatus, prose))
-        return stem, created
+        if parent is None:
+            created = not self.exists(stem)
+            if created:
+                self.write_raw(stem, forest.join_content(status, ""))
+            return stem, created
+        if not self.exists(parent):
+            # the dash line has to live in the parent's prose: the parent
+            # materializes as todo, same rule as resolve
+            self.write_raw(parent, forest.join_content("todo", ""))
+        pstatus, prose = forest.split_content(self.read_raw(parent))
+        if prose and not prose.endswith("\n"):
+            prose += "\n"
+        prose += f"- {name}\n"
+        self.write_raw(parent, forest.join_content(pstatus, prose))
+        return stem, False
 
     def delete(self, stem: str) -> int:
         """Delete the node and its whole subtree: the node's file and every

@@ -23,9 +23,10 @@ both.**
    in the app. App state (view preferences, last position) is
    disposable — delete it and no truth is lost.
 4. **The app writes only in sanctioned ways.** It touches the `status:`
-   line; it appends a dash line and creates a file (capture); it
-   scratches one dash line and deletes a file (delete); it saves the
-   prose the user just typed. Nothing else is ever rewritten.
+   line; it appends a dash line (capture — on home it also creates the
+   root file); it scratches one dash line and deletes a file (delete);
+   it saves the prose the user just typed. Nothing else is ever
+   rewritten.
 5. **Honest minimalism.** No backlog guilt, no artificial states, no
    ceremony. A task you abandon is deleted, not parked in a "someday"
    status — there is no trash.
@@ -241,9 +242,10 @@ surveying.
   show no marker; ghosts render as unwritten. Text and links
   duplicate the dash lines in V1 — the simplest honest rendering.
 - **Quick capture** (the two-part act): append `- <title>` to this
-  node's text (end of file) and create `<stem>_<title>.txt` — status
-  `todo` on `⏎`, plain note on `⇧⏎`. If the derived file already
-  exists (a hidden orphan), it is adopted as-is, never overwritten.
+  node's text (end of file) — an unwritten child, exactly like a
+  hand-typed dash line (it materializes as todo when opened). Capture
+  on home creates the root file directly — status `todo` on `⏎`,
+  plain note on `⇧⏎` (keys that only matter there).
 - **Status control:** `todo / doing / done` plus `—` — unset, which
   removes the line and de-taskifies the file.
 
@@ -316,8 +318,8 @@ For honesty's sake (principle 4), the app writes files **only ever**
 in these four ways:
 
 1. set or remove the `status:` line (segmented control);
-2. capture: append one `- ` line at the end of the parent + create
-   the derived child file;
+2. capture: append one `- ` line at the end of the parent — the child
+   stays unwritten (on home, capture also creates the root file);
 3. delete: remove the node's whole subtree of files + scratch its
    dash line;
 4. save the prose block exactly as the user typed it in the
@@ -368,6 +370,7 @@ reversible:
   adoption.
 - **Leading whitespace before `- ` is ignored** — indentation is
   cosmetic; a pasted outline flattens into this node's children.
-- **Capture keys carried over unchanged:** `⏎` = `status: todo`,
-  `⇧⏎` = plain note. Still fits the two-part capture.
+- **Capture keys:** on home, `⏎` = root file with `status: todo`,
+  `⇧⏎` = plain note. On a node page, capture only adds the unwritten
+  child either way — it materializes as todo when opened.
 - **One confirm** on `✕ del`; none anywhere else.

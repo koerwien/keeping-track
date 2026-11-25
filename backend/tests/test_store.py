@@ -19,9 +19,10 @@ def test_capture_root_and_child(store):
     assert created and stem == "welcome"
     assert (store.nodes / "welcome.txt").read_text() == "status: todo\n\n"
 
+    # a child is only the dash line — an unwritten child, like hand-typed
     child, created = store.capture("welcome", "keep_track", None)
-    assert created
-    assert (store.nodes / "welcome_keep__track.txt").exists()
+    assert not created
+    assert not (store.nodes / "welcome_keep__track.txt").exists()
     assert "- keep_track\n" in store.read_raw("welcome")
 
 
@@ -56,13 +57,14 @@ def test_capture_appends_at_end_after_existing_children(store):
 def test_read_node_children_status_and_ghosts(store):
     store.capture(None, "root", "doing")
     store.capture("root", "materialized", None)
+    store.resolve("root_materialized")  # the ghost becomes a todo file
     node = store.read_node("root")
     assert node["status"] == "doing"
     assert node["parent"] is None
     assert node["children"][0] == {
         "name": "materialized",
         "stem": "root_materialized",
-        "status": None,
+        "status": "todo",
         "exists": True,
         "hint": "",
     }
@@ -91,6 +93,8 @@ def test_delete_takes_the_subtree(store):
     store.capture(None, "root", None)
     store.capture("root", "child", None)
     store.capture("root_child", "grandchild", None)
+    store.resolve("root_child")  # materialize the subtree
+    store.resolve("root_child_grandchild")
     count = store.delete("root_child")
     assert count == 2
     assert not (store.nodes / "root_child.txt").exists()
@@ -112,6 +116,8 @@ def test_rename_root_cascades_filenames_only(store):
     store.capture("old_child", "grand", None)
     store.capture("old", "other", None)
     store.capture(None, "keep__me", None)  # unrelated root, escaped stem
+    store.resolve("old_child")  # renames cascade over materialized files
+    store.resolve("old_child_grand")
 
     new = store.rename("old", "new")
     assert new == "new"
@@ -131,6 +137,7 @@ def test_rename_rewrites_parent_dash_line_in_place(store):
     store.capture("root", "first", None)
     store.capture("root", "kid", None)
     store.capture("root", "last", None)
+    store.resolve("root_kid")  # rename works on materialized nodes
     store.rename("root_kid", "renamed")
     assert store.read_raw("root") == "- first\n- renamed\n- last\n"
 
@@ -147,6 +154,7 @@ def test_rename_prefix_false_positive(store):
     store.capture(None, "test", None)
     store.capture("test", "child", None)
     store.capture(None, "test_", None)
+    store.resolve("test_child")  # materialize, so the rename cascade has it
     store.rename("test", "new")
     assert (store.nodes / "test__.txt").exists()
     assert (store.nodes / "new_child.txt").exists()
@@ -169,21 +177,24 @@ def test_rename_same_name_is_noop(store):
 
 def test_write_prose_renames_edited_dash_line(store):
     store.capture(None, "root", None)
-    store.capture("root", "old", None)  # root_old.txt, "- old\n" in root
-    store.capture("root_old", "grand", None)  # root_old_grand.txt
+    store.capture("root", "old", None)  # "- old\n" in root
+    store.capture("root_old", "grand", None)
+    store.resolve("root_old")  # renames only apply to materialized children
+    store.resolve("root_old_grand")
     store.write_prose("root", "- new\n")  # the dash line "old" → "new"
     assert (store.nodes / "root_new.txt").exists()
     assert not (store.nodes / "root_old.txt").exists()
     # the descendant's filename followed the rename
     assert (store.nodes / "root_new_grand.txt").exists()
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": ""}
+    assert child == {"name": "new", "stem": "root_new", "status": "todo", "exists": True, "hint": ""}
 
 
 def test_write_prose_mid_list_edit(store):
     store.capture(None, "root", None)
     for name in ("a", "b", "c"):
         store.capture("root", name, None)
+        store.resolve(f"root_{name}")  # materialize, so the edit renames
     store.write_prose("root", "- a\n- x\n- c\n")
     assert (store.nodes / "root_a.txt").exists()
     assert (store.nodes / "root_c.txt").exists()
@@ -205,6 +216,8 @@ def test_write_prose_removed_line_deletes_subtree(store):
     store.capture(None, "root", None)
     store.capture("root", "a", None)
     store.capture("root_a", "sub", None)
+    store.resolve("root_a")  # materialize the subtree
+    store.resolve("root_a_sub")
     store.write_prose("root", "")  # line removed → the node goes with it
     assert not (store.nodes / "root_a.txt").exists()
     assert not (store.nodes / "root_a_sub.txt").exists()
@@ -214,6 +227,7 @@ def test_write_prose_removed_line_deletes_subtree(store):
 def test_orphans_and_sweep(store):
     store.capture(None, "root", None)
     store.capture("root", "kid", None)
+    store.resolve("root_kid")  # a materialized child is not an orphan
     store.write_raw("hidden_stray", "unreferenced\n")  # parent "hidden" doesn't exist
     store.write_raw("hidden_stray_kid", "orphan of the orphan\n")
     store.write_raw("keep__me", "a root, fine\n")
@@ -228,6 +242,8 @@ def test_write_prose_reorder_does_not_rename(store):
     store.capture(None, "root", None)
     store.capture("root", "a", None)
     store.capture("root", "b", None)
+    store.resolve("root_a")
+    store.resolve("root_b")
     store.write_prose("root", "- b\n- a\n")  # pure reorder
     assert (store.nodes / "root_a.txt").exists()
     assert (store.nodes / "root_b.txt").exists()
@@ -277,6 +293,7 @@ def test_hint_caps_at_three_lines(store):
 def test_diff_dash_lines(store):
     store.capture(None, "root", None)
     store.capture("root", "kid", None)
+    store.resolve("root_kid")  # renames only apply to materialized children
     plan = store.diff_dash_lines("root", "- kid\n", "- renamed\n")
     assert plan == {"renames": [["kid", "renamed"]], "deletions": []}
     plan = store.diff_dash_lines("root", "- kid\n", "")

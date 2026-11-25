@@ -99,6 +99,7 @@ def test_orphans_and_sweep(client):
 def test_preview_diff(client):
     client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
     client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    client.post("/api/node/root_kid/resolve")  # renames need a materialized child
     plan = client.post(
         "/api/node/root/preview-diff", json={"prose": "- renamed\n"}
     ).json()
