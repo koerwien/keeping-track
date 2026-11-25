@@ -70,7 +70,10 @@ async function flushSave() {
   clearTimeout(saveTimer)
   if (!dirty.value || !node.value || !node.value.exists) return
   dirty.value = false
-  await api.saveProse(node.value.stem, node.value.prose)
+  // the PUT returns the parsed node — the ghost appears instantly,
+  // without waiting for the websocket push
+  const data = await api.saveProse(node.value.stem, node.value.prose)
+  if (!dirty.value) node.value = data
 }
 
 // --- capture: two-part act, ⏎ = todo, ⇧⏎ = plain note ---
