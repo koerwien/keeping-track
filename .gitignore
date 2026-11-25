@@ -1,0 +1,15 @@
+# app state — disposable, per-machine (DESIGN.md §4)
+.keeping-track/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# frontend
+node_modules/
+frontend/dist/
+
+# os
+.DS_Store

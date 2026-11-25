@@ -1,0 +1,35 @@
+// Thin client over the backend API. All stems are prebuilt server-side —
+// the frontend never reimplements the underscore-escape logic.
+
+async function request(url, options) {
+  const res = await fetch(url, options)
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      detail = (await res.json()).detail || detail
+    } catch {}
+    throw new Error(detail)
+  }
+  return res.status === 204 ? null : res.json()
+}
+
+const json = (method, body) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+const enc = encodeURIComponent
+
+export const api = {
+  home: () => request('/api/home'),
+  node: (stem) => request(`/api/node/${enc(stem)}`),
+  resolve: (stem) => request(`/api/node/${enc(stem)}/resolve`, { method: 'POST' }),
+  saveProse: (stem, prose) => request(`/api/node/${enc(stem)}`, json('PUT', { prose })),
+  setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
+  capture: (parent, name, status) =>
+    request('/api/capture', json('POST', { parent, name, status })),
+  remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),
+  state: () => request('/api/state'),
+  setState: (last_position) => request('/api/state', json('PUT', { last_position })),
+}

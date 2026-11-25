@@ -1,0 +1,77 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from keeping_track.main import create_app
+
+
+@pytest.fixture()
+def client(tmp_path):
+    app = create_app(tmp_path / "nodes")
+    with TestClient(app) as c:
+        yield c
+
+
+def test_home_empty(client):
+    assert client.get("/api/home").json() == {"roots": []}
+
+
+def test_capture_and_node(client):
+    stem = client.post(
+        "/api/capture", json={"parent": None, "name": "welcome", "status": "todo"}
+    ).json()["stem"]
+    assert stem == "welcome"
+
+    node = client.get(f"/api/node/{stem}").json()
+    assert node["name"] == "welcome"
+    assert node["status"] == "todo"
+
+    client.post("/api/capture", json={"parent": stem, "name": "child one", "status": None})
+    node = client.get(f"/api/node/{stem}").json()
+    assert node["children"][0]["name"] == "child one"
+    assert node["children"][0]["stem"] == "welcome_child one"
+
+
+def test_resolve_creates_ghost(client):
+    node = client.get("/api/node/ghost").json()
+    assert node["exists"] is False
+    client.post("/api/node/ghost/resolve")
+    assert client.get("/api/node/ghost").json()["exists"] is True
+
+
+def test_save_prose_and_status(client):
+    client.post("/api/capture", json={"parent": None, "name": "n", "status": "todo"})
+    client.put("/api/node/n", json={"prose": "hello\n"})
+    node = client.get("/api/node/n").json()
+    assert node["prose"] == "hello\n"
+    assert node["status"] == "todo"
+
+    client.patch("/api/node/n", json={"status": "done"})
+    assert client.get("/api/node/n").json()["status"] == "done"
+
+    # "—" removes the line: the file de-taskifies
+    client.patch("/api/node/n", json={"status": None})
+    node = client.get("/api/node/n").json()
+    assert node["status"] is None
+
+
+def test_delete_scratches_parent_line(client):
+    client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
+    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    client.delete("/api/node/root_kid")
+    assert client.get("/api/node/root_kid").json()["exists"] is False
+    assert client.get("/api/node/root").json()["children"] == []
+
+
+def test_state_round_trip(client):
+    assert client.get("/api/state").json() == {"last_position": None}
+    client.put("/api/state", json={"last_position": "abc"})
+    assert client.get("/api/state").json() == {"last_position": "abc"}
+
+
+def test_invalid_inputs_rejected(client):
+    assert client.post(
+        "/api/capture", json={"parent": None, "name": "a/b", "status": None}
+    ).status_code == 400
+    assert client.patch("/api/node/x", json={"status": "later"}).status_code == 400
+    # a slash can never reach the stem: the router rejects %2F before the handler
+    assert client.get("/api/node/a%2Fb").status_code == 404

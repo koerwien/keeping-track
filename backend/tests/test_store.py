@@ -1,0 +1,167 @@
+import os
+import time
+
+import pytest
+
+from keeping_track import forest
+from keeping_track.store import Store
+
+
+@pytest.fixture()
+def store(tmp_path):
+    return Store(tmp_path / "nodes")
+
+
+# --- capture ---
+
+def test_capture_root_and_child(store):
+    stem, created = store.capture(None, "welcome", "todo")
+    assert created and stem == "welcome"
+    assert (store.nodes / "welcome.txt").read_text() == "status: todo\n\n"
+
+    child, created = store.capture("welcome", "keep_track", None)
+    assert created
+    assert (store.nodes / "welcome_keep__track.txt").exists()
+    assert "- keep_track\n" in store.read_raw("welcome")
+
+
+def test_capture_adopts_existing_root(store):
+    store.write_raw("orphan", "precious content\n")
+    stem, created = store.capture(None, "orphan", "todo")
+    assert not created
+    # adopted as-is, never overwritten
+    assert store.read_raw("orphan") == "precious content\n"
+
+
+def test_capture_adopts_existing_child(store):
+    store.capture(None, "parent", None)
+    # the file's stem escapes the child name's underscore: "hidden_child"
+    store.write_raw("parent_hidden__child", "keep me\n")
+    _, created = store.capture("parent", "hidden_child", "todo")
+    assert not created
+    assert store.read_raw("parent_hidden__child") == "keep me\n"
+    assert "- hidden_child\n" in store.read_raw("parent")
+
+
+def test_capture_appends_at_end_after_existing_children(store):
+    store.capture(None, "root", None)
+    store.capture("root", "first", None)
+    store.capture("root", "second", None)
+    raw = store.read_raw("root")
+    assert raw.index("- first\n") < raw.index("- second\n")
+
+
+# --- read_node ---
+
+def test_read_node_children_status_and_ghosts(store):
+    store.capture(None, "root", "doing")
+    store.capture("root", "materialized", None)
+    node = store.read_node("root")
+    assert node["status"] == "doing"
+    assert node["parent"] is None
+    assert node["children"][0] == {
+        "name": "materialized",
+        "stem": "root_materialized",
+        "status": None,
+        "exists": True,
+    }
+
+    # a ghost: dash line without a file
+    status, prose = forest.split_content(store.read_raw("root"))
+    store.write_raw("root", forest.join_content(status, prose + "- ghost_child\n"))
+    ghost = store.read_node("root")["children"][1]
+    assert ghost["name"] == "ghost_child"
+    assert ghost["exists"] is False
+
+
+# --- delete ---
+
+def test_delete_scratches_first_dash_line(store):
+    store.capture(None, "root", None)
+    store.capture("root", "child", None)
+    store.capture("root", "child", None)  # duplicate line, same child
+    assert store.read_raw("root").count("- child\n") == 2
+    store.delete("root_child")
+    assert not (store.nodes / "root_child.txt").exists()
+    assert store.read_raw("root").count("- child\n") == 1
+
+
+def test_delete_orphans_children_on_disk(store):
+    store.capture(None, "root", None)
+    store.capture("root", "child", None)
+    store.capture("root_child", "grandchild", None)
+    store.delete("root_child")
+    # the grandchild survives as a hidden orphan
+    assert (store.nodes / "root_child_grandchild.txt").exists()
+    assert "- child\n" not in store.read_raw("root")
+
+
+def test_delete_root_removes_just_the_file(store):
+    store.capture(None, "solo", None)
+    assert store.delete("solo")
+    assert not (store.nodes / "solo.txt").exists()
+
+
+# --- resolve ---
+
+def test_resolve_materializes_ghost(store):
+    assert not store.exists("ghost")
+    store.resolve("ghost")
+    assert store.exists("ghost")
+    assert store.read_raw("ghost") == ""
+
+
+def test_resolve_adopts_orphan_without_overwrite(store):
+    store.write_raw("orphan", "content\n")
+    node = store.resolve("orphan")
+    assert node["prose"] == "content\n"
+
+
+# --- home ---
+
+def test_roots_sorted_by_mtime_desc(store):
+    store.capture(None, "aaa", None)
+    store.capture(None, "zzz", None)
+    os.utime(store.nodes / "aaa.txt", (1, 1))
+    assert [r["stem"] for r in store.roots()] == ["zzz", "aaa"]
+
+
+def test_roots_excludes_children_and_non_txt(store):
+    store.capture(None, "root", None)
+    store.capture("root", "child", None)
+    (store.nodes / ".gitkeep").touch()
+    assert [r["stem"] for r in store.roots()] == ["root"]
+
+
+# --- app state ---
+
+def test_last_position_round_trip(store):
+    assert store.get_state() == {"last_position": None}
+    store.set_state("some stem")
+    assert store.get_state() == {"last_position": "some stem"}
+
+
+# --- prose / status writes ---
+
+def test_write_prose_preserves_status(store):
+    store.capture(None, "task", "doing")
+    store.write_prose("task", "hello\n")
+    node = store.read_node("task")
+    assert node["status"] == "doing"
+    assert node["prose"] == "hello\n"
+
+
+def test_set_status_round_trip(store):
+    store.capture(None, "note", None)
+    store.write_prose("note", "words\n")
+    store.set_status("note", "done")
+    assert store.read_raw("note") == "status: done\n\nwords\n"
+    store.set_status("note", None)
+    assert store.read_raw("note") == "words\n"
+
+
+def test_invalid_stem_rejected(store):
+    with pytest.raises(ValueError):
+        store.exists("a/b")
+    with pytest.raises(ValueError):
+        store.exists("..")

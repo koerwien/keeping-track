@@ -1,0 +1,174 @@
+"""The FastAPI app: REST over the flat forest, WebSocket push, and the
+built Vue bundle served from one process (DESIGN.md §4)."""
+from __future__ import annotations
+
+import asyncio
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from watchfiles import awatch
+
+from . import forest
+from .store import Store
+
+STATUS_VOCAB = forest.STATUS_VOCABULARY
+
+
+# request bodies — module-level so FastAPI can resolve the annotations
+class ProseBody(BaseModel):
+    prose: str
+
+
+class StatusBody(BaseModel):
+    status: str | None = None
+
+
+class CaptureBody(BaseModel):
+    parent: str | None = None
+    name: str
+    status: str | None = None
+
+
+class StateBody(BaseModel):
+    last_position: str | None = None
+
+
+def default_nodes_dir() -> Path:
+    env = os.environ.get("KEEPING_TRACK_NODES")
+    if env:
+        return Path(env)
+    return Path(__file__).resolve().parents[2] / "nodes"
+
+
+def create_app(nodes_dir: Path) -> FastAPI:
+    store = Store(nodes_dir)
+    clients: set[WebSocket] = set()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        app.state.watcher_task = asyncio.create_task(watch_loop())
+        yield
+        app.state.watcher_task.cancel()
+
+    app = FastAPI(title="keeping-track", lifespan=lifespan)
+
+    async def broadcast(message: dict) -> None:
+        for ws in list(clients):
+            try:
+                await ws.send_json(message)
+            except Exception:
+                clients.discard(ws)
+
+    async def watch_loop() -> None:
+        """External edits become events; the SPA re-renders. One author,
+        one machine: last write wins, git is the backstop."""
+        async for changes in awatch(store.nodes):
+            stems = sorted({
+                Path(p).stem
+                for _, p in changes
+                if Path(p).suffix == ".txt" and Path(p).parent == store.nodes
+            })
+            if stems:
+                await broadcast({"type": "changed", "stems": stems})
+
+    # --- routes ---
+
+    @app.get("/api/home")
+    async def home():
+        return {"roots": store.roots()}
+
+    @app.get("/api/node/{stem}")
+    async def get_node(stem: str):
+        try:
+            return store.read_node(stem)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/node/{stem}/resolve")
+    async def resolve_node(stem: str):
+        try:
+            return store.resolve(stem)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.put("/api/node/{stem}")
+    async def put_node(stem: str, body: ProseBody):
+        try:
+            store.write_prose(stem, body.prose)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        await broadcast({"type": "changed", "stems": [stem]})
+        return store.read_node(stem)
+
+    @app.patch("/api/node/{stem}")
+    async def patch_node(stem: str, body: StatusBody):
+        if body.status is not None and body.status not in STATUS_VOCAB:
+            raise HTTPException(status_code=400, detail="unknown status")
+        try:
+            store.set_status(stem, body.status)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        await broadcast({"type": "changed", "stems": [stem]})
+        return store.read_node(stem)
+
+    @app.post("/api/capture")
+    async def capture(body: CaptureBody):
+        if not body.name or "/" in body.name or "\\" in body.name:
+            raise HTTPException(status_code=400, detail="invalid name")
+        if body.status is not None and body.status not in STATUS_VOCAB:
+            raise HTTPException(status_code=400, detail="unknown status")
+        try:
+            stem, created = store.capture(body.parent, body.name, body.status)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        stems = [s for s in (body.parent, stem) if s]
+        await broadcast({"type": "changed", "stems": stems})
+        return {"stem": stem, "created": created}
+
+    @app.delete("/api/node/{stem}")
+    async def delete_node(stem: str):
+        try:
+            deleted = store.delete(stem)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        parent = forest.parent_stem(stem)
+        stems = [s for s in (parent, stem) if s]
+        await broadcast({"type": "changed", "stems": stems})
+        return {"ok": True, "deleted": deleted}
+
+    @app.get("/api/state")
+    async def get_state():
+        return store.get_state()
+
+    @app.put("/api/state")
+    async def put_state(body: StateBody):
+        lp = body.last_position
+        if lp is not None and (not lp or "/" in lp or "\\" in lp):
+            raise HTTPException(status_code=400, detail="invalid stem")
+        store.set_state(lp)
+        return store.get_state()
+
+    @app.websocket("/api/ws")
+    async def websocket_endpoint(ws: WebSocket):
+        await ws.accept()
+        clients.add(ws)
+        try:
+            while True:
+                await ws.receive_text()  # ignored; just hold the connection
+        except WebSocketDisconnect:
+            pass
+        finally:
+            clients.discard(ws)
+
+    # serve the built SPA from this same process, localhost only
+    dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if dist.is_dir():
+        app.mount("/", StaticFiles(directory=dist, html=True), name="static")
+
+    return app
+
+
+app = create_app(default_nodes_dir())

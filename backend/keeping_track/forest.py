@@ -1,0 +1,136 @@
+"""Pure logic of the flat forest: names, the file contract, dash lines.
+
+No I/O lives here — everything works on strings and lists, which makes the
+whole model trivially testable (DESIGN.md §4). The filename stem is the
+flattened path: names joined with `_`, each name's own underscores doubled.
+Parsing and building are exact inverses (DESIGN.md §2.1).
+"""
+from __future__ import annotations
+
+import re
+
+STATUS_VOCABULARY = ("todo", "doing", "done")
+
+STATUS_RE = re.compile(r"^status: (\S+)$")
+
+
+# --- names & stems ---
+
+def escape(name: str) -> str:
+    """Literal underscores doubled: keep_track → keep__track."""
+    return name.replace("_", "__")
+
+
+def build(path: list[str]) -> str:
+    """List of names → filename stem. Exact inverse of parse()."""
+    return "_".join(escape(name) for name in path)
+
+
+def parse(stem: str) -> list[str]:
+    """Filename stem → list of names. Exact inverse of build().
+
+    Scanning left to right: `__` is a literal underscore, a single `_`
+    separates two names.
+    """
+    names: list[str] = []
+    current: list[str] = []
+    i = 0
+    while i < len(stem):
+        if stem[i] == "_":
+            if i + 1 < len(stem) and stem[i + 1] == "_":
+                current.append("_")
+                i += 2
+                continue
+            names.append("".join(current))
+            current = []
+            i += 1
+            continue
+        current.append(stem[i])
+        i += 1
+    names.append("".join(current))
+    return names
+
+
+def is_root(stem: str) -> bool:
+    """A stem with no unescaped underscore is a root."""
+    return len(parse(stem)) == 1
+
+
+def parent_stem(stem: str) -> str | None:
+    """The stem of the parent node, or None for a root (whose parent is home)."""
+    path = parse(stem)
+    if len(path) == 1:
+        return None
+    return build(path[:-1])
+
+
+def own_name(stem: str) -> str:
+    """The node's own name: the last path segment."""
+    return parse(stem)[-1]
+
+
+def child_stem(parent: str | None, name: str) -> str:
+    """The derived stem of a child of `parent` (None = root) named `name`."""
+    path = [] if parent is None else parse(parent)
+    return build(path + [name])
+
+
+# --- the file contract: one optional line ---
+
+def split_content(text: str) -> tuple[str | None, str]:
+    """File content → (status | None, prose).
+
+    A `status: <word>` line only counts as the first line, and only with a
+    word from the fixed vocabulary. Anything else is prose from line one.
+    """
+    lines = text.split("\n")
+    if lines:
+        match = STATUS_RE.match(lines[0])
+        if match and match.group(1) in STATUS_VOCABULARY:
+            rest = lines[1:]
+            if rest and rest[0] == "":
+                rest = rest[1:]  # the blank separator line
+            return match.group(1), "\n".join(rest)
+    return None, text
+
+
+def join_content(status: str | None, prose: str) -> str:
+    """(status, prose) → file content. Exact inverse of split_content()
+    for canonical shapes."""
+    if status is None:
+        return prose
+    return f"status: {status}\n\n{prose}"
+
+
+# --- hierarchy in prose: dash lines ---
+
+def child_names(prose: str) -> list[str]:
+    """Child names declared by `- ` lines, in line order. Duplicates kept.
+
+    Leading whitespace on a line is ignored (indentation is cosmetic);
+    the name is the rest of the line, trimmed. A bare `-` or `- ` names
+    nothing, and `-word` (no space) is plain prose.
+    """
+    names: list[str] = []
+    for line in prose.split("\n"):
+        stripped = line.lstrip()
+        if not stripped.startswith("- "):
+            continue
+        name = stripped[2:].strip()
+        if name:
+            names.append(name)
+    return names
+
+
+def scratch_dash_line(prose: str, name: str) -> str:
+    """Remove the first dash line referencing `name`; leave the rest alone."""
+    out: list[str] = []
+    removed = False
+    for line in prose.split("\n"):
+        if not removed:
+            stripped = line.lstrip()
+            if stripped.startswith("- ") and stripped[2:].strip() == name:
+                removed = True
+                continue
+        out.append(line)
+    return "\n".join(out)
