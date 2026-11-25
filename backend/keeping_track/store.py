@@ -213,28 +213,31 @@ class Store:
             count += self.subtree_size(forest.child_stem(stem, name))
         return count + 1
 
-    def move(self, stem: str, new_parent: str) -> str:
+    def move(self, stem: str, new_parent: str | None) -> str:
         """Re-parent a node: scratch its dash line from the old parent's
-        prose, reference it in the new parent's (adopting a matching ghost
-        line instead of duplicating it), and rename the file cascade to the
+        prose and reference it in the new parent's (adopting a matching
+        ghost line instead of duplicating it) — or, for the root level
+        (new_parent=None), leave it bare. The file cascade renames to the
         new lineage. Refused onto existing names and into its own subtree —
         the whole subtree follows, so nothing is ever left behind."""
         if not self.exists(stem):
             raise ValueError(f"no such node: {stem!r}")
-        if not self.exists(new_parent):
-            raise ValueError(f"no such node: {new_parent!r}")
-        # a node can never move under itself or one of its own descendants
-        p = new_parent
-        while p is not None:
-            if p == stem:
-                raise ValueError("a node cannot move into its own subtree")
-            p = forest.parent_stem(p)
         name = forest.parse(stem)[-1]
-        new_stem = forest.child_stem(new_parent, name)
+        new_stem = name if new_parent is None else forest.child_stem(new_parent, name)
+        if new_parent is not None:
+            if not self.exists(new_parent):
+                raise ValueError(f"no such node: {new_parent!r}")
+            # a node can never move under itself or one of its own descendants
+            p = new_parent
+            while p is not None:
+                if p == stem:
+                    raise ValueError("a node cannot move into its own subtree")
+                p = forest.parent_stem(p)
         if new_stem == stem:
-            return new_stem  # already a child there
+            return new_stem  # already there
         if self.exists(new_stem):
-            raise ValueError(f"a child named {name!r} already exists there")
+            where = "at the root level" if new_parent is None else "there"
+            raise ValueError(f"a node named {name!r} already exists {where}")
         old_parent = forest.parent_stem(stem)
         if old_parent is not None and self.exists(old_parent):
             status, prose = forest.split_content(self.read_raw(old_parent))
@@ -242,23 +245,27 @@ class Store:
                 old_parent,
                 forest.join_content(status, forest.scratch_dash_line(prose, name)),
             )
-        pstatus, pprose = forest.split_content(self.read_raw(new_parent))
-        if name not in forest.child_names(pprose):  # adopt a ghost reference
-            if pprose and not pprose.endswith("\n"):
-                pprose += "\n"
-            pprose += f"- {name}\n"
-        self.write_raw(new_parent, forest.join_content(pstatus, pprose))
+        if new_parent is not None:
+            pstatus, pprose = forest.split_content(self.read_raw(new_parent))
+            if name not in forest.child_names(pprose):  # adopt a ghost reference
+                if pprose and not pprose.endswith("\n"):
+                    pprose += "\n"
+                pprose += f"- {name}\n"
+            self.write_raw(new_parent, forest.join_content(pstatus, pprose))
         self._cascade_rename_files(stem, new_stem)
-        # if the saved last position lived in the moved subtree, follow it —
-        # a stale stem would materialize as a stray on the next open
+        self._follow_last_position(stem, new_stem)
+        return new_stem
+
+    def _follow_last_position(self, old_stem: str, new_stem: str) -> None:
+        """If the saved last position lived in the moved subtree, follow it —
+        a stale stem would materialize as a stray on the next open."""
         last = self.get_state().get("last_position")
         if last:
-            old_lineage = forest.parse(stem)
+            old_lineage = forest.parse(old_stem)
             last_lineage = forest.parse(last)
             if last_lineage[: len(old_lineage)] == old_lineage:
                 rest = last_lineage[len(old_lineage):]
                 self.set_state(forest.build(forest.parse(new_stem) + rest))
-        return new_stem
 
     def rename(self, stem: str, new_name: str) -> str:
         """Rename a node in place. Filenames carry the lineage, so a rename

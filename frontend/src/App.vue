@@ -77,6 +77,19 @@ async function renameNode() {
   }
 }
 
+async function moveToRoot() {
+  const n = node.value
+  if (!n.parent) return
+  try {
+    // the move cascades through descendant filenames; stay on the node
+    await flushSave()
+    const { stem } = await api.move(n.stem, null)
+    setNode(await api.node(stem))
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
 async function delChild(child) {
   const extra = await subtreeWarning(child.stem)
   if (!confirm(`Delete “${child.name}”?${extra}\n\nThis cannot be undone.`)) return
@@ -332,6 +345,14 @@ onBeforeUnmount(() => {
           </template>
         </nav>
         <div class="actions">
+          <button
+            v-if="node.parent"
+            class="btn"
+            title="move this node to the root level — its subtree follows"
+            @click="moveToRoot"
+          >
+            ⤒ root
+          </button>
           <button class="btn" title="rename — cascades through descendant filenames" @click="renameNode">✎ rename</button>
           <button class="btn danger" title="the clean two-file delete" @click="del">✕ del</button>
         </div>

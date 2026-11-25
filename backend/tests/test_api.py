@@ -112,6 +112,17 @@ def test_preview_diff(client):
     assert plan == {"renames": [], "deletions": ["kid"]}
 
 
+def test_move_to_root_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
+    client.post("/api/node/root_kid/resolve")
+    r = client.post("/api/node/root_kid/move", json={"parent": None})
+    assert r.status_code == 200
+    assert r.json()["stem"] == "kid"
+    assert client.get("/api/node/kid").json()["exists"] is True
+    assert client.get("/api/node/root").json()["children"] == []
+
+
 def test_move_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     client.post("/api/capture", json={"parent": None, "name": "other"})

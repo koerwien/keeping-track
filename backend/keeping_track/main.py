@@ -32,7 +32,7 @@ class CaptureBody(BaseModel):
 
 
 class MoveBody(BaseModel):
-    parent: str
+    parent: str | None = None
 
 
 class StateBody(BaseModel):
