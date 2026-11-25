@@ -1,0 +1,353 @@
+# keeping-track — Design
+
+A **localhost-only, single-user web app** for tracking tasks and projects.
+The data is one flat folder of plain-text `.txt` files — **the filesystem
+is the database, the prose is the tree, and the app is just a lens over
+both.**
+
+> Plan of record, capturing the design brainstorm of 2026-11-25.
+> Status: design complete, not yet built.
+
+---
+
+## 1. Principles
+
+1. **The filesystem is the database.** All data is plain-text files in
+   one flat `nodes/` folder. If the app vanished tomorrow, everything
+   still makes sense on its own — readable with `cat`, editable in any
+   tool, versioned in git.
+2. **The prose is the tree.** Hierarchy lives in a node's text, not in
+   folders: `cat` any file and its outline is right there. Tree changes
+   diff as text.
+3. **The app is a lens, not a vault.** Nothing important may live only
+   in the app. App state (view preferences, last position) is
+   disposable — delete it and no truth is lost.
+4. **The app writes only in sanctioned ways.** It touches the `status:`
+   line; it appends a dash line and creates a file (capture); it
+   scratches one dash line and deletes a file (delete); it saves the
+   prose the user just typed. Nothing else is ever rewritten.
+5. **Honest minimalism.** No backlog guilt, no artificial states, no
+   ceremony. A task you abandon is deleted, not parked in a "someday"
+   status — git is the undo.
+6. **Structural minimalism.** One optional structured line (`status:`),
+   one piece of in-text syntax (the `- ` child lines), one screen at a
+   time. Everything else is prose — including any time information you
+   care to write down.
+
+## 2. Data model
+
+### 2.1 The forest — one folder, flat files
+
+```text
+keeping-track/                      the repo — not part of the data
+├── README.md                       repo documentation
+├── DESIGN.md                       this file
+├── .keeping-track/                 disposable app state (gitignored)
+└── nodes/                          THE data — the app's entire world
+    ├── taxes 2026.txt                             root (no unescaped `_`)
+    ├── taxes 2026_collect receipts.txt             child of "taxes 2026"
+    ├── taxes 2026_collect receipts_declare deductible X.txt    depth 3
+    ├── taxes 2026_keep__track.txt                  child named "keep_track"
+    ├── learn-rust.txt                             another root
+    └── learn-rust_build a CLI.txt                 child of "learn-rust"
+```
+
+- **No folders inside `nodes/`, ever.** All files are siblings; the
+  tree lives in content (2.3).
+- **A filename stem encodes the full ancestry.** A child named `t` of
+  node `X` is the file `X_t.txt`, recursively — the stem *is* the
+  flattened path.
+- **`_` is the escape character, not a reserved one.** Names may
+  contain underscores: a filename doubles each of them
+  (`keep_track` → `keep__track`). Parsing a stem: `__` is a literal
+  `_`, a single `_` is the path separator. The round trip is
+  lossless — `build(parse(stem)) == stem` — and display unescapes,
+  so a name always renders exactly as written.
+- **Depth = number of *unescaped* underscores; a stem with none is a
+  root.** Multiple roots are allowed and expected — `nodes/` holds a
+  *forest*, entered through the virtual home view (3.1). There is
+  **no root file, no tree-wide index, no special node of any kind**.
+- Everything outside `nodes/` is invisible to the app. No ignore
+  lists, no exceptions.
+
+### 2.2 File contract — one optional line
+
+Every node is one `.txt` file, e.g. `taxes 2026_collect receipts.txt`:
+
+```text
+status: doing
+
+Free prose, forever. The app parses exactly one thing in here:
+lines starting with "- " (2.3). It renders nothing.
+```
+
+| Region | Meaning |
+|--------|---------|
+| `status: <todo / doing / done>` — the first line, **optional** | Present → this file is a task. Absent → a plain note. Setting or removing the line *is* the act of triage. |
+| everything after | **Prose** — opaque, except that `- ` lines are parseable syntax anywhere in the file. |
+
+**The status vocabulary is a fixed 3, forever: `todo · doing · done`.**
+Nothing else is structured data: no due dates, no tags, no priorities,
+no timestamps. If it matters, it lives in prose and is found by
+reading. (The `updated:` bookkeeping line from earlier drafts was
+removed outright — ordering now lives in prose position, so a time
+stamp had no job left. The app writes a `status:` line with a blank
+line after it; removing the status removes both.)
+
+### 2.3 Hierarchy in prose — dash lines
+
+Any line starting with `- ` (leading whitespace ignored) declares a
+**child**. The child's name is the rest of the line, trimmed:
+
+```text
+Ask the accountant about the deductible before December.
+
+- collect receipts
+- declare deductible X
+```
+
+- **Dash lines are the single source of truth for the tree.** They
+  say which children exist, **in prose line order** — reordering
+  children is moving lines of text.
+- **The child's filename is derived from the reference:**
+  `<parent stem>_<trimmed name>.txt`, recursively. It is unique by
+  construction, since the stem carries the whole ancestry.
+- **`_` is the escape character.** A name may contain underscores:
+  the app doubles them in the filename and unescapes for display, so
+  `keep_track` lives in `…_keep__track.txt` and renders as
+  `keep_track` everywhere. No title is ever rejected. (A hand-made
+  file whose `__` meant it literally reads as escaped — the usual
+  cost of any escaping scheme. A bare `- ` names nothing.)
+- **Opening a child resolves by name:** the derived file exists → it
+  opens; it doesn't → it is created as an empty plain note. One rule,
+  three consequences: **ghost children** (a not-yet-materialized dash
+  line renders as unwritten), **outline-first authoring** (sketch an
+  outline of dash lines, click children into existence as you go), and
+  **orphan adoption** (writing a matching dash line under the right
+  parent re-adopts an existing hidden file — never overwrites it).
+- Two identical dash lines resolve to the same child.
+- The trade-off, accepted: *any* `- ` line is structural. A stray
+  `- milk` in prose is a child reference. There is no second syntax
+  to hide behind.
+
+### 2.4 The two mirrors — lines define, filenames locate
+
+| Mirror | Role |
+|---|---|
+| **Dash lines** in parents' texts | the *living index*: which children exist, in what order. Authoritative for navigation. |
+| **Filename stems** | the *archive of lineage*: where a file sits, how deep. The surface for `ls`, grep, editors, `open`. |
+
+The app keeps the mirrors consistent through capture and delete
+(principle 4). The escape rule (2.1) keeps the filename mirror
+lossless: a stem never loses information about the names that built
+it. When the mirrors disagree — a hand `mv` in the terminal, an
+edited dash line — **dash lines win**: navigation shows exactly what
+the parents' texts declare. An unreferenced file with an unescaped
+`_` in its stem is **hidden**: intact on disk, invisible in the app,
+no warning, no error. The terminal and git remain the escape hatch.
+
+### 2.5 Zero filesystem invariants
+
+There is **no guaranteed file, no indispensable line, nothing to
+bootstrap or protect.** `nodes/` may be empty, may hold a dozen roots,
+may contain only hidden orphans — the app starts anyway and renders
+home. The only consistency requirements are the ones the app itself
+creates through capture and delete. All repair is git's job. That is
+what killing `index.txt` (the guaranteed root) and `updated:` (the
+bookkeeping line) bought.
+
+### 2.6 Ordering
+
+- **Siblings:** authored line order — the dash lines' position in the
+  parent's prose. This replaced the earlier "sort by time" idea:
+  with structure in prose, the author *is* the order.
+- **Roots on the home view:** filesystem mtime, newest first — a
+  view-level signal reading as "which trees are alive". Deliberately
+  not data: a fresh git checkout may reshuffle it, which is
+  harmless by principle 3. mtime is read here, never written.
+
+## 3. Interface — one node at a time
+
+There is **no tree sidebar and no global structure view, not even by
+implication**. The app renders exactly two things: the **home view**
+(the roots) and **one node page**. You navigate by descending (child
+links) and ascending (breadcrumb, `↑ up`, `⌂ home`) — never by
+surveying.
+
+### 3.1 Home — a view, not a file
+
+```text
+┌──────────────────────────────────────────────────────┐
+│ keeping-track                                         │
+│                                                       │
+│   ▸ learn-rust                (doing)                  │
+│   ▸ taxes 2026                (todo)                   │
+│                                                       │
+│   [ + new …                   ] ⏎ todo · ⇧⏎ note     │
+└──────────────────────────────────────────────────────┘
+```
+
+- Home is **virtual** — a query, not a file. It cannot be deleted or
+  lost; an empty forest shows an empty home with just the capture box.
+- **Capture on home creates a root:** a bare `<title>.txt` — a new
+  top-level hierarchy, or just a stray note if that's what you want.
+  `⏎` → `status: todo`; `⇧⏎` → plain note.
+- **First screen:** the last position recorded in `.keeping-track/`,
+  falling back to home — and if that file no longer exists, also
+  home. `↑ up` from any root leads here.
+
+### 3.2 The node page
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ taxes 2026 / collect receipts   [ ⌂ home ] [ ↑ up ] [ ✕ del ] │
+│ status:  [ todo · doing · done · — ]                          │
+│──────────────────────────────────────────────────────────────│
+│ Ask the accountant about the deductible before December.      │
+│                                                               │
+│ - call accountant on tuesday                                  │
+│ - declare deductible X                                        │
+│──────────────────────────────────────────────────────────────│
+│ subnodes                                                      │
+│   ▸ call accountant on tuesday          (todo)                │
+│   ▸ declare deductible X                  (done)                │
+│   ▸ an unwritten ghost              (unwritten)                │
+│                                                               │
+│   [ + capture …                        ] ⏎ todo · ⇧⏎ note    │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- **Breadcrumb:** the stem's segments, each a link to that ancestor.
+  Every breadcrumb crowns at its own root — the forest in one line.
+  **`⌂ home`** opens the home view; **`↑ up`** opens the parent
+  (everything before the last `_`), and from a root, home.
+- **Prose** is a plain textarea holding the raw text (the `status:`
+  line is owned by the segmented control, not the textarea). No
+  rendering, ever. Editing a dash line's text is a de-facto rename
+  without cascade: the old child goes dark, the new name becomes a
+  ghost — until the file is renamed on disk (terminal `mv`; the
+  watcher re-syncs).
+- **Subnodes** are rendered from the dash lines, in line order, each
+  showing the status read from its file. Children without a status
+  show no marker; ghosts render as unwritten. Text and links
+  duplicate the dash lines in V1 — the simplest honest rendering.
+- **Quick capture** (the two-part act): append `- <title>` to this
+  node's text (end of file) and create `<stem>_<title>.txt` — status
+  `todo` on `⏎`, plain note on `⇧⏎`. If the derived file already
+  exists (a hidden orphan), it is adopted as-is, never overwritten.
+- **Status control:** `todo / doing / done` plus `—` — unset, which
+  removes the line and de-taskifies the file.
+
+### 3.3 Delete — the clean two-file delete
+
+`✕ del` (one confirm dialog) does exactly two things:
+
+1. the node's file is removed;
+2. its dash line is scratched from the parent's text — the only line
+   the app ever removes, and only this one.
+
+Consequences, accepted:
+
+- The deleted node's **own children survive on disk and go dark** —
+  they were children via the deleted file's dash lines. Hidden
+  orphans, rescuable by adding a matching dash line in some parent.
+- Deleting a **ghost** is just the scratch (there is no file).
+  Deleting a **root** (from home) is just the file (there is no
+  parent line).
+- No trash, no undelete. **Git is the undo** — the only one there
+  will ever be, and the app needs nothing more.
+
+## 4. Stack
+
+```text
+┌─────────────────── one process, localhost ─────────────────────┐
+│  FastAPI (uvicorn)                                             │
+│   ├── REST:                                                   │
+│   │     GET    /api/home         → the roots                   │
+│   │     GET    /api/node/<stem>  → status, prose, children     │
+│   │     PUT    /api/node/<stem>  ← prose save                  │
+│   │     PATCH  status · POST capture · DELETE = two-file delete│
+│   ├── WebSocket: pushes changes → the SPA re-syncs in place    │
+│   └── serves the built Vue bundle (dist/) — no second server  │
+│                                                                │
+│  watchfiles (watches nodes/) → external edits become events;  │
+│  the SPA re-renders. One author, one machine: last write wins, │
+│  git is the backstop.                                          │
+└────────────────────────────────────────────────────────────────┘
+          ▲ HTTP + WS
+   Vue 3 + Vite — the single page: home or one node page
+```
+
+- **Backend:** Python, FastAPI, uvicorn, `watchfiles` — one ecosystem.
+- **Frontend:** Vue 3 + Vite, no heavy state management — the files
+  are the state.
+- **Dev mode:** `vite dev` proxying `/api` to FastAPI.
+  **"Production":** one `uvicorn` process serving the built bundle.
+  No auth, no HTTPS, no deployment.
+- **App state:** `.keeping-track/` at the repo root (outside `nodes/`,
+  gitignored): last position, view state. Disposable by principle 3,
+  per-machine by being gitignored — "where you left off" stays local.
+- **Testing:** pytest against a temporary `nodes/` folder — the
+  contract, name derivation, ghost resolution, capture and the
+  two-file delete are pure filesystem logic, trivially testable.
+  Frontend tests optional in V1.
+
+### 4.1 The complete write list
+
+For honesty's sake (principle 4), the app writes files **only ever**
+in these four ways:
+
+1. set or remove the `status:` line (segmented control);
+2. capture: append one `- ` line at the end of the parent + create
+   the derived child file;
+3. delete: remove the file + scratch its one dash line;
+4. save the prose block exactly as the user typed it in the
+   textarea.
+
+Everything else — renames, moves, repairs, re-parenting — is terminal
++ git work that the app only *follows* (via the watcher), never
+performs.
+
+## 5. Non-goals (V1, deliberately absent)
+
+- No tree sidebar, no global tree view — home + one node at a time.
+- No cross-tree queries ("all `doing`"), no fuzzy jump palette.
+- No in-app rename / move — an edited dash line simply orphans +
+  ghosts (3.2); the cascading rename is deferred (6), not vetoed.
+- No due dates, tags, priorities, reminders, recurrence.
+- No `dropped` status, no trash, no undelete — delete + git.
+- No Markdown rendering or preview. `.txt` means: write whatever,
+  the app renders nothing.
+- No folders, no nesting, no timestamps *in* files (mtime is read
+  for home order, never written). No multi-user, auth, sync, mobile.
+
+## 6. Deferred ideas (not rejected)
+
+- **Decay / recommit views** — "everything untouched for 30 days
+  asks: still want this?" Needs a time source; with `updated:` dead,
+  that would be git history or mtime — a design question for that
+  day.
+- **Cross-tree status views** and a **fuzzy jump palette**, once the
+  forest outgrows the one-page flow.
+- **In-app rename / move with cascade** — mechanical now: rewrite one
+  stem through every descendant filename + the parent's dash line.
+- **Orphan browser** — a view listing hidden unreferenced files, for
+  sweeping or re-adopting.
+- **Committed last-position**, so a second machine resumes where this
+  one stopped.
+
+## 7. Open questions
+
+None blocking V1. Defaults baked in while writing, all cheaply
+reversible:
+
+- **Home order:** mtime, newest first (view-level; alphabetical is
+  the deterministic alternative).
+- **Ghost resolution:** clicking a child opens the file or creates
+  it — the one rule that gives ghosts, materialization, and orphan
+  adoption.
+- **Leading whitespace before `- ` is ignored** — indentation is
+  cosmetic; a pasted outline flattens into this node's children.
+- **Capture keys carried over unchanged:** `⏎` = `status: todo`,
+  `⇧⏎` = plain note. Still fits the two-part capture.
+- **One confirm** on `✕ del`; none anywhere else.
