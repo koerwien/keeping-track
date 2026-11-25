@@ -145,15 +145,16 @@ The app keeps the mirrors consistent through capture and delete
 lossless: a stem never loses information about the names that built
 it. When the mirrors disagree — a hand `mv` in the terminal, an
 edited dash line — **dash lines win**: navigation shows exactly what
-the parents' texts declare. An unreferenced file with an unescaped
-`_` in its stem is **hidden**: intact on disk, invisible in the app,
-no warning, no error. The terminal remains the escape hatch.
+the parents' texts declare. A file the tree no longer reaches is an
+**orphan**: it only arises from edits made outside the app (which the
+app follows, never performs). Home shows an orphan count and a 🧹
+sweep, so the clutter never stays invisible or permanent.
 
 ### 2.5 Zero filesystem invariants
 
 There is **no guaranteed file, no indispensable line, nothing to
 bootstrap or protect.** `nodes/` may be empty, may hold a dozen roots,
-may contain only hidden orphans — the app starts anyway and renders
+may contain only orphans — the app starts anyway and renders
 home. The only consistency requirements are the ones the app itself
 creates through capture and delete. There is no repair mechanism —
 `nodes/` is gitignored by choice, so what is deleted stays deleted.
@@ -230,9 +231,10 @@ surveying.
   line is owned by the segmented control, not the textarea). No
   rendering, ever. Editing a dash line's text renames the child —
   the file and its descendants' filenames follow (sequence-aligned:
-  inserted lines stay ghosts, deleted lines orphan, as before).
+  inserted lines stay ghosts, a deleted line deletes its subtree
+  behind the same confirm, as before).
   Hand edits in an external editor are only *followed*, so there
-  they still orphan + ghost.
+  they still orphan + ghost — home sweeps those.
 - **Subnodes** are rendered from the dash lines, in line order, each
   showing the status read from its file. Children without a status
   show no marker; ghosts render as unwritten. Text and links
@@ -246,23 +248,29 @@ surveying.
 
 ### 3.3 Delete — the clean two-file delete
 
-`✕ del` (one confirm dialog) does exactly two things:
+`✕ del` (one confirm dialog) removes the **whole subtree**:
 
-1. the node's file is removed;
-2. its dash line is scratched from the parent's text — the only line
-   the app ever removes, and only this one.
+1. the node's file and every materialized descendant's file are
+   removed;
+2. its dash line is scratched from the parent's text.
 
 Consequences, accepted:
 
-- The deleted node's **own children survive on disk and go dark** —
-  they were children via the deleted file's dash lines. Hidden
-  orphans, rescuable by adding a matching dash line in some parent.
+- **No hidden leftovers.** Deleting a node takes its subnodes with it
+  — the confirm says so. Files are exactly what the tree
+  materializes; nothing accumulates in the dark.
 - Deleting a **ghost** is just the scratch (there is no file).
-  Deleting a **root** (from home) is just the file (there is no
+  Deleting a **root** (from home) is just its subtree (there is no
   parent line).
+- **Removing a dash line in the textarea asks the same confirm**
+  before the save lands, then deletes that node's whole subtree —
+  the lines are the truth, and the UI gates the destructive part.
+  Cancelling puts the lines back.
 - The ✕ at the end of each subnode row deletes that child directly —
-  same two-file delete, same confirm, without opening it. The parent
+  same subtree delete, same confirm, without opening it. The parent
   is the node you're on, so pending prose edits save first.
+- Edits made **outside the app** are only followed, so they can
+  strand files; home shows an orphan count and a 🧹 sweep for those.
 - No trash, no undelete, and `nodes/` is gitignored by choice — a
   delete is permanent. (Put the folder back under git and history is
   the undo again.)
@@ -309,11 +317,12 @@ in these four ways:
 1. set or remove the `status:` line (segmented control);
 2. capture: append one `- ` line at the end of the parent + create
    the derived child file;
-3. delete: remove the file + scratch its one dash line;
+3. delete: remove the node's whole subtree of files + scratch its
+   dash line;
 4. save the prose block exactly as the user typed it in the
    textarea — following dash-line edits: a changed line renames the
    child (files cascade), an inserted line stays a ghost, a deleted
-   line orphans its file.
+   line deletes its subtree (confirmed in the UI first).
 
 Everything else — moves, repairs, re-parenting — is terminal work that
 the app only *follows* (via the watcher), never performs.
@@ -343,8 +352,6 @@ the app only *follows* (via the watcher), never performs.
 - **In-app move** (re-parenting) — rename's cascade (3.2) settled the
   mechanics; moving a node under a different parent is the remaining
   half.
-- **Orphan browser** — a view listing hidden unreferenced files, for
-  sweeping or re-adopting.
 - **Committed last-position**, so a second machine resumes where this
   one stopped.
 

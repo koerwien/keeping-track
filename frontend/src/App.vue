@@ -6,13 +6,35 @@ import { api } from './api'
 const view = ref('home') // 'home' | 'node'
 const node = ref(null) // the current node
 const roots = ref([]) // home list
+const orphans = ref([]) // unreferenced files (external-edit leftovers)
 const capture = ref('')
 const dirty = ref(false)
+let lastSavedProse = ''
 let saveTimer = null
 let ws = null
 
+function setNode(data) {
+  node.value = data
+  lastSavedProse = data.prose
+}
+
+// view-level check for the confirm: dash lines removed since the last save
+function removedSubnodeLines(currentProse) {
+  const names = (text) =>
+    text
+      .split('\n')
+      .map((l) => l.replace(/^\s+/, ''))
+      .filter((l) => l.startsWith('- '))
+      .map((l) => l.slice(2).trim())
+      .filter(Boolean)
+  const before = new Set(names(lastSavedProse))
+  const after = new Set(names(currentProse))
+  return [...before].filter((n) => !after.has(n))
+}
+
 async function refreshHome() {
   roots.value = (await api.home()).roots
+  orphans.value = (await api.orphans()).orphans
 }
 
 async function openStem(stem) {
@@ -23,7 +45,7 @@ async function openStem(stem) {
     await api.resolve(stem)
     data = await api.node(stem)
   }
-  node.value = data
+  setNode(data)
   view.value = 'node'
   api.setState(stem).catch(() => {})
 }
@@ -45,9 +67,9 @@ function goUp() {
 async function del() {
   const n = node.value
   const msg =
-    `Delete “${n.name}”?\n\n` +
-    'Its file is removed and its dash line is scratched from the parent. ' +
-    'Its own children survive on disk, hidden. This cannot be undone.'
+    `Delete “${n.name}” and its whole subtree?\n\n` +
+    'Its file, its dash line here, and every subnode file below it are ' +
+    'removed. This cannot be undone.'
   if (!confirm(msg)) return
   await api.remove(n.stem)
   if (n.parent) openStem(n.parent)
@@ -68,32 +90,40 @@ async function renameNode() {
 }
 
 async function delChild(child) {
-  if (!confirm(`Delete “${child.name}”? This cannot be undone.`)) return
+  if (!confirm(`Delete “${child.name}” and its whole subtree? This cannot be undone.`)) return
   // the scratch edits THIS node's prose — save pending edits first
   await flushSave()
   await api.remove(child.stem)
-  node.value = await api.node(node.value.stem)
+  setNode(await api.node(node.value.stem))
 }
 
 async function setStatus(s) {
-  node.value = await api.setStatus(node.value.stem, s)
+  setNode(await api.setStatus(node.value.stem, s))
 }
 
 // --- prose save (debounced, then flushed on navigation) ---
 
-function onProseInput() {
-  dirty.value = true
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(flushSave, 700)
-}
-
 async function flushSave() {
   clearTimeout(saveTimer)
   if (!dirty.value || !node.value || !node.value.exists) return
+  // removing dash lines deletes those nodes (and their subtrees) —
+  // the same confirm as the delete button, before the save lands
+  const gone = removedSubnodeLines(node.value.prose)
+  if (gone.length) {
+    const msg =
+      `You removed the subnode line(s): ${gone.join(', ')}.\n\n` +
+      'Those nodes and their whole subtrees will be deleted permanently. Proceed?'
+    if (!confirm(msg)) {
+      node.value.prose = lastSavedProse // put the lines back
+      dirty.value = false
+      return
+    }
+  }
   dirty.value = false
   // the PUT returns the parsed node — the ghost appears instantly,
   // without waiting for the websocket push
   const data = await api.saveProse(node.value.stem, node.value.prose)
+  lastSavedProse = data.prose
   if (!dirty.value) node.value = data
 }
 
@@ -105,7 +135,7 @@ async function submitCapture(status) {
   try {
     await api.capture(view.value === 'node' ? node.value.stem : null, name, status)
     capture.value = ''
-    if (view.value === 'node') node.value = await api.node(node.value.stem)
+    if (view.value === 'node') setNode(await api.node(node.value.stem))
     else await refreshHome()
   } catch (e) {
     alert(e.message)
@@ -123,10 +153,22 @@ function connectWs() {
 async function refresh() {
   if (view.value === 'node' && node.value) {
     const data = await api.node(node.value.stem)
-    if (!dirty.value) node.value = data // don't clobber unsaved edits
+    if (!dirty.value) setNode(data) // don't clobber unsaved edits
   } else if (view.value === 'home') {
     await refreshHome()
   }
+}
+
+async function sweep() {
+  if (!orphans.value.length) return
+  const msg =
+    `Sweep ${orphans.value.length} orphan file(s)?\n\n` +
+    orphans.value.join('\n') +
+    '\n\nOrphans are files nothing in the tree reaches — usually ' +
+    'leftovers from edits made outside the app. This cannot be undone.'
+  if (!confirm(msg)) return
+  await api.sweep()
+  await refreshHome()
 }
 
 onMounted(async () => {
@@ -164,6 +206,14 @@ onBeforeUnmount(() => {
       <p v-if="!roots.length" class="empty">
         The forest is empty. Capture a root below — ⏎ makes it a task, ⇧⏎ a note.
       </p>
+      <button
+        v-if="orphans.length"
+        class="btn sweep"
+        title="delete files nothing in the tree reaches"
+        @click="sweep"
+      >
+        🧹 sweep {{ orphans.length }} orphan{{ orphans.length === 1 ? '' : 's' }}
+      </button>
       <div class="capture">
         <input
           v-model="capture"

@@ -86,13 +86,14 @@ def test_delete_scratches_first_dash_line(store):
     assert store.read_raw("root").count("- child\n") == 1
 
 
-def test_delete_orphans_children_on_disk(store):
+def test_delete_takes_the_subtree(store):
     store.capture(None, "root", None)
     store.capture("root", "child", None)
     store.capture("root_child", "grandchild", None)
-    store.delete("root_child")
-    # the grandchild survives as a hidden orphan
-    assert (store.nodes / "root_child_grandchild.txt").exists()
+    count = store.delete("root_child")
+    assert count == 2
+    assert not (store.nodes / "root_child.txt").exists()
+    assert not (store.nodes / "root_child_grandchild.txt").exists()
     assert "- child\n" not in store.read_raw("root")
 
 
@@ -199,12 +200,27 @@ def test_write_prose_new_line_stays_ghost(store):
     assert not (store.nodes / "root_b.txt").exists()
 
 
-def test_write_prose_removed_line_orphans(store):
+def test_write_prose_removed_line_deletes_subtree(store):
     store.capture(None, "root", None)
     store.capture("root", "a", None)
-    store.write_prose("root", "")  # removed, nothing added
-    assert (store.nodes / "root_a.txt").exists()  # hidden orphan on disk
+    store.capture("root_a", "sub", None)
+    store.write_prose("root", "")  # line removed → the node goes with it
+    assert not (store.nodes / "root_a.txt").exists()
+    assert not (store.nodes / "root_a_sub.txt").exists()
     assert store.read_node("root")["children"] == []
+
+
+def test_orphans_and_sweep(store):
+    store.capture(None, "root", None)
+    store.capture("root", "kid", None)
+    store.write_raw("hidden_stray", "unreferenced\n")  # parent "hidden" doesn't exist
+    store.write_raw("hidden_stray_kid", "orphan of the orphan\n")
+    store.write_raw("keep__me", "a root, fine\n")
+    assert store.orphans() == ["hidden_stray", "hidden_stray_kid"]
+    assert store.sweep() == 2
+    assert store.orphans() == []
+    assert (store.nodes / "keep__me.txt").exists()
+    assert (store.nodes / "root_kid.txt").exists()
 
 
 def test_write_prose_reorder_does_not_rename(store):

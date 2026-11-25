@@ -96,6 +96,12 @@ body {
   background: #fdf3f1;
 }
 
+.btn.sweep {
+  color: #8a6d1f;
+  background: #fdf8e7;
+  margin-top: 4px;
+}
+
 .link {
   background: none;
   border: none;

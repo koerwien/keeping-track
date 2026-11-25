@@ -58,6 +58,7 @@ def create_app(nodes_dir: Path) -> FastAPI:
         app.state.watcher_task.cancel()
 
     app = FastAPI(title="keeping-track", lifespan=lifespan)
+    app.state.store = store
 
     async def broadcast(message: dict) -> None:
         for ws in list(clients):
@@ -144,13 +145,23 @@ def create_app(nodes_dir: Path) -> FastAPI:
     @app.delete("/api/node/{stem}")
     async def delete_node(stem: str):
         try:
-            deleted = store.delete(stem)
+            count = store.delete(stem)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         parent = forest.parent_stem(stem)
         stems = [s for s in (parent, stem) if s]
         await broadcast({"type": "changed", "stems": stems})
-        return {"ok": True, "deleted": deleted}
+        return {"ok": True, "deleted": count}
+
+    @app.get("/api/orphans")
+    async def get_orphans():
+        return {"orphans": store.orphans()}
+
+    @app.post("/api/orphans/sweep")
+    async def sweep_orphans():
+        count = store.sweep()
+        await broadcast({"type": "changed", "stems": []})
+        return {"swept": count}
 
     @app.get("/api/state")
     async def get_state():

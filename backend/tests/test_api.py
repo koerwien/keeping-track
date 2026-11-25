@@ -79,6 +79,21 @@ def test_rename_endpoint(client):
     ).status_code == 400
 
 
+def test_put_prose_removing_line_deletes_subtree(client):
+    client.post("/api/capture", json={"parent": None, "name": "root", "status": None})
+    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": None})
+    client.put("/api/node/root", json={"prose": ""})
+    assert client.get("/api/node/root_kid").json()["exists"] is False
+    assert client.get("/api/orphans").json() == {"orphans": []}
+
+
+def test_orphans_and_sweep(client):
+    client.app.state.store.write_raw("hidden_stray", "unreferenced\n")
+    assert client.get("/api/orphans").json()["orphans"] == ["hidden_stray"]
+    assert client.post("/api/orphans/sweep").json() == {"swept": 1}
+    assert client.get("/api/orphans").json()["orphans"] == []
+
+
 def test_state_round_trip(client):
     assert client.get("/api/state").json() == {"last_position": None}
     client.put("/api/state", json={"last_position": "abc"})

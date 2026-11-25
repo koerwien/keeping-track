@@ -97,13 +97,23 @@ class Store:
         new_names = forest.child_names(prose)
         matcher = difflib.SequenceMatcher(a=old_names, b=new_names, autojunk=False)
         for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-            if tag != "replace":
-                continue
-            for k in range(min(i2 - i1, j2 - j1)):
-                old_child = forest.child_stem(stem, old_names[i1 + k])
-                new_child = forest.child_stem(stem, new_names[j1 + k])
-                if self.exists(old_child) and not self.exists(new_child):
-                    self._cascade_rename_files(old_child, new_child)
+            if tag == "replace":
+                for k in range(min(i2 - i1, j2 - j1)):
+                    old_child = forest.child_stem(stem, old_names[i1 + k])
+                    new_child = forest.child_stem(stem, new_names[j1 + k])
+                    if self.exists(old_child) and not self.exists(new_child):
+                        self._cascade_rename_files(old_child, new_child)
+            elif tag == "delete":
+                # a line gone from the prose: the node goes with it (the UI
+                # confirms this before the save lands). Careful: the
+                # alignment can flag a name "deleted" that still exists
+                # elsewhere in the new prose (that's how reorders align) —
+                # only delete names genuinely absent from the new list.
+                for k in range(i1, i2):
+                    if old_names[k] not in new_names:
+                        self._delete_subtree_files(
+                            forest.child_stem(stem, old_names[k])
+                        )
         self.write_raw(stem, forest.join_content(status, prose))
 
     def set_status(self, stem: str, status: str | None) -> None:
@@ -133,20 +143,28 @@ class Store:
             self.write_raw(parent, forest.join_content(pstatus, prose))
         return stem, created
 
-    def delete(self, stem: str) -> bool:
-        """The clean two-file delete: remove the node's file and scratch its
-        dash line from the parent's text. The node's own children survive on
-        disk as hidden orphans (DESIGN.md §3.3)."""
-        path = self._path(stem)
-        existed = path.exists()
-        if existed:
-            path.unlink()
+    def delete(self, stem: str) -> int:
+        """Delete the node and its whole subtree: the node's file and every
+        materialized descendant's file go, and its dash line is scratched
+        from the parent's text. Returns the number of files removed."""
+        count = self._delete_subtree_files(stem)
         parent = forest.parent_stem(stem)
         if parent is not None and self.exists(parent):
             status, prose = forest.split_content(self.read_raw(parent))
             prose = forest.scratch_dash_line(prose, forest.parse(stem)[-1])
             self.write_raw(parent, forest.join_content(status, prose))
-        return existed
+        return count
+
+    def _delete_subtree_files(self, stem: str) -> int:
+        raw = self.read_raw(stem)
+        if raw is None:
+            return 0
+        count = 0
+        _, prose = forest.split_content(raw)
+        for name in forest.child_names(prose):
+            count += self._delete_subtree_files(forest.child_stem(stem, name))
+        self._path(stem).unlink(missing_ok=True)
+        return count + 1
 
     def rename(self, stem: str, new_name: str) -> str:
         """Rename a node in place. Filenames carry the lineage, so a rename
@@ -207,6 +225,37 @@ class Store:
         for entry in out:
             del entry["mtime"]
         return out
+
+    def orphans(self) -> list[str]:
+        """Files in nodes/ that nothing in the tree reaches: not roots, and
+        not derived from any dash line of any reachable node. These only
+        arise from edits made outside the app (which it follows, never
+        performs)."""
+        files = {p.stem for p in self.nodes.glob("*.txt")}
+        reachable: set[str] = set()
+        stack = [s for s in files if forest.is_root(s)]
+        while stack:
+            stem = stack.pop()
+            if stem in reachable:
+                continue
+            reachable.add(stem)
+            raw = self.read_raw(stem)
+            if raw is None:
+                continue
+            _, prose = forest.split_content(raw)
+            for name in forest.child_names(prose):
+                child = forest.child_stem(stem, name)
+                if child in files and child not in reachable:
+                    stack.append(child)
+        return sorted(files - reachable)
+
+    def sweep(self) -> int:
+        """Delete every orphan file. Returns the number removed."""
+        count = 0
+        for stem in self.orphans():
+            self._path(stem).unlink(missing_ok=True)
+            count += 1
+        return count
 
     def get_state(self) -> dict:
         path = self.state_dir / "last-position.json"
