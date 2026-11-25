@@ -9,6 +9,8 @@ const roots = ref([]) // home list
 const orphans = ref([]) // unreferenced files (external-edit leftovers)
 const capture = ref('')
 const dirty = ref(false)
+const dragging = ref(null) // stem being dragged
+const dragOver = ref(null) // stem currently hovered as a drop target
 let lastSavedProse = ''
 let saveTimer = null
 let ws = null
@@ -100,6 +102,36 @@ async function subtreeWarning(stem) {
     `\n\nIts subtree holds ${rest} more node${rest === 1 ? '' : 's'}` +
     ' — they go too.'
   )
+}
+
+// --- drag & drop: drop a card onto another to re-parent it ---
+
+function onDragStart(event, stem) {
+  dragging.value = stem
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', stem)
+}
+
+function onDragEnd() {
+  dragging.value = null
+  dragOver.value = null
+}
+
+async function onDrop(event, target) {
+  event.preventDefault()
+  dragOver.value = null
+  const stem = dragging.value || event.dataTransfer.getData('text/plain')
+  dragging.value = null
+  if (!stem || stem === target.stem || target.exists === false) return
+  try {
+    // the move scratches THIS node's prose — save pending edits first
+    if (view.value === 'node') await flushSave()
+    await api.move(stem, target.stem)
+    if (view.value === 'node') setNode(await api.node(node.value.stem))
+    else await refreshHome()
+  } catch (e) {
+    alert(e.message)
+  }
 }
 
 async function setStatus(s) {
@@ -233,7 +265,17 @@ onBeforeUnmount(() => {
         <span class="brand">keeping-track</span>
       </header>
       <ul class="cards">
-        <li v-for="r in roots" :key="r.stem" @click="openStem(r.stem)">
+        <li
+          v-for="r in roots"
+          :key="r.stem"
+          draggable="true"
+          :class="{ dragging: dragging === r.stem, 'drop-target': dragOver === r.stem }"
+          @dragstart="onDragStart($event, r.stem)"
+          @dragend="onDragEnd"
+          @dragover.prevent="dragOver = r.stem"
+          @drop="onDrop($event, r)"
+          @click="openStem(r.stem)"
+        >
           <button
             class="row-del"
             title="delete this root — its whole subtree is removed"
@@ -332,7 +374,12 @@ onBeforeUnmount(() => {
           <li
             v-for="(c, i) in node.children"
             :key="i"
-            :class="{ 'is-ghost': !c.exists }"
+            :draggable="c.exists"
+            :class="{ 'is-ghost': !c.exists, dragging: dragging === c.stem, 'drop-target': dragOver === c.stem }"
+            @dragstart="onDragStart($event, c.stem)"
+            @dragend="onDragEnd"
+            @dragover.prevent="c.exists && (dragOver = c.stem)"
+            @drop="onDrop($event, c)"
             @click="openStem(c.stem)"
           >
             <button

@@ -217,6 +217,15 @@ body {
   background: #fffdf7;
 }
 
+.cards li.dragging {
+  opacity: 0.45;
+}
+
+.cards li.drop-target {
+  border-color: var(--ring);
+  box-shadow: var(--shadow-lift);
+}
+
 .cards .row-del {
   position: absolute;
   top: 3px;

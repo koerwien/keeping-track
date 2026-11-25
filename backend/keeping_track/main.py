@@ -31,6 +31,10 @@ class CaptureBody(BaseModel):
     name: str
 
 
+class MoveBody(BaseModel):
+    parent: str
+
+
 class StateBody(BaseModel):
     last_position: str | None = None
 
@@ -156,6 +160,15 @@ def create_app(nodes_dir: Path) -> FastAPI:
         stems = [s for s in (body.parent, stem) if s]
         await broadcast({"type": "changed", "stems": stems})
         return {"stem": stem, "created": created}
+
+    @app.post("/api/node/{stem}/move")
+    async def move_node(stem: str, body: MoveBody):
+        try:
+            new_stem = store.move(stem, body.parent)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        await broadcast({"type": "changed", "stems": [stem, new_stem]})
+        return {"stem": new_stem}
 
     @app.delete("/api/node/{stem}")
     async def delete_node(stem: str):

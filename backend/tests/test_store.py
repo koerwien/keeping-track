@@ -175,6 +175,82 @@ def test_rename_same_name_is_noop(store):
     assert (store.nodes / "same.txt").exists()
 
 
+# --- move (re-parent; drag & drop) ---
+
+def test_move_under_another_parent(store):
+    store.capture(None, "root")
+    store.capture(None, "other")
+    store.capture("root", "kid")
+    store.capture("root_kid", "grand")
+    store.resolve("root_kid")
+    store.resolve("root_kid_grand")
+    assert store.move("root_kid", "other") == "other_kid"
+    assert (store.nodes / "other_kid.txt").exists()
+    assert not (store.nodes / "root_kid.txt").exists()
+    # the descendant's filename followed the move
+    assert (store.nodes / "other_kid_grand.txt").exists()
+    assert "- kid\n" not in store.read_raw("root")
+    assert "- kid\n" in store.read_raw("other")
+
+
+def test_move_root_under_a_root(store):
+    store.capture(None, "a")
+    store.capture(None, "b")
+    assert store.move("b", "a") == "a_b"
+    # b is no longer a root
+    assert [r["stem"] for r in store.roots()] == ["a"]
+
+
+def test_move_refuses_into_own_subtree(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    with pytest.raises(ValueError):
+        store.move("root", "root_kid")
+
+
+def test_move_refuses_onto_existing(store):
+    store.capture(None, "root")
+    store.capture(None, "other")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.capture("other", "kid")
+    store.resolve("other_kid")
+    with pytest.raises(ValueError):
+        store.move("root_kid", "other")
+
+
+def test_move_adopts_ghost_line(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.capture(None, "other")
+    store.write_raw("other", "- kid\n")  # a ghost reference already there
+    assert store.move("root_kid", "other") == "other_kid"
+    # the ghost line was adopted, not duplicated
+    assert store.read_raw("other") == "- kid\n"
+    assert "- kid\n" not in store.read_raw("root")
+
+
+def test_move_to_same_parent_is_noop(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    assert store.move("root_kid", "root") == "root_kid"
+
+
+def test_move_follows_last_position(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.capture("root_kid", "grand")
+    store.resolve("root_kid")
+    store.resolve("root_kid_grand")
+    store.capture(None, "other")
+    store.set_state("root_kid_grand")
+    store.move("root_kid", "other")
+    assert store.get_state()["last_position"] == "other_kid_grand"
+
+
 # --- prose saves follow dash-line edits (an edited line is a rename) ---
 
 def test_write_prose_renames_edited_dash_line(store):

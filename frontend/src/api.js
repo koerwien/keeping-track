@@ -28,6 +28,7 @@ export const api = {
   saveProse: (stem, prose) => request(`/api/node/${enc(stem)}`, json('PUT', { prose })),
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
   capture: (parent, name) => request('/api/capture', json('POST', { parent, name })),
+  move: (stem, parent) => request(`/api/node/${enc(stem)}/move`, json('POST', { parent })),
   remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),
   size: (stem) => request(`/api/node/${enc(stem)}/size`),
   orphans: () => request('/api/orphans'),

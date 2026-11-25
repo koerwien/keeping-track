@@ -112,6 +112,24 @@ def test_preview_diff(client):
     assert plan == {"renames": [], "deletions": ["kid"]}
 
 
+def test_move_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": None, "name": "other"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
+    client.post("/api/node/root_kid/resolve")
+    r = client.post("/api/node/root_kid/move", json={"parent": "other"})
+    assert r.status_code == 200
+    assert r.json()["stem"] == "other_kid"
+    assert client.get("/api/node/other_kid").json()["exists"] is True
+    assert client.get("/api/node/root").json()["children"] == []
+    assert client.get("/api/node/other").json()["children"][0]["stem"] == "other_kid"
+    # moving into its own subtree is refused
+    assert (
+        client.post("/api/node/other/move", json={"parent": "other_kid"}).status_code
+        == 400
+    )
+
+
 def test_node_size(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     client.post("/api/capture", json={"parent": "root", "name": "kid"})
