@@ -67,6 +67,14 @@ async function renameNode() {
   }
 }
 
+async function delChild(child) {
+  if (!confirm(`Delete “${child.name}”? This cannot be undone.`)) return
+  // the scratch edits THIS node's prose — save pending edits first
+  await flushSave()
+  await api.remove(child.stem)
+  node.value = await api.node(node.value.stem)
+}
+
 async function setStatus(s) {
   node.value = await api.setStatus(node.value.stem, s)
 }
@@ -226,6 +234,13 @@ onBeforeUnmount(() => {
             </button>
             <span v-if="!c.exists" class="chip unwritten">unwritten</span>
             <span v-else-if="c.status" class="chip" :class="c.status">{{ c.status }}</span>
+            <button
+              class="row-del"
+              title="delete this subnode — its file is removed, its dash line scratched here"
+              @click="delChild(c)"
+            >
+              ✕
+            </button>
           </li>
         </ul>
       </section>

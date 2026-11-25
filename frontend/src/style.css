@@ -154,6 +154,24 @@ body {
   background: #fffdf7;
 }
 
+.row-del {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 3px 9px;
+  border-radius: 9px;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.row-del:hover {
+  color: #c04b42;
+  background: #fdf3f1;
+}
+
 .chip {
   font-size: 12px;
   font-weight: 700;

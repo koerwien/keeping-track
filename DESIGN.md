@@ -259,6 +259,9 @@ Consequences, accepted:
 - Deleting a **ghost** is just the scratch (there is no file).
   Deleting a **root** (from home) is just the file (there is no
   parent line).
+- The ✕ at the end of each subnode row deletes that child directly —
+  same two-file delete, same confirm, without opening it. The parent
+  is the node you're on, so pending prose edits save first.
 - No trash, no undelete, and `nodes/` is gitignored by choice — a
   delete is permanent. (Put the folder back under git and history is
   the undo again.)
