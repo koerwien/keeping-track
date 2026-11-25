@@ -209,15 +209,29 @@ def test_move_refuses_into_own_subtree(store):
         store.move("root", "root_kid")
 
 
-def test_move_refuses_onto_existing(store):
+def test_move_clash_auto_renames(store):
     store.capture(None, "root")
     store.capture(None, "other")
     store.capture("root", "kid")
     store.resolve("root_kid")
     store.capture("other", "kid")
     store.resolve("other_kid")
-    with pytest.raises(ValueError):
-        store.move("root_kid", "other")
+    # a clash is not an error: the moved node auto-renames
+    assert store.move("root_kid", "other") == "other_kid 2"
+    assert (store.nodes / "other_kid 2.txt").exists()
+    assert "- kid 2\n" in store.read_raw("other")
+
+
+def test_move_clash_skips_taken_suffixes(store):
+    store.capture(None, "root")
+    store.capture(None, "other")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.capture("other", "kid")
+    store.resolve("other_kid")
+    store.capture("other", "kid 2")
+    store.resolve("other_kid 2")
+    assert store.move("root_kid", "other") == "other_kid 3"
 
 
 def test_move_adopts_ghost_line(store):
@@ -255,12 +269,12 @@ def test_move_to_root_level(store):
     assert [r["stem"] for r in store.roots()] == ["kid", "root"]
 
 
-def test_move_to_root_refused_when_name_taken(store):
+def test_move_to_root_clash_auto_renames(store):
     store.capture(None, "root")
     store.capture("root", "root")
     store.resolve("root_root")
-    with pytest.raises(ValueError):
-        store.move("root_root", None)
+    assert store.move("root_root", None) == "root 2"
+    assert [r["stem"] for r in store.roots()] == ["root", "root 2"]
 
 
 def test_move_follows_last_position(store):

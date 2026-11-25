@@ -218,8 +218,10 @@ class Store:
         prose and reference it in the new parent's (adopting a matching
         ghost line instead of duplicating it) — or, for the root level
         (new_parent=None), leave it bare. The file cascade renames to the
-        new lineage. Refused onto existing names and into its own subtree —
-        the whole subtree follows, so nothing is ever left behind."""
+        new lineage. A name clash is not an error: the moved node's name
+        auto-renames (x, x 2, x 3, …) to keep names unique. Moving into
+        the node's own subtree is still refused — the whole subtree
+        follows, so nothing is ever left behind."""
         if not self.exists(stem):
             raise ValueError(f"no such node: {stem!r}")
         name = forest.parse(stem)[-1]
@@ -235,9 +237,15 @@ class Store:
                 p = forest.parent_stem(p)
         if new_stem == stem:
             return new_stem  # already there
-        if self.exists(new_stem):
-            where = "at the root level" if new_parent is None else "there"
-            raise ValueError(f"a node named {name!r} already exists {where}")
+        final_name = name
+        i = 2
+        while self.exists(new_stem):
+            final_name = f"{name} {i}"
+            new_stem = (
+                final_name if new_parent is None
+                else forest.child_stem(new_parent, final_name)
+            )
+            i += 1
         old_parent = forest.parent_stem(stem)
         if old_parent is not None and self.exists(old_parent):
             status, prose = forest.split_content(self.read_raw(old_parent))
@@ -247,10 +255,10 @@ class Store:
             )
         if new_parent is not None:
             pstatus, pprose = forest.split_content(self.read_raw(new_parent))
-            if name not in forest.child_names(pprose):  # adopt a ghost reference
+            if final_name not in forest.child_names(pprose):  # adopt a ghost ref
                 if pprose and not pprose.endswith("\n"):
                     pprose += "\n"
-                pprose += f"- {name}\n"
+                pprose += f"- {final_name}\n"
             self.write_raw(new_parent, forest.join_content(pstatus, pprose))
         self._cascade_rename_files(stem, new_stem)
         self._follow_last_position(stem, new_stem)
