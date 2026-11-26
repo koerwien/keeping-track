@@ -43,7 +43,7 @@ both.**
 keeping-track/                      the repo — not part of the data
 ├── README.md                       repo documentation
 ├── DESIGN.md                       this file
-├── .settings/                 disposable app state (gitignored)
+├── settings.json              disposable app state (gitignored)
 └── nodes/                          THE data — the app's entire world
     ├── taxes 2026.txt                             root (no unescaped `_`)
     ├── taxes 2026_collect receipts.txt             child of "taxes 2026"
@@ -201,7 +201,7 @@ surveying.
 - **Capture on home creates a root:** an empty `<title>.txt` — a new
   top-level hierarchy, or just a stray note if that's what you want.
   New roots start with no status: the segmented control decides later.
-- **First screen:** the last position recorded in `.settings/`,
+- **First screen:** the last position recorded in `settings.json`,
   falling back to home — and if that file no longer exists, also
   home. `↑ up` from any root leads here.
 
@@ -305,12 +305,13 @@ Consequences, accepted:
 - **Dev mode:** `vite dev` proxying `/api` to FastAPI.
   **"Production":** one `uvicorn` process serving the built bundle.
   No auth, no HTTPS, no deployment.
-- **App state:** `.settings/` at the repo root (outside `nodes/`,
-  gitignored), one `state.json`: a **forests list** — every nodes folder
-  ever chosen, each entry carrying its own last position — plus which
-  one is current. Switching back to a forest restores its position; a
-  fresh forest starts without one. Disposable by principle 3,
-  per-machine by being gitignored — "where you left off" stays local.
+- **App state:** `settings.json` at the repo root (outside `nodes/`,
+  gitignored): a **forests list** — every nodes folder ever chosen,
+  each entry carrying its own last position — plus which one is
+  current, and the `kt` launcher's instance token. Switching back to a
+  forest restores its position; a fresh forest starts without one.
+  Disposable by principle 3, per-machine by being gitignored — "where
+  you left off" stays local.
 - **Testing:** pytest against a temporary `nodes/` folder — the
   contract, name derivation, ghost resolution, capture and the
   two-file delete are pure filesystem logic, trivially testable.

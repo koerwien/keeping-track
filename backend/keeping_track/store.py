@@ -18,14 +18,17 @@ from . import forest
 
 
 class Store:
-    def __init__(self, nodes_dir: Path, state_dir: Path | None = None):
+    def __init__(self, nodes_dir: Path, settings_file: Path | None = None):
         self.nodes = Path(nodes_dir)
         self.nodes.mkdir(parents=True, exist_ok=True)
         # app state: disposable, per-machine, gitignored, in a FIXED place —
         # independent of where the forest lives, so switching directories
-        # doesn't scatter the state
-        self.state_dir = Path(state_dir) if state_dir else self.nodes.parent / ".settings"
-        self.state_dir.mkdir(parents=True, exist_ok=True)
+        # doesn't scatter the state. One file, shared with the kt
+        # launcher's instance token (see _read_state).
+        self.settings_file = (
+            Path(settings_file) if settings_file
+            else self.nodes.parent / "settings.json"
+        )
 
     # --- paths ---
 
@@ -400,38 +403,31 @@ class Store:
         self._path(stem).rename(self._path(new_stem))
         return new_stem
 
-    def _state_path(self) -> Path:
-        return self.state_dir / "state.json"
-
     def _read_state(self) -> dict:
-        path = self._state_path()
-        if path.exists():
-            try:
-                state = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:
-                return {}  # disposable state: a broken file is a default
-            if "forests" not in state:
-                # one-time migration: the flat state becomes the forests
-                # list, each forest carrying its own last position
-                nodes_dir = state.get("nodes_dir") or str(
-                    self.state_dir.parent / "nodes"
-                )
-                state = {
-                    "current": nodes_dir,
-                    "forests": [
-                        {
-                            "nodes_dir": nodes_dir,
-                            "last_position": state.get("last_position"),
-                        }
-                    ],
-                }
-                self._write_state(state)
-            return state
-        return {}
+        """The whole settings file: the state's keys plus any owned
+        elsewhere (the kt launcher's instance token). Callers mutate the
+        dict and write it back whole, so each writer preserves the
+        other's keys."""
+        if not self.settings_file.exists():
+            return {}
+        try:
+            state = json.loads(self.settings_file.read_text(encoding="utf-8"))
+        except Exception:
+            return {}  # disposable state: a broken file is a default
+        if "forests" not in state:
+            # one-time migration: the flat state becomes the forests
+            # list, each forest carrying its own last position
+            nodes_dir = state.pop("nodes_dir", None) or str(
+                self.settings_file.parent / "nodes"
+            )
+            last = state.pop("last_position", None)
+            state["current"] = nodes_dir
+            state["forests"] = [{"nodes_dir": nodes_dir, "last_position": last}]
+            self._write_state(state)
+        return state
 
     def _write_state(self, state: dict) -> None:
-        self.state_dir.mkdir(parents=True, exist_ok=True)
-        self._state_path().write_text(json.dumps(state), encoding="utf-8")
+        self.settings_file.write_text(json.dumps(state), encoding="utf-8")
 
     def _current(self, state: dict) -> str:
         """The current forest's path: the recorded one, or the store's own
@@ -469,7 +465,9 @@ class Store:
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
         entry["last_position"] = last_position
-        self._write_state({"current": current, "forests": forests})
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
 
     def set_nodes_dir(self, dir_str: str) -> str:
         """Switch the forest: resolve the path (expanduser; relative paths
@@ -481,16 +479,20 @@ class Store:
         self.nodes = path
         self.nodes.mkdir(parents=True, exist_ok=True)
         current = str(path)
-        forests, _ = self._ensure_entry(self._read_state().get("forests", []), current)
-        self._write_state({"current": current, "forests": forests})
+        state = self._read_state()
+        forests, _ = self._ensure_entry(state.get("forests", []), current)
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
         return current
 
     def resolve_dir(self, dir_str: str) -> Path:
         """Resolve a directory the way every forest does: ~ expands,
-        relative paths anchor at the repo root (the state dir's parent)."""
+        relative paths anchor at the repo root (the settings file's
+        parent)."""
         path = Path(dir_str).expanduser()
         if not path.is_absolute():
-            return (self.state_dir.parent / path).resolve()
+            return (self.settings_file.parent / path).resolve()
         return path.resolve()
 
     def open_dir(self, dir_str: str) -> str:
@@ -520,7 +522,8 @@ class Store:
             raise ValueError(
                 "the forest in use cannot be forgotten — switch to another one first"
             )
-        forests = [
+        state["current"] = current
+        state["forests"] = [
             f for f in state.get("forests", []) if f.get("nodes_dir") != path
         ]
-        self._write_state({"current": current, "forests": forests})
+        self._write_state(state)

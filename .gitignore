@@ -2,7 +2,7 @@
 nodes/
 
 # app state — disposable, per-machine (DESIGN.md §4)
-.settings/
+settings.json
 
 # python
 __pycache__/

@@ -44,7 +44,7 @@ refreshed if the repo moves, silent when already correct. `kt link`
     kt link     # (re)create the ~/.local/bin/kt link
 
 Every start mints a fresh instance token — remembered in
-`.settings/instance` and reported by the app at `/api/home`. If a
+`settings.json` and reported by the app at `/api/home`. If a
 later start finds the port held by an instance reporting a different
 token — a zombie left over from a deleted clone — it shuts the zombie
 down and takes the port. Anything else squatting on 8321 is refused,
@@ -82,6 +82,6 @@ The built app is one uvicorn process on http://127.0.0.1:8321 serving the
 SPA, the REST API, and the WebSocket push — localhost only, no auth.
 The port is a quiet corner of the registered range (8321), overridable
 with `KT_PORT`.
-App state (the forests list, each forest with its own last position)
-sits in `.settings/state.json`: gitignored, disposable,
-per-machine.
+App state (the forests list, each forest with its own last position,
+plus the launcher's instance token) sits in `settings.json`:
+gitignored, disposable, per-machine.

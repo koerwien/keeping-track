@@ -59,13 +59,17 @@ def default_nodes_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "nodes"
 
 
-def default_state_dir() -> Path:
+def default_settings_file() -> Path:
     # a FIXED place, independent of where the forest lives
-    return Path(__file__).resolve().parents[2] / ".settings"
+    return Path(__file__).resolve().parents[2] / "settings.json"
 
 
-def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> FastAPI:
-    store = Store(nodes_dir or default_nodes_dir(), state_dir or default_state_dir())
+def create_app(
+    nodes_dir: Path | None = None, settings_file: Path | None = None
+) -> FastAPI:
+    store = Store(
+        nodes_dir or default_nodes_dir(), settings_file or default_settings_file()
+    )
     if nodes_dir is None:
         # the forest's location is a setting, remembered in the state;
         # make sure the current forest is an entry of the forests list

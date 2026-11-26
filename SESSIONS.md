@@ -113,6 +113,18 @@ ensured on every run; the app-state line now describes the forests
 list. The repo was pushed to GitLab — `origin/main` tracks everything
 through `4ac9ca9` plus this.
 
+**13. One settings file** (`commit pending`)
+`.settings/` — a directory holding `state.json` plus the launcher's
+`instance` token — collapsed into a single gitignored `settings.json`
+at the repo root: `{instance, current, forests}`. Two writers share
+the file now, so each preserves the other's keys: the app's state
+methods read the whole file, mutate, and write it back whole
+(`_read_state`/`_write_state`), and `bin/kt` reads and sets the token
+through python3 (`settings_instance`/`write_settings_instance`)
+instead of a plain file write. Relative paths still anchor at the repo
+root — now the settings file's parent. The flat-state migration keeps
+unknown keys too. A test pins the token's survival; 117 tests passing.
+
 ## 2026-11-25
 
 **1. Silent cascade renames** (`192feb6`)

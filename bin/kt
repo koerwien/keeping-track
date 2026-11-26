@@ -29,6 +29,32 @@ LOG="/tmp/kt-server.log"
 
 listening() { [ -n "$(lsof -ti :8321 -sTCP:LISTEN 2>/dev/null)" ]; }
 
+# the instance token lives in settings.json, next to the app state the
+# backend owns; python3 (a bootstrap requirement) reads and updates the
+# JSON, so each side preserves the other's keys
+settings_instance() {
+  python3 -c 'import json,sys
+try:
+    print(json.load(open(sys.argv[1])).get("instance", ""))
+except Exception:
+    pass' "$REPO/settings.json" 2>/dev/null
+}
+
+write_settings_instance() {
+  python3 - "$REPO/settings.json" "$1" <<'PY'
+import json, sys
+path, instance = sys.argv[1], sys.argv[2]
+try:
+    with open(path) as f:
+        data = json.load(f)
+except Exception:
+    data = {}
+data["instance"] = instance
+with open(path, "w") as f:
+    json.dump(data, f)
+PY
+}
+
 bootstrap() {
   if ! command -v python3 >/dev/null 2>&1; then
     echo "kt: python3 not found — install Python 3.10+ first" >&2
@@ -81,7 +107,7 @@ start() {
       return 1
     fi
     reported="$(printf '%s' "$home" | sed -n 's/.*"instance": *"\([^"]*\)".*/\1/p')"
-    expected="$(cat "$REPO/.settings/instance" 2>/dev/null)"
+    expected="$(settings_instance)"
     if [ "$reported" = "$expected" ]; then
       echo "keeping-track is already running at $URL"
       return 0
@@ -94,8 +120,7 @@ start() {
   # the next start can tell this instance from a zombie (reported by
   # /api/home) and take the port back from it
   instance="$(uuidgen 2>/dev/null)" || instance="kt-$(date +%s)-$$-$RANDOM"
-  mkdir -p "$REPO/.settings"
-  printf '%s\n' "$instance" >"$REPO/.settings/instance"
+  write_settings_instance "$instance"
   (cd "$BACKEND" && KT_INSTANCE="$instance" nohup .venv/bin/python -m keeping_track >>"$LOG" 2>&1 &)
   for _ in $(seq 1 40); do listening && break; sleep 0.25; done
   if listening; then

@@ -520,7 +520,7 @@ def test_set_status_round_trip(store):
 def test_set_nodes_dir_switches_forest(store):
     store.capture(None, "in-the-old")
     store.set_state("in-the-old")
-    new_dir = store.state_dir.parent / "elsewhere"
+    new_dir = store.settings_file.parent / "elsewhere"
     resolved = store.set_nodes_dir(str(new_dir))
     assert resolved == str(new_dir)
     assert Path(resolved).is_dir()
@@ -536,8 +536,8 @@ def test_set_nodes_dir_switches_forest(store):
 
 def test_set_nodes_dir_resolves_relative_paths(store):
     resolved = store.set_nodes_dir("somewhere/else")
-    # relative paths resolve against the repo root (the state dir's parent)
-    assert resolved == str(store.state_dir.parent / "somewhere" / "else")
+    # relative paths resolve against the repo root (the settings file's parent)
+    assert resolved == str(store.settings_file.parent / "somewhere" / "else")
     assert Path(resolved).is_dir()
 
 
@@ -572,8 +572,7 @@ def test_flat_state_migrates_to_the_forests_list(store):
     import json
 
     old = {"last_position": "old-stem", "nodes_dir": str(store.nodes)}
-    store.state_dir.mkdir(parents=True, exist_ok=True)
-    (store.state_dir / "state.json").write_text(json.dumps(old), encoding="utf-8")
+    store.settings_file.write_text(json.dumps(old), encoding="utf-8")
     state = store.get_state()
     # the flat state became the forests list, position carried along
     assert state["nodes_dir"] == str(store.nodes)
@@ -586,13 +585,26 @@ def test_flat_state_migrates_to_the_forests_list(store):
 def test_flat_state_without_nodes_dir_migrates_to_the_default_forest(store):
     import json
 
-    store.state_dir.mkdir(parents=True, exist_ok=True)
-    (store.state_dir / "state.json").write_text(
+    store.settings_file.write_text(
         json.dumps({"last_position": "x"}), encoding="utf-8"
     )
     state = store.get_state()
-    assert state["nodes_dir"] == str(store.state_dir.parent / "nodes")
+    assert state["nodes_dir"] == str(store.settings_file.parent / "nodes")
     assert state["last_position"] == "x"
+
+
+def test_state_write_preserves_the_instance_token(store):
+    import json
+
+    store.settings_file.write_text(
+        json.dumps({"instance": "kt-token"}), encoding="utf-8"
+    )
+    store.set_state("somewhere")
+    data = json.loads(store.settings_file.read_text(encoding="utf-8"))
+    # the launcher's token survives a state write; the state lands too
+    assert data["instance"] == "kt-token"
+    assert data["current"] == str(store.nodes)
+    assert data["forests"][0]["last_position"] == "somewhere"
 
 
 def test_remove_forest_forgets_only_the_list_entry(store):
@@ -602,7 +614,7 @@ def test_remove_forest_forgets_only_the_list_entry(store):
     ends = [f["nodes_dir"].rsplit("/", 1)[-1] for f in store.get_state()["forests"]]
     assert ends == ["forest-b"]
     # the files on disk stay untouched — the list only remembers
-    assert Path(str(store.state_dir.parent / "forest-a")).is_dir()
+    assert Path(str(store.settings_file.parent / "forest-a")).is_dir()
 
 
 def test_remove_forest_refuses_the_forest_in_use(store):
