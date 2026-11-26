@@ -98,11 +98,11 @@ class Store:
 
         One rule, three consequences (DESIGN.md §2.3): ghosts materialize,
         outline-first authoring works, and orphans are adopted — never
-        overwritten. A materialized node starts as todo: opening it is
-        choosing to work on it.
+        overwritten. A materialized node starts with no status: the
+        segmented control decides later.
         """
         if not self.exists(stem):
-            self.write_raw(stem, forest.join_content("todo", ""))
+            self.write_raw(stem, "")
         return self.read_node(stem)
 
     def write_prose(self, stem: str, prose: str) -> None:
@@ -168,8 +168,8 @@ class Store:
             return stem, created
         if not self.exists(parent):
             # the dash line has to live in the parent's prose: the parent
-            # materializes as todo, same rule as resolve
-            self.write_raw(parent, forest.join_content("todo", ""))
+            # materializes with no status, same rule as resolve
+            self.write_raw(parent, "")
         pstatus, prose = forest.split_content(self.read_raw(parent))
         if prose and not prose.endswith("\n"):
             prose += "\n"

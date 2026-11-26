@@ -59,14 +59,14 @@ def test_read_node_children_status_and_ghosts(store):
     store.capture(None, "root")
     store.set_status("root", "doing")
     store.capture("root", "materialized")
-    store.resolve("root_materialized")  # the ghost becomes a todo file
+    store.resolve("root_materialized")  # the ghost becomes a statusless file
     node = store.read_node("root")
     assert node["status"] == "doing"
     assert node["parent"] is None
     assert node["children"][0] == {
         "name": "materialized",
         "stem": "root_materialized",
-        "status": "todo",
+        "status": None,
         "exists": True,
         "hint": "",
     }
@@ -303,7 +303,7 @@ def test_write_prose_renames_edited_dash_line(store):
     # the descendant's filename followed the rename
     assert (store.nodes / "root_new_grand.txt").exists()
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "new", "stem": "root_new", "status": "todo", "exists": True, "hint": ""}
+    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": ""}
 
 
 def test_write_prose_mid_list_edit(store):
@@ -391,8 +391,9 @@ def test_resolve_materializes_ghost(store):
     assert not store.exists("ghost")
     store.resolve("ghost")
     assert store.exists("ghost")
-    # a materialized node starts as todo: opening it is choosing to work on it
-    assert store.read_node("ghost")["status"] == "todo"
+    # a materialized node starts with no status: the segmented control
+    # decides later
+    assert store.read_node("ghost")["status"] is None
 
 
 def test_resolve_adopts_orphan_without_overwrite(store):

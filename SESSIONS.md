@@ -14,6 +14,12 @@ and new states, so there is no enter/exit keyframe bookkeeping, and
 unsupported browsers fall back to instant. Only view-level navigations
 transition; chip rotations and card operations stay instant on purpose.
 
+**2. All new nodes start statusless** (`commit pending`)
+The last asymmetry is gone: opening an unwritten child (and a parent
+materialized by capturing into it) creates an **empty** file, same as
+new roots — the segmented control or a chip rotation decides the
+status later. One rule for every node: nothing is ever born as a task.
+
 ## 2026-11-25
 
 **1. Silent cascade renames** (`192feb6`)

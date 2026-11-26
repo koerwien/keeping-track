@@ -123,8 +123,8 @@ Ask the accountant about the deductible before December.
   file whose `__` meant it literally reads as escaped — the usual
   cost of any escaping scheme. A bare `- ` names nothing.)
 - **Opening a child resolves by name:** the derived file exists → it
-  opens; it doesn't → it is created as a todo (opening it is choosing
-  to work on it). One rule,
+  opens; it doesn't → it is created empty, with no status (the
+  segmented control decides later). One rule,
   three consequences: **ghost children** (a not-yet-materialized dash
   line renders as unwritten), **outline-first authoring** (sketch an
   outline of dash lines, click children into existence as you go), and
@@ -244,7 +244,7 @@ surveying.
   duplicate the dash lines in V1 — the simplest honest rendering.
 - **Quick capture** (the two-part act): append `- <title>` to this
   node's text (end of file) — an unwritten child, exactly like a
-  hand-typed dash line (it materializes as todo when opened). Capture
+  hand-typed dash line (it materializes empty when opened). Capture
   on home creates an empty root file directly. The capture keys are
   gone: one behavior, one key (`⏎`).
 - **Status control:** `todo / doing / done` plus `—` — unset, which
@@ -372,6 +372,6 @@ reversible:
 - **Leading whitespace before `- ` is ignored** — indentation is
   cosmetic; a pasted outline flattens into this node's children.
 - **Capture key:** `⏎` adds a root (home, an empty file) or a child
-  (a node page, only the unwritten dash line — it materializes as
-  todo when opened). No shift-variant: capture has one behavior.
+  (a node page, only the unwritten dash line — it materializes empty
+  when opened). No shift-variant: capture has one behavior.
 - **One confirm** on `✕ del`; none anywhere else.
