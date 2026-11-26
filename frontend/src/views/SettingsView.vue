@@ -4,7 +4,7 @@ defineProps({
   nodesDir: { type: String, required: true },
   forests: { type: Array, required: true },
 })
-const emit = defineEmits(['leave', 'browse', 'switch-forest', 'remove-forest'])
+const emit = defineEmits(['leave', 'browse', 'switch-forest', 'remove-forest', 'open-dir'])
 </script>
 
 <template>
@@ -33,6 +33,13 @@ const emit = defineEmits(['leave', 'browse', 'switch-forest', 'remove-forest'])
             <span class="forest-path">{{ f.nodes_dir }}</span>
             <span v-if="f.last_position" class="forest-pos">{{ f.last_position }}</span>
             <span v-else-if="f.nodes_dir === nodesDir" class="forest-pos">in use</span>
+          </button>
+          <button
+            class="row-open"
+            title="open this folder in the file manager"
+            @click="emit('open-dir', f.nodes_dir)"
+          >
+            📂
           </button>
           <button
             class="row-del"

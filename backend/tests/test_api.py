@@ -239,6 +239,26 @@ def test_forests_list_tracks_every_choice(client):
     assert ends.count("forest-two") == 1
 
 
+def test_open_dir_endpoint(client, monkeypatch):
+    from pathlib import Path
+
+    calls = []
+
+    class FakePopen:
+        def __init__(self, args, **kwargs):
+            calls.append(args)
+
+    monkeypatch.setattr("keeping_track.store.subprocess.Popen", FakePopen)
+    base = Path(client.get("/api/home").json()["nodes_dir"])
+    r = client.post("/api/open-dir", json={"dir": str(base)})
+    assert r.status_code == 200
+    assert r.json() == {"dir": str(base)}
+    assert calls[0][-1] == str(base)  # the opener plus the resolved path
+    # a missing directory is refused
+    r = client.post("/api/open-dir", json={"dir": str(base / "nope")})
+    assert r.status_code == 400
+
+
 def test_remove_forest_endpoint(client):
     client.post("/api/nodes-dir", json={"dir": "forest-one"})
     client.post("/api/nodes-dir", json={"dir": "forest-two"})

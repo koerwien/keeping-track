@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import difflib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 from . import forest
@@ -490,6 +492,22 @@ class Store:
         if not path.is_absolute():
             return (self.state_dir.parent / path).resolve()
         return path.resolve()
+
+    def open_dir(self, dir_str: str) -> str:
+        """Reveal a directory in the OS file manager (Finder, Explorer,
+        …). Resolves the path the way every forest does; it must exist.
+        Popen, not run: the file manager stays open when we move on."""
+        path = self.resolve_dir(dir_str)
+        if not path.is_dir():
+            raise ValueError(f"not a directory: {path}")
+        if sys.platform == "darwin":
+            opener = ["open"]
+        elif sys.platform.startswith("win"):
+            opener = ["explorer"]
+        else:
+            opener = ["xdg-open"]
+        subprocess.Popen([*opener, str(path)])
+        return str(path)
 
     def remove_forest(self, dir_str: str) -> None:
         """Forget a forest: drop its entry from the list. The files on

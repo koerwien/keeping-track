@@ -164,7 +164,8 @@ body {
   background: #fffdf7;
 }
 
-.row-del {
+.row-del,
+.row-open {
   border: none;
   background: none;
   font: inherit;
@@ -180,6 +181,11 @@ body {
 .row-del:hover {
   color: #c04b42;
   background: #fdf3f1;
+}
+
+.row-open:hover {
+  color: #33754a;
+  background: #ecf7f0;
 }
 
 /* subnode cards — compact boxes, several per row */

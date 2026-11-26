@@ -134,6 +134,11 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
         store.remove_forest(body.dir)
         return {"ok": True}
 
+    @app.post("/api/open-dir")
+    async def open_dir(body: NodesDirBody):
+        path = store.open_dir(body.dir)
+        return {"dir": path}
+
     @app.get("/api/browse")
     async def browse(dir: str | None = None):
         """List the subdirectories of a path — the backend's eyes for the

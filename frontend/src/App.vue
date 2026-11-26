@@ -132,6 +132,11 @@ const chooseHere = loud(async () => {
   await switchAndLeave(dir)
 })
 
+// reveal a forest's folder in the OS file manager
+const openDir = loud(async (dir) => {
+  await api.openDir(dir)
+})
+
 // --- edits to the tree: delete, rename, move, status ---
 const { del, renameNode, moveToRoot, delChild, delRoot, setStatus, rotateStatus } =
   useTreeActions({ node, setNode, refreshHome, flushSave, openStem, goHome })
@@ -210,6 +215,7 @@ onBeforeUnmount(() => {
       @browse="openBrowser"
       @switch-forest="switchForest"
       @remove-forest="removeForest"
+      @open-dir="openDir"
     />
 
     <NodePage
