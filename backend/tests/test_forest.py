@@ -76,6 +76,10 @@ def test_empty_file():
     assert forest.split_content("") == (None, "")
 
 
+def test_missing_file():
+    assert forest.split_content(None) == (None, "")
+
+
 # --- hierarchy in prose: dash lines ---
 
 def test_child_names_order_and_indentation():

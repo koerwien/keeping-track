@@ -50,22 +50,18 @@ class Store:
 
     def read_node(self, stem: str) -> dict:
         raw = self.read_raw(stem)
-        status, prose = forest.split_content(raw) if raw is not None else (None, "")
+        status, prose = forest.split_content(raw)
         path = forest.parse(stem)
         children = []
         for name in forest.child_names(prose):
             cstem = forest.child_stem(stem, name)
             craw = self.read_raw(cstem)
-            cstatus, cprose = (
-                forest.split_content(craw) if craw is not None else (None, "")
-            )
+            cstatus, cprose = forest.split_content(craw)
             # each dot on the card is one direct child's status, in order
             statuses = []
             for gname in forest.child_names(cprose):
                 graw = self.read_raw(forest.child_stem(cstem, gname))
-                gstatus, _ = (
-                    forest.split_content(graw) if graw is not None else (None, "")
-                )
+                gstatus, _ = forest.split_content(graw)
                 statuses.append(gstatus)
             children.append({
                 "name": name,
@@ -120,7 +116,7 @@ class Store:
 
     def write_prose(self, stem: str, prose: str) -> None:
         raw = self.read_raw(stem)
-        status, old_prose = forest.split_content(raw) if raw is not None else (None, "")
+        status, old_prose = forest.split_content(raw)
         plan = self.diff_dash_lines(stem, old_prose, prose)
         for old, new in plan["renames"]:
             self._cascade_rename_files(
@@ -159,7 +155,7 @@ class Store:
 
     def set_status(self, stem: str, status: str | None) -> None:
         raw = self.read_raw(stem)
-        _, prose = forest.split_content(raw) if raw is not None else (None, "")
+        _, prose = forest.split_content(raw)
         self.write_raw(stem, forest.join_content(status, prose))
 
     # --- capture & delete ---
@@ -342,9 +338,7 @@ class Store:
             statuses = []
             for name in forest.child_names(prose):
                 craw = self.read_raw(forest.child_stem(stem, name))
-                cstatus, _ = (
-                    forest.split_content(craw) if craw is not None else (None, "")
-                )
+                cstatus, _ = forest.split_content(craw)
                 statuses.append(cstatus)
             out.append({
                 "stem": stem,

@@ -77,12 +77,15 @@ def child_stem(parent: str | None, name: str) -> str:
 
 # --- the file contract: one optional line ---
 
-def split_content(text: str) -> tuple[str | None, str]:
-    """File content → (status | None, prose).
+def split_content(text: str | None) -> tuple[str | None, str]:
+    """File content → (status | None, prose). A missing file (None) is a
+    plain note: no status, empty prose — callers need no special case.
 
     A `status: <word>` line only counts as the first line, and only with a
     word from the fixed vocabulary. Anything else is prose from line one.
     """
+    if text is None:
+        return None, ""
     lines = text.split("\n")
     if lines:
         match = STATUS_RE.match(lines[0])

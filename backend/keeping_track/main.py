@@ -176,9 +176,7 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
     async def preview_diff(stem: str, body: ProseBody):
         try:
             raw = store.read_raw(stem)
-            status, old_prose = (
-                forest.split_content(raw) if raw is not None else (None, "")
-            )
+            status, old_prose = forest.split_content(raw)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         return store.diff_dash_lines(stem, old_prose, body.prose)
