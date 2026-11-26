@@ -253,12 +253,25 @@ function chooseDir() {
 
 async function onDirChosen(event) {
   const files = event.target.files
-  if (!files || !files.length) return
-  // the browser only reveals the folder's name, never its absolute path
-  const name = files[0].webkitRelativePath.split('/')[0]
   event.target.value = '' // allow re-choosing the same folder later
-  if (!name) return
+  if (!files || !files.length) {
+    alert(
+      'The chosen folder appears to be empty — the browser reports no ' +
+        'files in it, so its name cannot be read. Pick a folder that ' +
+        'contains at least one file.'
+    )
+    return
+  }
   try {
+    // the browser only reveals the folder's name, never its absolute path
+    const name = (files[0].webkitRelativePath || '').split('/')[0]
+    if (!name) {
+      alert(
+        "The browser did not report the chosen folder's name, so the " +
+          'switch cannot happen. Try a current Firefox or Chromium.'
+      )
+      return
+    }
     await api.setNodesDir(name)
     dirSwitched = true // the return position is meaningless in a new forest
     await refreshHome()
@@ -272,7 +285,10 @@ async function goSettings() {
   // pending prose edits first — the settings view is a different page
   if (view.value === 'node') await flushSave()
   settingsReturn = view.value
-  withTransition(() => { view.value = 'settings' })
+  withTransition(async () => {
+    view.value = 'settings'
+    await refreshHome() // the path must be there even if home was never visited
+  })
 }
 
 function leaveSettings() {

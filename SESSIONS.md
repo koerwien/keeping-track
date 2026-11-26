@@ -76,13 +76,17 @@ the page. Settings returns to where it came from, unless a forest
 switch happened during the visit; pending prose edits flush before
 navigating.
 
-**10. A directory chooser for the forest** (`commit pending`)
+**10. A directory chooser for the forest** (`b93ca0c`, fixed `commit pending`)
 The path display is non-editable text; a **choose** button opens the
 browser's directory chooser (`webkitdirectory`). One honest platform
 limit, stated in the page's own hint: browsers never reveal absolute
 paths, so the chooser hands over the folder's *name*, which resolves
 as a subfolder of the repo folder. Pointing outside the repo is still
-possible via `KEEPING_TRACK_NODES` at startup.
+possible via `KEEPING_TRACK_NODES` at startup. Two reported bugs
+fixed: settings now fetches the path on open (it was empty when
+entered straight from a node page), and the chooser's failure modes
+(empty folder, missing folder name) alert instead of silently
+doing nothing.
 
 ## 2026-11-25
 
