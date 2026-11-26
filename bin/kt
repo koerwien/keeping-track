@@ -71,10 +71,32 @@ bootstrap() {
 
 start() {
   if listening; then
-    echo "keeping-track is already running at $URL"
-    return 0
+    # who holds the port? the instance we started last reports the
+    # token we minted then; anything else is a zombie — maybe from a
+    # deleted clone — and gets shut down. a non-keeping-track squatter
+    # is left alone: taking the port by force is what kt stop is for.
+    home="$(curl -s --max-time 2 "$URL/api/home" 2>/dev/null)"
+    if ! printf '%s' "$home" | grep -q '"nodes_dir"'; then
+      echo "kt: $URL is held by something that is not keeping-track" >&2
+      return 1
+    fi
+    reported="$(printf '%s' "$home" | sed -n 's/.*"instance": *"\([^"]*\)".*/\1/p')"
+    expected="$(cat "$REPO/.keeping-track/instance" 2>/dev/null)"
+    if [ "$reported" = "$expected" ]; then
+      echo "keeping-track is already running at $URL"
+      return 0
+    fi
+    echo "kt: stale instance on $URL — shutting it down"
+    lsof -ti :8321 -sTCP:LISTEN | xargs kill
+    for _ in $(seq 1 40); do listening || break; sleep 0.25; done
   fi
-  (cd "$BACKEND" && nohup .venv/bin/python -m keeping_track >>"$LOG" 2>&1 &)
+  # instance token: minted fresh at every start and remembered here, so
+  # the next start can tell this instance from a zombie (reported by
+  # /api/home) and take the port back from it
+  instance="$(uuidgen 2>/dev/null)" || instance="kt-$(date +%s)-$$-$RANDOM"
+  mkdir -p "$REPO/.keeping-track"
+  printf '%s\n' "$instance" >"$REPO/.keeping-track/instance"
+  (cd "$BACKEND" && KT_INSTANCE="$instance" nohup .venv/bin/python -m keeping_track >>"$LOG" 2>&1 &)
   for _ in $(seq 1 40); do listening && break; sleep 0.25; done
   if listening; then
     echo "keeping-track started at $URL"
@@ -89,6 +111,9 @@ stop() {
   # which would also take down the user's browser connections
   if listening; then
     lsof -ti :8321 -sTCP:LISTEN | xargs kill
+    # wait for the port to be released, so a following start doesn't
+    # mistake the dying process for a live one
+    for _ in $(seq 1 40); do listening || break; sleep 0.25; done
     echo "keeping-track stopped"
   else
     echo "keeping-track is not running"

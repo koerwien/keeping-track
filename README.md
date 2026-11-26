@@ -43,6 +43,13 @@ refreshed if the repo moves, silent when already correct. `kt link`
     kt status
     kt link     # (re)create the ~/.local/bin/kt link
 
+Every start mints a fresh instance token — remembered in
+`.keeping-track/instance` and reported by the app at `/api/home`. If a
+later start finds the port held by an instance reporting a different
+token — a zombie left over from a deleted clone — it shuts the zombie
+down and takes the port. Anything else squatting on 8321 is refused,
+not killed: taking the port by force is what `kt stop` is for.
+
 ## Manual setup (for development)
 
 The convenient way — `bin/kt` links itself into your own directory
