@@ -36,6 +36,13 @@ opens the app; `kt stop` kills only the `:8000` listener (the Firefox
 safety rule, stated in the script's own comment); `kt restart`,
 `kt status` round it out.
 
+**5. A quieter port** (`commit pending`)
+8000 is the most-clashed dev port there is, and the env var was the
+generic `PORT` — settable by other tools. The app now lives on **8321**
+(a quiet corner of the registered range, no well-known service, below
+the OS's ephemeral range), overridable with the app-specific `KT_PORT`;
+the launcher, the dev proxy, and the README follow.
+
 ## 2026-11-25
 
 **1. Silent cascade renames** (`192feb6`)

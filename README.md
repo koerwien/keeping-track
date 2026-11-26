@@ -23,7 +23,7 @@ from anywhere:
     ln -sf "$PWD/bin/kt" ~/.local/bin/kt    # once
 
     kt          # start if needed, then open the app in the browser
-    kt stop     # stop (kills only the :8000 listener)
+    kt stop     # stop (kills only the app's listener)
     kt restart
     kt status
 
@@ -35,7 +35,7 @@ Backend (Python 3.10+):
     python3 -m venv .venv
     .venv/bin/pip install -e '.[dev]'
     .venv/bin/pytest                    # tests — pure filesystem logic
-    .venv/bin/python -m keeping_track   # http://127.0.0.1:8000
+    .venv/bin/python -m keeping_track   # http://127.0.0.1:8321
 
 Frontend (Node 18+):
 
@@ -44,7 +44,9 @@ Frontend (Node 18+):
     npm run dev                         # http://localhost:5173, proxies /api
     npm run build                       # dist/ → served by the backend
 
-The built app is one uvicorn process on http://127.0.0.1:8000 serving the
+The built app is one uvicorn process on http://127.0.0.1:8321 serving the
 SPA, the REST API, and the WebSocket push — localhost only, no auth.
+The port is a quiet corner of the registered range (8321), overridable
+with `KT_PORT`.
 App state (last position) sits in `.keeping-track/`: gitignored,
 disposable, per-machine.

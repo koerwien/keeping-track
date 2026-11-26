@@ -2,7 +2,7 @@
 # kt — the keeping-track launcher: start the app, open the browser.
 #
 #   kt          ensure the server is running, then open the app
-#   kt stop     stop the server (kills only the :8000 listener)
+#   kt stop     stop the server (kills only the app's listener)
 #   kt restart  stop, then start
 #   kt status   is it running?
 set -u
@@ -15,10 +15,10 @@ while [ -L "$SOURCE" ]; do
   case $SOURCE in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac
 done
 BACKEND="$(cd "$(dirname "$SOURCE")/../backend" && pwd)"
-URL="http://127.0.0.1:8000"
+URL="http://127.0.0.1:8321"
 LOG="/tmp/kt-server.log"
 
-listening() { [ -n "$(lsof -ti :8000 -sTCP:LISTEN 2>/dev/null)" ]; }
+listening() { [ -n "$(lsof -ti :8321 -sTCP:LISTEN 2>/dev/null)" ]; }
 
 start() {
   if listening; then
@@ -36,10 +36,10 @@ start() {
 }
 
 stop() {
-  # kill ONLY the :8000 listener — never plain `lsof -ti :8000`,
+  # kill ONLY the app's listener — never plain `lsof -ti :8321`,
   # which would also take down the user's browser connections
   if listening; then
-    lsof -ti :8000 -sTCP:LISTEN | xargs kill
+    lsof -ti :8321 -sTCP:LISTEN | xargs kill
     echo "keeping-track stopped"
   else
     echo "keeping-track is not running"
