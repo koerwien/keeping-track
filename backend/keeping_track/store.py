@@ -63,6 +63,8 @@ class Store:
                 "status": cstatus,
                 "exists": craw is not None,  # False → a ghost child
                 "hint": self._hint(cprose),  # subtle content hint
+                # direct children, written or not (ghosts count)
+                "n_children": len(forest.child_names(cprose)),
             })
         return {
             "stem": stem,
@@ -331,6 +333,7 @@ class Store:
                 "name": forest.parse(stem)[0],
                 "status": status,
                 "hint": self._hint(prose),
+                "n_children": len(forest.child_names(prose)),
             })
         out.sort(key=lambda r: r["name"].lower())
         return out

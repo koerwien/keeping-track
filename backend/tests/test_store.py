@@ -69,6 +69,7 @@ def test_read_node_children_status_and_ghosts(store):
         "status": None,
         "exists": True,
         "hint": "",
+        "n_children": 0,
     }
 
     # a ghost: dash line without a file
@@ -303,7 +304,8 @@ def test_write_prose_renames_edited_dash_line(store):
     # the descendant's filename followed the rename
     assert (store.nodes / "root_new_grand.txt").exists()
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": ""}
+    # "- grand" survived the file rename, so the moved-to node has one child
+    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": "", "n_children": 1}
 
 
 def test_write_prose_mid_list_edit(store):
@@ -382,7 +384,7 @@ def test_write_prose_ghost_edit_stays_ghost(store):
     store.write_prose("root", "- ghost\n")
     store.write_prose("root", "- renamed\n")  # a ghost being renamed: no file to move
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False, "hint": ""}
+    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False, "hint": "", "n_children": 0}
 
 
 # --- resolve ---
@@ -417,6 +419,18 @@ def test_hint_caps_at_three_lines(store):
     store.write_prose("root_kid", "one\ntwo\nthree\nfour\n- not content\n")
     node = store.read_node("root")
     assert node["children"][0]["hint"] == "one\ntwo\nthree"
+
+
+def test_n_children_counts_dash_lines(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.capture("root_kid", "grand")
+    # root's card shows kid having one direct child (the ghost grand counts)
+    assert store.read_node("root")["children"][0]["n_children"] == 1
+    store.write_prose("root_kid", "- a\n- b\n- c\n")
+    # kid's card now shows three
+    assert len(store.read_node("root_kid")["children"]) == 3
+    assert store.read_node("root")["children"][0]["n_children"] == 3
 
 
 def test_diff_dash_lines(store):

@@ -14,11 +14,17 @@ and new states, so there is no enter/exit keyframe bookkeeping, and
 unsupported browsers fall back to instant. Only view-level navigations
 transition; chip rotations and card operations stay instant on purpose.
 
-**2. All new nodes start statusless** (`commit pending`)
+**2. All new nodes start statusless** (`fced69d`)
 The last asymmetry is gone: opening an unwritten child (and a parent
 materialized by capturing into it) creates an **empty** file, same as
 new roots — the segmented control or a chip rotation decides the
 status later. One rule for every node: nothing is ever born as a task.
+
+**3. Child-count dots on cards** (`commit pending`)
+Each card's foot shows a row of tiny dots — one per direct child,
+ghosts included; beyond five the number takes over. Visual, not a
+text statement: you can see a node's spread at a glance. The card foot
+pins dots and chip to the bottom edge together.
 
 ## 2026-11-25
 

@@ -315,13 +315,23 @@ onBeforeUnmount(() => {
           </button>
           <div class="card-name">{{ r.name }}</div>
           <div v-if="r.hint" class="card-hint">{{ r.hint }}</div>
-          <span
-            v-if="r.status"
-            class="chip"
-            :class="r.status"
-            title="click to rotate the status"
-            @click.stop="rotateStatus(r)"
-          >{{ r.status }}</span>
+          <div class="card-foot">
+            <span
+              v-if="r.n_children"
+              class="kids"
+              :title="`${r.n_children} direct child${r.n_children === 1 ? '' : 'ren'}`"
+            >
+              <span v-for="k in Math.min(r.n_children, 5)" :key="k" class="dot"></span>
+              <span v-if="r.n_children > 5" class="kids-n">{{ r.n_children }}</span>
+            </span>
+            <span
+              v-if="r.status"
+              class="chip"
+              :class="r.status"
+              title="click to rotate the status"
+              @click.stop="rotateStatus(r)"
+            >{{ r.status }}</span>
+          </div>
         </li>
       </ul>
       <p v-if="!roots.length" class="empty">
@@ -429,14 +439,24 @@ onBeforeUnmount(() => {
             </button>
             <div class="card-name" :class="{ ghost: !c.exists }">{{ c.name }}</div>
             <div v-if="c.hint" class="card-hint">{{ c.hint }}</div>
-            <span v-if="!c.exists" class="chip unwritten">unwritten</span>
-            <span
-              v-else-if="c.status"
-              class="chip"
-              :class="c.status"
-              title="click to rotate the status"
-              @click.stop="rotateStatus(c)"
-            >{{ c.status }}</span>
+            <div class="card-foot">
+              <span
+                v-if="c.n_children"
+                class="kids"
+                :title="`${c.n_children} direct child${c.n_children === 1 ? '' : 'ren'}`"
+              >
+                <span v-for="k in Math.min(c.n_children, 5)" :key="k" class="dot"></span>
+                <span v-if="c.n_children > 5" class="kids-n">{{ c.n_children }}</span>
+              </span>
+              <span v-if="!c.exists" class="chip unwritten">unwritten</span>
+              <span
+                v-else-if="c.status"
+                class="chip"
+                :class="c.status"
+                title="click to rotate the status"
+                @click.stop="rotateStatus(c)"
+              >{{ c.status }}</span>
+            </div>
           </li>
         </ul>
       </section>

@@ -257,12 +257,36 @@ body {
 }
 
 .cards .chip {
-  margin-top: auto; /* pin the status to the card's bottom edge */
   cursor: pointer; /* click rotates todo → doing → done → todo */
 }
 
 .cards .chip:hover {
   filter: brightness(0.96);
+}
+
+.card-foot {
+  margin-top: auto; /* pin the foot to the card's bottom edge */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kids {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.kids .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.kids-n {
+  font-size: 11px;
+  color: var(--faint);
 }
 
 .chip {
