@@ -15,7 +15,32 @@ disk, unversioned.
 
 Status: **V1 implemented** — the model lives in [DESIGN.md](DESIGN.md).
 
-## Run
+## From clone to running app
+
+    git clone <repo-url> keeping-track
+    cd keeping-track
+    bin/kt
+
+That's it. `bin/kt` takes care of the rest: it creates the backend
+virtualenv and installs the Python dependencies, installs the frontend
+dependencies, builds the SPA when stale, starts the server, and opens
+http://127.0.0.1:8321 in your browser. Every later `kt` skips whatever
+is already done.
+
+Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
+Data lives in `nodes/` — plain text files, created on first use.
+
+Install the command once for global use (optional — `bin/kt` works
+from inside the repo too, and follows symlinks):
+
+    ln -sf "$PWD/bin/kt" ~/.local/bin/kt
+
+    kt          # install anything missing, build if stale, start, open
+    kt stop     # stop (kills only the app's listener)
+    kt restart
+    kt status
+
+## Manual setup (for development)
 
 The convenient way — a launcher installed once, then a single command
 from anywhere:

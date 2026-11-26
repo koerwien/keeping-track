@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# kt — the keeping-track launcher: start the app, open the browser.
+# kt — the keeping-track launcher: install, build, start, open.
 #
-#   kt          ensure the server is running, then open the app
+#   kt          install anything missing, build if stale, start, open the app
 #   kt stop     stop the server (kills only the app's listener)
 #   kt restart  stop, then start
 #   kt status   is it running?
+#
+# KT_NO_OPEN=1 kt  — start without opening the browser (for boot scripts).
+# A fresh clone works with nothing but this script: it creates the
+# backend virtualenv, installs both dependency sets, and builds the SPA
+# when stale.
 set -u
 
 # resolve through symlinks, so the install location doesn't matter
@@ -14,11 +19,53 @@ while [ -L "$SOURCE" ]; do
   SOURCE="$(readlink "$SOURCE")"
   case $SOURCE in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac
 done
-BACKEND="$(cd "$(dirname "$SOURCE")/../backend" && pwd)"
+REPO="$(cd "$(dirname "$SOURCE")/.." && pwd)"
+BACKEND="$REPO/backend"
+FRONTEND="$REPO/frontend"
 URL="http://127.0.0.1:8321"
 LOG="/tmp/kt-server.log"
 
 listening() { [ -n "$(lsof -ti :8321 -sTCP:LISTEN 2>/dev/null)" ]; }
+
+bootstrap() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "kt: python3 not found — install Python 3.10+ first" >&2
+    return 1
+  fi
+  if ! command -v npm >/dev/null 2>&1; then
+    echo "kt: npm not found — install Node 18+ first" >&2
+    return 1
+  fi
+  # backend: virtualenv + dependencies
+  if [ ! -x "$BACKEND/.venv/bin/python" ]; then
+    echo "kt: creating the backend virtualenv…"
+    (cd "$BACKEND" && python3 -m venv .venv) || return 1
+  fi
+  if ! "$BACKEND/.venv/bin/python" -c 'import keeping_track' >/dev/null 2>&1; then
+    echo "kt: installing backend dependencies…"
+    (cd "$BACKEND" && .venv/bin/pip install -q -e .) || {
+      echo "kt: backend install failed" >&2
+      return 1
+    }
+  fi
+  # frontend: dependencies
+  if [ ! -d "$FRONTEND/node_modules" ]; then
+    echo "kt: installing frontend dependencies…"
+    (cd "$FRONTEND" && npm install --no-fund --no-audit) || {
+      echo "kt: npm install failed" >&2
+      return 1
+    }
+  fi
+  # frontend: build when stale
+  if [ ! -f "$FRONTEND/dist/index.html" ] ||
+     [ -n "$(find "$FRONTEND/src" "$FRONTEND/index.html" "$FRONTEND/vite.config.js" -newer "$FRONTEND/dist/index.html" -print -quit 2>/dev/null)" ]; then
+    echo "kt: building the frontend…"
+    (cd "$FRONTEND" && npm run build --silent) || {
+      echo "kt: frontend build failed" >&2
+      return 1
+    }
+  fi
+}
 
 start() {
   if listening; then
@@ -48,14 +95,17 @@ stop() {
 
 case "${1:-open}" in
   open|start)
-    start && open "$URL"
+    bootstrap || exit 1
+    start || exit 1
+    if [ -z "${KT_NO_OPEN:-}" ]; then open "$URL"; fi
     ;;
   stop)
     stop
     ;;
   restart)
     stop
-    start
+    bootstrap || exit 1
+    start || exit 1
     ;;
   status)
     if listening; then echo "running at $URL"; else echo "not running"; fi

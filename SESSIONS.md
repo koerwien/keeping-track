@@ -36,12 +36,20 @@ opens the app; `kt stop` kills only the `:8000` listener (the Firefox
 safety rule, stated in the script's own comment); `kt restart`,
 `kt status` round it out.
 
-**5. A quieter port** (`commit pending`)
+**5. A quieter port** (`99e10bb`)
 8000 is the most-clashed dev port there is, and the env var was the
 generic `PORT` — settable by other tools. The app now lives on **8321**
 (a quiet corner of the registered range, no well-known service, below
 the OS's ephemeral range), overridable with the app-specific `KT_PORT`;
 the launcher, the dev proxy, and the README follow.
+
+**6. `kt` bootstraps a fresh clone** (`commit pending`)
+The launcher now installs whatever is missing: it creates the backend
+virtualenv and the pip dependencies, runs npm install, and rebuilds
+the SPA when source is newer than dist — then starts and opens. A
+fresh clone needs nothing but `bin/kt`; the README's from-clone
+section leads with it, and `KT_NO_OPEN=1` starts without a browser
+(for boot scripts).
 
 ## 2026-11-25
 
