@@ -43,7 +43,7 @@ bootstrap() {
   fi
   if ! "$BACKEND/.venv/bin/python" -c 'import keeping_track' >/dev/null 2>&1; then
     echo "kt: installing backend dependencies…"
-    (cd "$BACKEND" && .venv/bin/pip install -q -e .) || {
+    (cd "$BACKEND" && .venv/bin/pip install -q -e '.[dev]') || {
       echo "kt: backend install failed" >&2
       return 1
     }

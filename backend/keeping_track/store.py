@@ -57,6 +57,14 @@ class Store:
             cstatus, cprose = (
                 forest.split_content(craw) if craw is not None else (None, "")
             )
+            # each dot on the card is one direct child's status, in order
+            statuses = []
+            for gname in forest.child_names(cprose):
+                graw = self.read_raw(forest.child_stem(cstem, gname))
+                gstatus, _ = (
+                    forest.split_content(graw) if graw is not None else (None, "")
+                )
+                statuses.append(gstatus)
             children.append({
                 "name": name,
                 "stem": cstem,
@@ -65,6 +73,7 @@ class Store:
                 "hint": self._hint(cprose),  # subtle content hint
                 # direct children, written or not (ghosts count)
                 "n_children": len(forest.child_names(cprose)),
+                "statuses": statuses,
             })
         return {
             "stem": stem,
@@ -328,12 +337,20 @@ class Store:
             if not forest.is_root(stem):
                 continue
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
+            statuses = []
+            for name in forest.child_names(prose):
+                craw = self.read_raw(forest.child_stem(stem, name))
+                cstatus, _ = (
+                    forest.split_content(craw) if craw is not None else (None, "")
+                )
+                statuses.append(cstatus)
             out.append({
                 "stem": stem,
                 "name": forest.parse(stem)[0],
                 "status": status,
                 "hint": self._hint(prose),
                 "n_children": len(forest.child_names(prose)),
+                "statuses": statuses,
             })
         out.sort(key=lambda r: r["name"].lower())
         return out

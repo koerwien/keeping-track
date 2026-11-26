@@ -43,13 +43,20 @@ generic `PORT` — settable by other tools. The app now lives on **8321**
 the OS's ephemeral range), overridable with the app-specific `KT_PORT`;
 the launcher, the dev proxy, and the README follow.
 
-**6. `kt` bootstraps a fresh clone** (`commit pending`)
+**6. `kt` bootstraps a fresh clone** (`8bf478a`)
 The launcher now installs whatever is missing: it creates the backend
 virtualenv and the pip dependencies, runs npm install, and rebuilds
 the SPA when source is newer than dist — then starts and opens. A
 fresh clone needs nothing but `bin/kt`; the README's from-clone
 section leads with it, and `KT_NO_OPEN=1` starts without a browser
-(for boot scripts).
+(for boot scripts). The install includes the dev extras, so tests run
+in a bootstrapped clone.
+
+**7. Status-colored child dots** (`commit pending`)
+Each dot in a card's foot is now one direct child, colored by that
+child's status — blue todo, amber doing, green done, neutral for
+statusless and unwritten. A card shows the family's health at a
+glance; the backend supplies the aligned statuses list.
 
 ## 2026-11-25
 

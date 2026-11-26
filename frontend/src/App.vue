@@ -321,7 +321,12 @@ onBeforeUnmount(() => {
               class="kids"
               :title="`${r.n_children} direct child${r.n_children === 1 ? '' : 'ren'}`"
             >
-              <span v-for="k in Math.min(r.n_children, 5)" :key="k" class="dot"></span>
+              <span
+                v-for="(s, i) in r.statuses.slice(0, 5)"
+                :key="i"
+                class="dot"
+                :class="s || 'plain'"
+              ></span>
               <span v-if="r.n_children > 5" class="kids-n">{{ r.n_children }}</span>
             </span>
             <span
@@ -445,7 +450,12 @@ onBeforeUnmount(() => {
                 class="kids"
                 :title="`${c.n_children} direct child${c.n_children === 1 ? '' : 'ren'}`"
               >
-                <span v-for="k in Math.min(c.n_children, 5)" :key="k" class="dot"></span>
+                <span
+                  v-for="(s, i) in c.statuses.slice(0, 5)"
+                  :key="i"
+                  class="dot"
+                  :class="s || 'plain'"
+                ></span>
                 <span v-if="c.n_children > 5" class="kids-n">{{ c.n_children }}</span>
               </span>
               <span v-if="!c.exists" class="chip unwritten">unwritten</span>

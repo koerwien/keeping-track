@@ -70,6 +70,7 @@ def test_read_node_children_status_and_ghosts(store):
         "exists": True,
         "hint": "",
         "n_children": 0,
+        "statuses": [],
     }
 
     # a ghost: dash line without a file
@@ -304,8 +305,8 @@ def test_write_prose_renames_edited_dash_line(store):
     # the descendant's filename followed the rename
     assert (store.nodes / "root_new_grand.txt").exists()
     child = store.read_node("root")["children"][0]
-    # "- grand" survived the file rename, so the moved-to node has one child
-    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": "", "n_children": 1}
+    # "- grand" survived the file rename; grand is an unwritten ghost
+    assert child == {"name": "new", "stem": "root_new", "status": None, "exists": True, "hint": "", "n_children": 1, "statuses": [None]}
 
 
 def test_write_prose_mid_list_edit(store):
@@ -384,7 +385,7 @@ def test_write_prose_ghost_edit_stays_ghost(store):
     store.write_prose("root", "- ghost\n")
     store.write_prose("root", "- renamed\n")  # a ghost being renamed: no file to move
     child = store.read_node("root")["children"][0]
-    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False, "hint": "", "n_children": 0}
+    assert child == {"name": "renamed", "stem": "root_renamed", "status": None, "exists": False, "hint": "", "n_children": 0, "statuses": []}
 
 
 # --- resolve ---
@@ -431,6 +432,24 @@ def test_n_children_counts_dash_lines(store):
     # kid's card now shows three
     assert len(store.read_node("root_kid")["children"]) == 3
     assert store.read_node("root")["children"][0]["n_children"] == 3
+
+
+def test_child_statuses_for_dots(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.set_status("root_kid", "doing")
+    store.capture("root_kid", "grand")
+    store.resolve("root_kid_grand")
+    store.set_status("root_kid_grand", "done")
+    store.capture("root", "note")
+    store.write_prose("root", "- kid\n- note\n- ghost\n")
+    node = store.read_node("root")
+    # each dot on root's kid-card is colored by that child's status
+    assert node["children"][0]["statuses"] == ["done"]
+    assert node["children"][1]["statuses"] == []
+    # a ghost child has no statuses of its own
+    assert node["children"][2]["statuses"] == []
 
 
 def test_diff_dash_lines(store):
