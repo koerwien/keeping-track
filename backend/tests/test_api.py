@@ -227,6 +227,22 @@ def test_forests_list_tracks_every_choice(client):
     assert ends.count("forest-two") == 1
 
 
+def test_remove_forest_endpoint(client):
+    client.post("/api/nodes-dir", json={"dir": "forest-one"})
+    client.post("/api/nodes-dir", json={"dir": "forest-two"})
+    # the forest in use cannot be forgotten
+    r = client.request("DELETE", "/api/nodes-dir", json={"dir": "forest-two"})
+    assert r.status_code == 400
+    # forgetting another one drops only its list entry
+    r = client.request("DELETE", "/api/nodes-dir", json={"dir": "forest-one"})
+    assert r.status_code == 200
+    ends = [
+        f["nodes_dir"].rsplit("/", 1)[-1]
+        for f in client.get("/api/state").json()["forests"]
+    ]
+    assert "forest-one" not in ends
+
+
 def test_invalid_inputs_rejected(client):
     assert client.post(
         "/api/capture", json={"parent": None, "name": "a/b"}

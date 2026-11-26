@@ -595,6 +595,25 @@ def test_flat_state_without_nodes_dir_migrates_to_the_default_forest(store):
     assert state["last_position"] == "x"
 
 
+def test_remove_forest_forgets_only_the_list_entry(store):
+    store.set_nodes_dir("forest-a")
+    store.set_nodes_dir("forest-b")
+    store.remove_forest("forest-a")
+    ends = [f["nodes_dir"].rsplit("/", 1)[-1] for f in store.get_state()["forests"]]
+    assert ends == ["forest-b"]
+    # the files on disk stay untouched — the list only remembers
+    assert Path(str(store.state_dir.parent / "forest-a")).is_dir()
+
+
+def test_remove_forest_refuses_the_forest_in_use(store):
+    store.set_nodes_dir("forest-a")
+    with pytest.raises(ValueError):
+        store.remove_forest("forest-a")
+    # the entry survives
+    ends = [f["nodes_dir"].rsplit("/", 1)[-1] for f in store.get_state()["forests"]]
+    assert ends == ["forest-a"]
+
+
 def test_invalid_stem_rejected(store):
     with pytest.raises(ValueError):
         store.exists("a/b")

@@ -456,11 +456,7 @@ class Store:
         current entry of the forests list — added on first sight. Every
         forest keeps its own last position: switching back to one
         restores it, a fresh one starts without."""
-        path = Path(dir_str).expanduser()
-        if not path.is_absolute():
-            path = (self.state_dir.parent / path).resolve()
-        else:
-            path = path.resolve()
+        path = self.resolve_dir(dir_str)
         self.nodes = path
         self.nodes.mkdir(parents=True, exist_ok=True)
         current = str(path)
@@ -469,3 +465,27 @@ class Store:
             forests.append({"nodes_dir": current, "last_position": None})
         self._write_state({"current": current, "forests": forests})
         return current
+
+    def resolve_dir(self, dir_str: str) -> Path:
+        """Resolve a directory the way every forest does: ~ expands,
+        relative paths anchor at the repo root (the state dir's parent)."""
+        path = Path(dir_str).expanduser()
+        if not path.is_absolute():
+            return (self.state_dir.parent / path).resolve()
+        return path.resolve()
+
+    def remove_forest(self, dir_str: str) -> None:
+        """Forget a forest: drop its entry from the list. The files on
+        disk stay untouched — the list only remembers. The forest in use
+        cannot be forgotten; switch to another one first."""
+        path = str(self.resolve_dir(dir_str))
+        state = self._read_state()
+        current = state.get("current") or str(self.nodes)
+        if path == current:
+            raise ValueError(
+                "the forest in use cannot be forgotten — switch to another one first"
+            )
+        forests = [
+            f for f in state.get("forests", []) if f.get("nodes_dir") != path
+        ]
+        self._write_state({"current": current, "forests": forests})

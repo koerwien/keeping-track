@@ -29,6 +29,7 @@ export const api = {
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
   capture: (parent, name) => request('/api/capture', json('POST', { parent, name })),
   setNodesDir: (dir) => request('/api/nodes-dir', json('POST', { dir })),
+  removeForest: (dir) => request('/api/nodes-dir', json('DELETE', { dir })),
   browse: (dir) => request(`/api/browse${dir ? `?dir=${enc(dir)}` : ''}`),
   move: (stem, parent) => request(`/api/node/${enc(stem)}/move`, json('POST', { parent })),
   remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),

@@ -110,6 +110,15 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
         await broadcast({"type": "changed", "stems": []})
         return {"dir": resolved}
 
+    @app.delete("/api/nodes-dir")
+    async def remove_forest(body: NodesDirBody):
+        # forgets the list entry only — the files on disk stay untouched
+        try:
+            store.remove_forest(body.dir)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return {"ok": True}
+
     @app.get("/api/browse")
     async def browse(dir: str | None = None):
         """List the subdirectories of a path — the backend's eyes for the
@@ -117,11 +126,7 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
         paths, so the filesystem walk happens here. Absolute paths walk
         anywhere; relative ones resolve against the repo root."""
         if dir:
-            path = Path(dir).expanduser()
-            if not path.is_absolute():
-                path = (store.state_dir.parent / path).resolve()
-            else:
-                path = path.resolve()
+            path = store.resolve_dir(dir)
         else:
             path = store.nodes  # start in the current forest
         if not path.is_dir():

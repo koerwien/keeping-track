@@ -584,18 +584,10 @@ body {
 
 .forest-row {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 8px 10px;
+  align-items: center;
+  gap: 2px;
   border-radius: 8px;
-  font: inherit;
-  font-size: 13.5px;
-  color: var(--ink);
-  cursor: pointer;
+  padding-left: 6px;
 }
 
 .forest-row:hover {
@@ -605,6 +597,22 @@ body {
 .forest-row.current {
   background: var(--line);
   font-weight: 700;
+}
+
+.forest-go {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 6px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
 }
 
 .forest-path {

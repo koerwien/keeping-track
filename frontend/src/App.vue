@@ -276,6 +276,16 @@ async function switchToForest(dir) {
   }
 }
 
+async function removeForest(dir) {
+  // forgets the list entry only — the files on disk stay untouched
+  try {
+    await api.removeForest(dir)
+    await refreshForests()
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
 async function chooseHere() {
   const dir = browse.value.dir
   browse.value = null
@@ -466,16 +476,24 @@ onBeforeUnmount(() => {
       </div>
       <ul v-if="forests.length" class="forest-list">
         <li v-for="f in forests" :key="f.nodes_dir">
-          <button
-            class="forest-row"
-            :class="{ current: f.nodes_dir === nodesDir }"
-            :title="f.last_position ? `resume at ${f.last_position}` : 'no position saved'"
-            @click="switchToForest(f.nodes_dir)"
-          >
-            <span class="forest-path">{{ f.nodes_dir }}</span>
-            <span v-if="f.last_position" class="forest-pos">{{ f.last_position }}</span>
-            <span v-else-if="f.nodes_dir === nodesDir" class="forest-pos">in use</span>
-          </button>
+          <div class="forest-row" :class="{ current: f.nodes_dir === nodesDir }">
+            <button
+              class="forest-go"
+              :title="f.last_position ? `resume at ${f.last_position}` : 'no position saved'"
+              @click="switchToForest(f.nodes_dir)"
+            >
+              <span class="forest-path">{{ f.nodes_dir }}</span>
+              <span v-if="f.last_position" class="forest-pos">{{ f.last_position }}</span>
+              <span v-else-if="f.nodes_dir === nodesDir" class="forest-pos">in use</span>
+            </button>
+            <button
+              class="row-del"
+              title="forget this folder — your files stay untouched"
+              @click="removeForest(f.nodes_dir)"
+            >
+              ✕
+            </button>
+          </div>
         </li>
       </ul>
       <p class="settings-hint">

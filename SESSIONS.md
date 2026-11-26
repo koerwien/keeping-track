@@ -88,7 +88,7 @@ The walk starts in the current forest; ↑ up climbs, rows descend,
 the filesystem walk happens server-side — every folder on disk is now
 reachable, empty ones included.
 
-**11. The forests list** (`commit pending`)
+**11. The forests list** (`4a64398`, crosses `commit pending`)
 The state grew from a flat `{last_position, nodes_dir}` into a list of
 every forest ever chosen, each carrying **its own last position**,
 plus which one is current (`{current, forests}` in `state.json`,
@@ -96,7 +96,11 @@ migrated once from the flat shape). The settings page lists every
 choice as a selectable row — current highlighted, each showing its
 saved position — and clicking one switches immediately. Leaving
 settings after a switch behaves like an app start: the new forest's
-own last position decides where you land. 101 tests passing.
+own last position decides where you land. 101 tests passing. Every
+row now carries a ✕ (`DELETE /api/nodes-dir`, resolved by the shared
+`resolve_dir`): forgetting drops the list entry only — the files on
+disk stay untouched — and the forest in use refuses to be forgotten
+until you switch away. 104 tests passing.
 
 ## 2026-11-25
 
