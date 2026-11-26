@@ -63,10 +63,11 @@ The forest's location is now a setting: on home, a "nodes folder" row
 takes a path (relative paths resolve against the repo root, ~ works)
 and switches forests — created if missing, remembered in the state,
 the file watcher restarted on the new directory. The state lives in a
-FIXED place (repo `.keeping-track/state.json`, with a one-time
-migration from the old file) so switching doesn't scatter it, and a
-switch resets the last position — meaningless in another forest. The
-API test fixture now isolates the state dir too.
+FIXED place (repo `.keeping-track/state.json`) so switching doesn't
+scatter it, and a switch resets the last position — meaningless in
+another forest. The API test fixture now isolates the state dir too.
+The old `last-position.json` and its migration fallback are gone:
+`state.json` is the one state file.
 
 ## 2026-11-25
 

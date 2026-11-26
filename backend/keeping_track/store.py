@@ -391,13 +391,8 @@ class Store:
     def _state_path(self) -> Path:
         return self.state_dir / "state.json"
 
-    def _legacy_state_path(self) -> Path:
-        return self.state_dir / "last-position.json"
-
     def _read_state(self) -> dict:
         path = self._state_path()
-        if not path.exists() and self._legacy_state_path().exists():
-            path = self._legacy_state_path()  # one-time migration
         if path.exists():
             try:
                 return json.loads(path.read_text(encoding="utf-8"))
