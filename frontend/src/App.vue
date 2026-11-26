@@ -2,6 +2,7 @@
 // One page, two views: home (the roots) or the current node (DESIGN.md §3).
 import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { api } from './api'
+import NodeCard from './NodeCard.vue'
 
 const view = ref('home') // 'home' | 'node' | 'settings'
 const node = ref(null) // the current node
@@ -415,49 +416,21 @@ onBeforeUnmount(() => {
         </button>
       </header>
       <ul class="cards">
-        <li
+        <NodeCard
           v-for="r in roots"
           :key="r.stem"
-          draggable="true"
-          :class="{ dragging: dragging === r.stem, 'drop-target': dragOver === r.stem }"
+          :item="r"
+          :dragging="dragging === r.stem"
+          :drop-target="dragOver === r.stem"
+          del-title="delete this root — its whole subtree is removed"
           @dragstart="onDragStart($event, r.stem)"
           @dragend="onDragEnd"
-          @dragover.prevent="dragOver = r.stem"
+          @dragover="dragOver = r.stem"
           @drop="onDrop($event, r)"
-          @click="openStem(r.stem)"
-        >
-          <button
-            class="row-del"
-            title="delete this root — its whole subtree is removed"
-            @click.stop="delRoot(r)"
-          >
-            ✕
-          </button>
-          <div class="card-name">{{ r.name }}</div>
-          <div v-if="r.hint" class="card-hint">{{ r.hint }}</div>
-          <div class="card-foot">
-            <span
-              v-if="r.n_children"
-              class="kids"
-              :title="`${r.n_children} direct child${r.n_children === 1 ? '' : 'ren'}`"
-            >
-              <span
-                v-for="(s, i) in r.statuses.slice(0, 5)"
-                :key="i"
-                class="dot"
-                :class="s || 'plain'"
-              ></span>
-              <span v-if="r.n_children > 5" class="kids-n">{{ r.n_children }}</span>
-            </span>
-            <span
-              v-if="r.status"
-              class="chip"
-              :class="r.status"
-              title="click to rotate the status"
-              @click.stop="rotateStatus(r)"
-            >{{ r.status }}</span>
-          </div>
-        </li>
+          @open="openStem(r.stem)"
+          @del="delRoot(r)"
+          @rotate="rotateStatus(r)"
+        />
       </ul>
       <p v-if="!roots.length" class="empty">
         The forest is empty. Capture a root below.
@@ -598,50 +571,21 @@ onBeforeUnmount(() => {
       <section v-if="node.children.length" class="subnodes">
         <h2>subnodes</h2>
         <ul class="cards">
-          <li
+          <NodeCard
             v-for="(c, i) in node.children"
             :key="i"
-            :draggable="c.exists"
-            :class="{ 'is-ghost': !c.exists, dragging: dragging === c.stem, 'drop-target': dragOver === c.stem }"
+            :item="c"
+            :dragging="dragging === c.stem"
+            :drop-target="dragOver === c.stem"
+            del-title="delete this subnode — its whole subtree is removed"
             @dragstart="onDragStart($event, c.stem)"
             @dragend="onDragEnd"
-            @dragover.prevent="c.exists && (dragOver = c.stem)"
+            @dragover="dragOver = c.stem"
             @drop="onDrop($event, c)"
-            @click="openStem(c.stem)"
-          >
-            <button
-              class="row-del"
-              title="delete this subnode — its whole subtree is removed"
-              @click.stop="delChild(c)"
-            >
-              ✕
-            </button>
-            <div class="card-name" :class="{ ghost: !c.exists }">{{ c.name }}</div>
-            <div v-if="c.hint" class="card-hint">{{ c.hint }}</div>
-            <div class="card-foot">
-              <span
-                v-if="c.n_children"
-                class="kids"
-                :title="`${c.n_children} direct child${c.n_children === 1 ? '' : 'ren'}`"
-              >
-                <span
-                  v-for="(s, i) in c.statuses.slice(0, 5)"
-                  :key="i"
-                  class="dot"
-                  :class="s || 'plain'"
-                ></span>
-                <span v-if="c.n_children > 5" class="kids-n">{{ c.n_children }}</span>
-              </span>
-              <span v-if="!c.exists" class="chip unwritten">unwritten</span>
-              <span
-                v-else-if="c.status"
-                class="chip"
-                :class="c.status"
-                title="click to rotate the status"
-                @click.stop="rotateStatus(c)"
-              >{{ c.status }}</span>
-            </div>
-          </li>
+            @open="openStem(c.stem)"
+            @del="delChild(c)"
+            @rotate="rotateStatus(c)"
+          />
         </ul>
       </section>
 
