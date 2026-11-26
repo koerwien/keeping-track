@@ -9,7 +9,8 @@ const roots = ref([]) // home list
 const orphans = ref([]) // unreferenced files (external-edit leftovers)
 const capture = ref('')
 const dirty = ref(false)
-const nodesDirInput = ref('') // the forest's location, editable on home
+const nodesDir = ref('') // the forest's location (display, settings page)
+const dirChooser = ref(null) // the hidden directory chooser
 const dragging = ref(null) // stem being dragged
 const dragOver = ref(null) // stem currently hovered as a drop target
 let lastSavedProse = ''
@@ -24,7 +25,7 @@ function setNode(data) {
 async function refreshHome() {
   const home = await api.home()
   roots.value = home.roots
-  nodesDirInput.value = home.nodes_dir
+  nodesDir.value = home.nodes_dir
   orphans.value = (await api.orphans()).orphans
 }
 
@@ -246,13 +247,20 @@ async function submitCapture() {
 let settingsReturn = 'home' // where the gear was opened from
 let dirSwitched = false // a forest switch invalidates the return position
 
-async function switchNodesDir() {
-  const dir = nodesDirInput.value.trim()
-  if (!dir) return
+function chooseDir() {
+  dirChooser.value.click()
+}
+
+async function onDirChosen(event) {
+  const files = event.target.files
+  if (!files || !files.length) return
+  // the browser only reveals the folder's name, never its absolute path
+  const name = files[0].webkitRelativePath.split('/')[0]
+  event.target.value = '' // allow re-choosing the same folder later
+  if (!name) return
   try {
-    await api.setNodesDir(dir)
+    await api.setNodesDir(name)
     dirSwitched = true // the return position is meaningless in a new forest
-    // the switch resets the last position server-side; stay on settings
     await refreshHome()
   } catch (e) {
     alert(e.message)
@@ -420,19 +428,23 @@ onBeforeUnmount(() => {
       </header>
       <h2 class="settings-title">nodes folder</h2>
       <div class="nodes-dir">
-        <input
-          v-model="nodesDirInput"
-          title="the folder your .txt files live in — switched on ⏎"
-          @keydown.enter.prevent="switchNodesDir"
-        />
-        <button class="btn" title="switch to this nodes folder" @click="switchNodesDir">
-          switch
+        <span class="path-text" :title="nodesDir">{{ nodesDir }}</span>
+        <button class="btn" title="choose a folder — the browser reveals its name" @click="chooseDir">
+          choose
         </button>
+        <input
+          ref="dirChooser"
+          type="file"
+          webkitdirectory
+          class="dir-chooser"
+          @change="onDirChosen"
+        />
       </div>
       <p class="settings-hint">
-        Your .txt files live here. Switching creates the folder if it's
-        missing and resets the last position — the old forest stays where
-        it is.
+        Your .txt files live here. Choosing a folder switches on ⏎ of its
+        name: the folder is created if missing, as a subfolder of the repo
+        folder — browsers never reveal absolute paths. The last position
+        resets; the old forest stays where it is.
       </p>
     </div>
 

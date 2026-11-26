@@ -69,11 +69,20 @@ another forest. The API test fixture now isolates the state dir too.
 The old `last-position.json` and its migration fallback are gone:
 `state.json` is the one state file.
 
-**9. A settings page** (`commit pending`)
-The nodes folder moved off home onto its own view: a ⚙ in the home
-header navigates there and becomes a ← back symbol on the page — same
-symbol, opposite directions, like the app's other paired glyphs. The
-view cross-fades like every navigation.
+**9. A settings page** (`643c3fe`, rehomed `2d6d41b` → `6646d9a`)
+The nodes folder moved onto its own view: a ⚙ in the home header —
+and on node pages — navigates there and becomes a ← back symbol on
+the page. Settings returns to where it came from, unless a forest
+switch happened during the visit; pending prose edits flush before
+navigating.
+
+**10. A directory chooser for the forest** (`commit pending`)
+The path display is non-editable text; a **choose** button opens the
+browser's directory chooser (`webkitdirectory`). One honest platform
+limit, stated in the page's own hint: browsers never reveal absolute
+paths, so the chooser hands over the folder's *name*, which resolves
+as a subfolder of the repo folder. Pointing outside the repo is still
+possible via `KEEPING_TRACK_NODES` at startup.
 
 ## 2026-11-25
 

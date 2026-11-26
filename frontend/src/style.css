@@ -481,20 +481,18 @@ body {
   gap: 10px;
 }
 
-.nodes-dir input {
+.path-text {
   flex: 1;
   min-width: 0;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  padding: 8px 12px;
   font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.nodes-dir input:focus {
-  outline: 3px solid var(--ring);
-  border-color: var(--line-strong);
+.dir-chooser {
+  display: none;
 }
 
 .settings-title {
