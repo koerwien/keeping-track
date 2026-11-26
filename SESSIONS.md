@@ -77,7 +77,7 @@ switch happened during the visit; pending prose edits flush before
 navigating.
 
 **10. A backend-driven folder browser for the forest** (`b93ca0c`, chooser
-`026675b`, real navigation `commit pending`)
+`026675b`, real navigation `9d35fc0`)
 The path display is non-editable text; **choose** opens a modal that
 walks the real filesystem through the backend (`GET /api/browse` —
 absolute paths walk anywhere, relative resolve against the repo root,
@@ -87,6 +87,16 @@ The walk starts in the current forest; ↑ up climbs, rows descend,
 `webkitdirectory` chooser: browsers never reveal absolute paths, so
 the filesystem walk happens server-side — every folder on disk is now
 reachable, empty ones included.
+
+**11. The forests list** (`commit pending`)
+The state grew from a flat `{last_position, nodes_dir}` into a list of
+every forest ever chosen, each carrying **its own last position**,
+plus which one is current (`{current, forests}` in `state.json`,
+migrated once from the flat shape). The settings page lists every
+choice as a selectable row — current highlighted, each showing its
+saved position — and clicking one switches immediately. Leaving
+settings after a switch behaves like an app start: the new forest's
+own last position decides where you land. 101 tests passing.
 
 ## 2026-11-25
 

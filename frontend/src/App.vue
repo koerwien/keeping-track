@@ -10,6 +10,7 @@ const orphans = ref([]) // unreferenced files (external-edit leftovers)
 const capture = ref('')
 const dirty = ref(false)
 const nodesDir = ref('') // the forest's location (display, settings page)
+const forests = ref([]) // every forest ever chosen: {nodes_dir, last_position}
 const browse = ref(null) // the folder browser modal: {dir, parent, dirs} | null
 const dragging = ref(null) // stem being dragged
 const dragOver = ref(null) // stem currently hovered as a drop target
@@ -262,17 +263,29 @@ async function browseUp() {
   if (browse.value.parent) browse.value = await api.browse(browse.value.parent)
 }
 
+async function switchToForest(dir) {
+  if (dir === nodesDir.value) return // already there
+  try {
+    const res = await api.setNodesDir(dir)
+    dirSwitched = true // back now restores the NEW forest's own position
+    nodesDir.value = res.dir
+    await refreshForests()
+  } catch (e) {
+    alert(e.message)
+    await refreshForests()
+  }
+}
+
 async function chooseHere() {
   const dir = browse.value.dir
   browse.value = null
-  try {
-    await api.setNodesDir(dir)
-    dirSwitched = true // the return position is meaningless in a new forest
-    await refreshHome()
-  } catch (e) {
-    alert(e.message)
-    await refreshHome()
-  }
+  await switchToForest(dir)
+}
+
+async function refreshForests() {
+  const state = await api.state()
+  forests.value = state.forests
+  nodesDir.value = state.nodes_dir
 }
 
 async function goSettings() {
@@ -281,21 +294,29 @@ async function goSettings() {
   settingsReturn = view.value
   withTransition(async () => {
     view.value = 'settings'
-    await refreshHome() // the path must be there even if home was never visited
+    // path, list, and each forest's own position, in one request
+    const state = await api.state()
+    nodesDir.value = state.nodes_dir
+    forests.value = state.forests
   })
 }
 
-function leaveSettings() {
-  withTransition(async () => {
-    if (settingsReturn === 'node' && node.value && !dirSwitched) {
-      view.value = 'node'
-      setNode(await api.node(node.value.stem)) // freshen after the visit
-    } else {
-      view.value = 'home'
-      await refreshHome()
-    }
+async function leaveSettings() {
+  let stem = null
+  if (dirSwitched) {
+    // the switch made the return position meaningless — the new
+    // forest's own last position takes over, exactly like an app start
     dirSwitched = false
-  })
+    stem = (await api.state()).last_position
+  } else if (settingsReturn === 'node' && node.value) {
+    stem = node.value.stem
+  }
+  settingsReturn = 'home'
+  if (stem) {
+    await openStem(stem) // owns its transition, freshens the node
+  } else {
+    await goHome()
+  }
 }
 
 // --- websocket push: external edits re-render the view ---
@@ -443,10 +464,24 @@ onBeforeUnmount(() => {
           choose
         </button>
       </div>
+      <ul v-if="forests.length" class="forest-list">
+        <li v-for="f in forests" :key="f.nodes_dir">
+          <button
+            class="forest-row"
+            :class="{ current: f.nodes_dir === nodesDir }"
+            :title="f.last_position ? `resume at ${f.last_position}` : 'no position saved'"
+            @click="switchToForest(f.nodes_dir)"
+          >
+            <span class="forest-path">{{ f.nodes_dir }}</span>
+            <span v-if="f.last_position" class="forest-pos">{{ f.last_position }}</span>
+            <span v-else-if="f.nodes_dir === nodesDir" class="forest-pos">in use</span>
+          </button>
+        </li>
+      </ul>
       <p class="settings-hint">
-        Your .txt files live here. Choosing walks the real filesystem —
-        navigate through your folders and take any of them. The switch is
-        immediate: the last position resets; the old forest stays where it is.
+        Every folder you have ever chosen, each remembering its own last
+        position — pick one to switch. <b>choose</b> walks the real
+        filesystem for anything new.
       </p>
     </div>
 

@@ -62,10 +62,9 @@ def default_state_dir() -> Path:
 def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> FastAPI:
     store = Store(nodes_dir or default_nodes_dir(), state_dir or default_state_dir())
     if nodes_dir is None:
-        # the forest's location is a setting, remembered in the state
-        saved = store.get_state().get("nodes_dir")
-        if saved:
-            store.set_nodes_dir(saved)
+        # the forest's location is a setting, remembered in the state;
+        # make sure the current forest is an entry of the forests list
+        store.set_nodes_dir(store.get_state()["nodes_dir"])
     clients: set[WebSocket] = set()
 
     @asynccontextmanager

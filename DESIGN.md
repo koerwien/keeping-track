@@ -306,7 +306,10 @@ Consequences, accepted:
   **"Production":** one `uvicorn` process serving the built bundle.
   No auth, no HTTPS, no deployment.
 - **App state:** `.keeping-track/` at the repo root (outside `nodes/`,
-  gitignored): last position, view state. Disposable by principle 3,
+  gitignored), one `state.json`: a **forests list** — every nodes folder
+  ever chosen, each entry carrying its own last position — plus which
+  one is current. Switching back to a forest restores its position; a
+  fresh forest starts without one. Disposable by principle 3,
   per-machine by being gitignored — "where you left off" stays local.
 - **Testing:** pytest against a temporary `nodes/` folder — the
   contract, name derivation, ghost resolution, capture and the

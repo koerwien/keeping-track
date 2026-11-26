@@ -572,6 +572,55 @@ body {
   border-top: 2px dashed var(--line);
 }
 
+/* the list of every forest ever chosen (settings page) */
+.forest-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.forest-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.forest-row:hover {
+  background: var(--line);
+}
+
+.forest-row.current {
+  background: var(--line);
+  font-weight: 700;
+}
+
+.forest-path {
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.forest-pos {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
 .settings-title {
   font-size: 12px;
   text-transform: uppercase;

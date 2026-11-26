@@ -197,9 +197,34 @@ def test_browse_rejects_non_directories(client):
 
 def test_state_round_trip(client):
     state = client.get("/api/state").json()
-    assert state == {"last_position": None, "nodes_dir": None}
+    assert state["last_position"] is None
+    assert state["nodes_dir"]
+    assert state["forests"] == [
+        {"nodes_dir": state["nodes_dir"], "last_position": None}
+    ]
     client.put("/api/state", json={"last_position": "abc"})
     assert client.get("/api/state").json()["last_position"] == "abc"
+
+
+def test_forests_list_tracks_every_choice(client):
+    client.post("/api/nodes-dir", json={"dir": "forest-one"})
+    client.put("/api/state", json={"last_position": "stem-one"})
+    client.post("/api/nodes-dir", json={"dir": "forest-two"})
+    state = client.get("/api/state").json()
+    # the current forest is the last one chosen, fresh and positionless
+    assert state["nodes_dir"].endswith("forest-two")
+    assert state["last_position"] is None
+    # ... while the first chosen forest keeps its own position
+    first = next(f for f in state["forests"] if f["nodes_dir"].endswith("forest-one"))
+    assert first["last_position"] == "stem-one"
+    # switching back to it restores that position
+    client.post("/api/nodes-dir", json={"dir": "forest-one"})
+    state = client.get("/api/state").json()
+    assert state["last_position"] == "stem-one"
+    # the list holds every forest exactly once
+    ends = [f["nodes_dir"].rsplit("/", 1)[-1] for f in state["forests"]]
+    assert ends.count("forest-one") == 1
+    assert ends.count("forest-two") == 1
 
 
 def test_invalid_inputs_rejected(client):

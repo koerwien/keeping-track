@@ -395,9 +395,26 @@ class Store:
         path = self._state_path()
         if path.exists():
             try:
-                return json.loads(path.read_text(encoding="utf-8"))
+                state = json.loads(path.read_text(encoding="utf-8"))
             except Exception:
-                pass  # disposable state: a broken file is a default
+                return {}  # disposable state: a broken file is a default
+            if "forests" not in state:
+                # one-time migration: the flat state becomes the forests
+                # list, each forest carrying its own last position
+                nodes_dir = state.get("nodes_dir") or str(
+                    self.state_dir.parent / "nodes"
+                )
+                state = {
+                    "current": nodes_dir,
+                    "forests": [
+                        {
+                            "nodes_dir": nodes_dir,
+                            "last_position": state.get("last_position"),
+                        }
+                    ],
+                }
+                self._write_state(state)
+            return state
         return {}
 
     def _write_state(self, state: dict) -> None:
@@ -405,22 +422,40 @@ class Store:
         self._state_path().write_text(json.dumps(state), encoding="utf-8")
 
     def get_state(self) -> dict:
+        """The API's view: the current forest's path and last position,
+        plus the list of every forest ever chosen."""
         state = self._read_state()
+        current = state.get("current") or str(self.nodes)
+        forests = state.get("forests", [])
+        entry = next((f for f in forests if f.get("nodes_dir") == current), None)
+        if entry is None:
+            entry = {"nodes_dir": current, "last_position": None}
+            forests = forests + [entry]  # synthesized, not yet persisted
         return {
-            "last_position": state.get("last_position"),
-            "nodes_dir": state.get("nodes_dir"),
+            "last_position": entry.get("last_position"),
+            "nodes_dir": current,
+            "forests": forests,
         }
 
     def set_state(self, last_position: str | None) -> None:
+        """Record the last position — for the CURRENT forest only. Every
+        forest in the list carries its own."""
         state = self._read_state()
-        state["last_position"] = last_position
-        self._write_state(state)
+        current = state.get("current") or str(self.nodes)
+        forests = state.get("forests", [])
+        entry = next((f for f in forests if f.get("nodes_dir") == current), None)
+        if entry is None:
+            entry = {"nodes_dir": current, "last_position": None}
+            forests.append(entry)
+        entry["last_position"] = last_position
+        self._write_state({"current": current, "forests": forests})
 
     def set_nodes_dir(self, dir_str: str) -> str:
         """Switch the forest: resolve the path (expanduser; relative paths
-        against the repo root), create it if missing, record it in the
-        state, and reset the last position — it is meaningless in a
-        different forest."""
+        against the repo root), create it if missing, and make it the
+        current entry of the forests list — added on first sight. Every
+        forest keeps its own last position: switching back to one
+        restores it, a fresh one starts without."""
         path = Path(dir_str).expanduser()
         if not path.is_absolute():
             path = (self.state_dir.parent / path).resolve()
@@ -428,5 +463,9 @@ class Store:
             path = path.resolve()
         self.nodes = path
         self.nodes.mkdir(parents=True, exist_ok=True)
-        self._write_state({"last_position": None, "nodes_dir": str(path)})
-        return str(path)
+        current = str(path)
+        forests = self._read_state().get("forests", [])
+        if not any(f.get("nodes_dir") == current for f in forests):
+            forests.append({"nodes_dir": current, "last_position": None})
+        self._write_state({"current": current, "forests": forests})
+        return current

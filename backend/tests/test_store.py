@@ -482,12 +482,19 @@ def test_roots_excludes_children_and_non_txt(store):
     assert [r["stem"] for r in store.roots()] == ["root"]
 
 
-# --- app state ---
+# --- app state: the forests list, one current, per-forest positions ---
 
 def test_last_position_round_trip(store):
-    assert store.get_state() == {"last_position": None, "nodes_dir": None}
+    base = store.get_state()
+    assert base["last_position"] is None
+    assert base["nodes_dir"] == str(store.nodes)
+    # the current forest is synthesized into the list before anything
+    # is persisted
+    assert base["forests"] == [{"nodes_dir": str(store.nodes), "last_position": None}]
     store.set_state("some stem")
-    assert store.get_state() == {"last_position": "some stem", "nodes_dir": None}
+    state = store.get_state()
+    assert state["last_position"] == "some stem"
+    assert state["forests"][0]["last_position"] == "some stem"
 
 
 # --- prose / status writes ---
@@ -517,7 +524,8 @@ def test_set_nodes_dir_switches_forest(store):
     resolved = store.set_nodes_dir(str(new_dir))
     assert resolved == str(new_dir)
     assert Path(resolved).is_dir()
-    # the state remembers, and the old position is meaningless now
+    # the state remembers; the new forest starts with no position —
+    # the old forest keeps its own in the list
     assert store.get_state()["nodes_dir"] == str(new_dir)
     assert store.get_state()["last_position"] is None
     # a fresh, empty forest
@@ -536,8 +544,55 @@ def test_set_nodes_dir_resolves_relative_paths(store):
 def test_state_round_trip(store):
     store.set_state("abc")
     assert store.get_state()["last_position"] == "abc"
-    # the nodes dir rides along in the same state file
-    assert store.get_state()["nodes_dir"] is None
+    # the position belongs to the current forest, in the list
+    assert store.get_state()["nodes_dir"] == str(store.nodes)
+
+
+def test_every_forest_keeps_its_own_last_position(store):
+    store.set_nodes_dir("forest-a")
+    store.set_state("stem-a")
+    store.set_nodes_dir("forest-b")
+    # a fresh forest starts without a position of its own
+    assert store.get_state()["last_position"] is None
+    store.set_state("stem-b")
+    # switching back restores the first forest's position
+    store.set_nodes_dir("forest-a")
+    assert store.get_state()["last_position"] == "stem-a"
+    # the list holds both, in the order they were chosen
+    forests = store.get_state()["forests"]
+    assert [f["nodes_dir"].endswith(("forest-a", "forest-b")) for f in forests] == [
+        True,
+        True,
+    ]
+    assert forests[0]["last_position"] == "stem-a"
+    assert forests[1]["last_position"] == "stem-b"
+
+
+def test_flat_state_migrates_to_the_forests_list(store):
+    import json
+
+    old = {"last_position": "old-stem", "nodes_dir": str(store.nodes)}
+    store.state_dir.mkdir(parents=True, exist_ok=True)
+    (store.state_dir / "state.json").write_text(json.dumps(old), encoding="utf-8")
+    state = store.get_state()
+    # the flat state became the forests list, position carried along
+    assert state["nodes_dir"] == str(store.nodes)
+    assert state["last_position"] == "old-stem"
+    assert state["forests"] == [
+        {"nodes_dir": str(store.nodes), "last_position": "old-stem"}
+    ]
+
+
+def test_flat_state_without_nodes_dir_migrates_to_the_default_forest(store):
+    import json
+
+    store.state_dir.mkdir(parents=True, exist_ok=True)
+    (store.state_dir / "state.json").write_text(
+        json.dumps({"last_position": "x"}), encoding="utf-8"
+    )
+    state = store.get_state()
+    assert state["nodes_dir"] == str(store.state_dir.parent / "nodes")
+    assert state["last_position"] == "x"
 
 
 def test_invalid_stem_rejected(store):
