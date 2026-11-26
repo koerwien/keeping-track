@@ -111,6 +111,29 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
         await broadcast({"type": "changed", "stems": []})
         return {"dir": resolved}
 
+    @app.get("/api/browse")
+    async def browse(dir: str | None = None):
+        """List the subdirectories of a path — the backend's eyes for the
+        settings page's folder navigation. Browsers never reveal absolute
+        paths, so the filesystem walk happens here. Absolute paths walk
+        anywhere; relative ones resolve against the repo root."""
+        if dir:
+            path = Path(dir).expanduser()
+            if not path.is_absolute():
+                path = (store.state_dir.parent / path).resolve()
+            else:
+                path = path.resolve()
+        else:
+            path = store.nodes  # start in the current forest
+        if not path.is_dir():
+            raise HTTPException(status_code=400, detail=f"not a directory: {path}")
+        try:
+            dirs = sorted(e.name for e in path.iterdir() if e.is_dir())
+        except OSError:
+            dirs = []  # unreadable here; up-navigation still works
+        parent = str(path.parent) if path.parent != path else None
+        return {"dir": str(path), "parent": parent, "dirs": dirs}
+
     @app.get("/api/node/{stem}")
     async def get_node(stem: str):
         try:

@@ -168,6 +168,33 @@ def test_nodes_dir_endpoint_switches_forest(client):
     assert client.get("/api/state").json()["nodes_dir"].endswith("switched-forest")
 
 
+def test_browse_starts_in_the_forest_and_walks(client):
+    from pathlib import Path
+
+    base = Path(client.get("/api/home").json()["nodes_dir"])
+    (base / "sub" / "deeper").mkdir(parents=True)
+    # no dir: the walk starts in the current forest
+    r = client.get("/api/browse")
+    assert r.status_code == 200
+    assert r.json()["dir"] == str(base)
+    assert r.json()["parent"] == str(base.parent)
+    assert r.json()["dirs"] == ["sub"]
+    # descend by absolute path
+    r = client.get("/api/browse", params={"dir": str(base / "sub")})
+    assert r.json()["dir"] == str(base / "sub")
+    assert r.json()["dirs"] == ["deeper"]
+    # and up again
+    r = client.get("/api/browse", params={"dir": r.json()["parent"]})
+    assert r.json()["dir"] == str(base)
+
+
+def test_browse_rejects_non_directories(client):
+    assert (
+        client.get("/api/browse", params={"dir": "/definitely/not/here"}).status_code
+        == 400
+    )
+
+
 def test_state_round_trip(client):
     state = client.get("/api/state").json()
     assert state == {"last_position": None, "nodes_dir": None}

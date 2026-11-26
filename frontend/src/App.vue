@@ -10,7 +10,7 @@ const orphans = ref([]) // unreferenced files (external-edit leftovers)
 const capture = ref('')
 const dirty = ref(false)
 const nodesDir = ref('') // the forest's location (display, settings page)
-const dirChooser = ref(null) // the hidden directory chooser
+const browse = ref(null) // the folder browser modal: {dir, parent, dirs} | null
 const dragging = ref(null) // stem being dragged
 const dragOver = ref(null) // stem currently hovered as a drop target
 let lastSavedProse = ''
@@ -244,35 +244,29 @@ async function submitCapture() {
   }
 }
 
+// --- nodes directory: real filesystem navigation (settings page) ---
+
 let settingsReturn = 'home' // where the gear was opened from
 let dirSwitched = false // a forest switch invalidates the return position
 
-function chooseDir() {
-  dirChooser.value.click()
+async function openBrowser() {
+  // the backend decides where the walk starts: the current forest
+  browse.value = await api.browse()
 }
 
-async function onDirChosen(event) {
-  const files = event.target.files
-  event.target.value = '' // allow re-choosing the same folder later
-  if (!files || !files.length) {
-    alert(
-      'The chosen folder appears to be empty — the browser reports no ' +
-        'files in it, so its name cannot be read. Pick a folder that ' +
-        'contains at least one file.'
-    )
-    return
-  }
+async function browseTo(dir) {
+  browse.value = await api.browse(dir)
+}
+
+async function browseUp() {
+  if (browse.value.parent) browse.value = await api.browse(browse.value.parent)
+}
+
+async function chooseHere() {
+  const dir = browse.value.dir
+  browse.value = null
   try {
-    // the browser only reveals the folder's name, never its absolute path
-    const name = (files[0].webkitRelativePath || '').split('/')[0]
-    if (!name) {
-      alert(
-        "The browser did not report the chosen folder's name, so the " +
-          'switch cannot happen. Try a current Firefox or Chromium.'
-      )
-      return
-    }
-    await api.setNodesDir(name)
+    await api.setNodesDir(dir)
     dirSwitched = true // the return position is meaningless in a new forest
     await refreshHome()
   } catch (e) {
@@ -445,22 +439,14 @@ onBeforeUnmount(() => {
       <h2 class="settings-title">nodes folder</h2>
       <div class="nodes-dir">
         <span class="path-text" :title="nodesDir">{{ nodesDir }}</span>
-        <button class="btn" title="choose a folder — the browser reveals its name" @click="chooseDir">
+        <button class="btn" title="walk the filesystem and choose a folder" @click="openBrowser">
           choose
         </button>
-        <input
-          ref="dirChooser"
-          type="file"
-          webkitdirectory
-          class="dir-chooser"
-          @change="onDirChosen"
-        />
       </div>
       <p class="settings-hint">
-        Your .txt files live here. Choosing a folder switches on ⏎ of its
-        name: the folder is created if missing, as a subfolder of the repo
-        folder — browsers never reveal absolute paths. The last position
-        resets; the old forest stays where it is.
+        Your .txt files live here. Choosing walks the real filesystem —
+        navigate through your folders and take any of them. The switch is
+        immediate: the last position resets; the old forest stays where it is.
       </p>
     </div>
 
@@ -580,6 +566,37 @@ onBeforeUnmount(() => {
           @keydown.enter.exact.prevent="submitCapture()"
         />
         <span class="hint">⏎ add a child</span>
+      </div>
+    </div>
+
+    <!-- the folder browser: a backend-driven walk of the real filesystem -->
+    <div v-if="browse" class="modal-veil" @click.self="browse = null">
+      <div class="browser">
+        <header class="browser-top">
+          <button
+            class="btn"
+            title="up one level"
+            :disabled="!browse.parent"
+            @click="browseUp"
+          >
+            ↑ up
+          </button>
+          <span class="browser-path" :title="browse.dir">{{ browse.dir }}</span>
+        </header>
+        <ul class="browser-list">
+          <li v-for="d in browse.dirs" :key="d">
+            <button class="browser-row" :title="d" @click="browseTo(browse.dir + '/' + d)">
+              {{ d }}/
+            </button>
+          </li>
+          <li v-if="!browse.dirs.length" class="browser-empty">no subfolders here</li>
+        </ul>
+        <footer class="browser-foot">
+          <button class="btn" @click="browse = null">cancel</button>
+          <button class="btn" title="make this folder the nodes folder" @click="chooseHere">
+            choose this folder
+          </button>
+        </footer>
       </div>
     </div>
   </div>
