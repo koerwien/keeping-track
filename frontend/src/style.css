@@ -511,8 +511,8 @@ body {
   margin: 12px 2px;
 }
 
-.top .gear {
-  margin-left: auto;
+.top > .gear {
+  margin-left: auto; /* home only: the gear is a direct flex child there */
   font-size: 20px;
   line-height: 1;
   padding: 4px 10px;

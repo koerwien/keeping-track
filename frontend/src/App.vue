@@ -243,13 +243,15 @@ async function submitCapture() {
   }
 }
 
-// --- nodes directory: switch the forest (settings page) ---
+let settingsReturn = 'home' // where the gear was opened from
+let dirSwitched = false // a forest switch invalidates the return position
 
 async function switchNodesDir() {
   const dir = nodesDirInput.value.trim()
   if (!dir) return
   try {
     await api.setNodesDir(dir)
+    dirSwitched = true // the return position is meaningless in a new forest
     // the switch resets the last position server-side; stay on settings
     await refreshHome()
   } catch (e) {
@@ -258,14 +260,23 @@ async function switchNodesDir() {
   }
 }
 
-function goSettings() {
+async function goSettings() {
+  // pending prose edits first — the settings view is a different page
+  if (view.value === 'node') await flushSave()
+  settingsReturn = view.value
   withTransition(() => { view.value = 'settings' })
 }
 
 function leaveSettings() {
   withTransition(async () => {
-    view.value = 'home'
-    await refreshHome()
+    if (settingsReturn === 'node' && node.value && !dirSwitched) {
+      view.value = 'node'
+      setNode(await api.node(node.value.stem)) // freshen after the visit
+    } else {
+      view.value = 'home'
+      await refreshHome()
+    }
+    dirSwitched = false
   })
 }
 
@@ -449,6 +460,7 @@ onBeforeUnmount(() => {
           </button>
           <button class="btn" title="rename — cascades through descendant filenames" @click="renameNode">✎ rename</button>
           <button class="btn danger" title="the clean two-file delete" @click="del">✕ del</button>
+          <button class="btn gear" title="settings — the nodes folder lives here" @click="goSettings">⚙</button>
         </div>
       </header>
 
