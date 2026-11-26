@@ -28,7 +28,7 @@ class Store:
     # --- paths ---
 
     def _path(self, stem: str) -> Path:
-        if not stem or "/" in stem or "\\" in stem or stem in (".", ".."):
+        if not forest.valid_name(stem) or stem in (".", ".."):
             raise ValueError(f"invalid stem: {stem!r}")
         return self.nodes / f"{stem}.txt"
 
@@ -167,7 +167,7 @@ class Store:
         has no parent prose to live in, so an empty file is created directly
         (adopted as-is if it exists — never overwritten). New roots start
         with no status: the segmented control decides later."""
-        if not name or "/" in name or "\\" in name:
+        if not forest.valid_name(name):
             raise ValueError(f"invalid name: {name!r}")
         stem = forest.child_stem(parent, name)
         if parent is None:
@@ -289,7 +289,7 @@ class Store:
         cascades through filenames only: the node's file and every
         materialized descendant's file re-prefix, and (for non-roots) the
         parent's dash line follows. No other text is touched."""
-        if not new_name or "/" in new_name or "\\" in new_name:
+        if not forest.valid_name(new_name):
             raise ValueError(f"invalid name: {new_name!r}")
         path = forest.parse(stem)
         new_stem = forest.build(path[:-1] + [new_name])

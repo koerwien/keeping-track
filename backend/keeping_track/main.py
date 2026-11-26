@@ -210,8 +210,6 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
 
     @app.post("/api/capture")
     async def capture(body: CaptureBody):
-        if not body.name or "/" in body.name or "\\" in body.name:
-            raise HTTPException(status_code=400, detail="invalid name")
         try:
             stem, created = store.capture(body.parent, body.name)
         except ValueError as exc:
@@ -266,7 +264,7 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
     @app.put("/api/state")
     async def put_state(body: StateBody):
         lp = body.last_position
-        if lp is not None and (not lp or "/" in lp or "\\" in lp):
+        if lp is not None and not forest.valid_name(lp):
             raise HTTPException(status_code=400, detail="invalid stem")
         store.set_state(lp)
         return store.get_state()

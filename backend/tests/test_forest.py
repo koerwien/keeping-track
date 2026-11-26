@@ -51,6 +51,16 @@ def test_parent_child_name():
     assert forest.own_name("taxes 2026_keep__track") == "keep_track"
 
 
+@pytest.mark.parametrize("name", ["keep track", "a_b", "a__b", "x"])
+def test_valid_names(name):
+    assert forest.valid_name(name)
+
+
+@pytest.mark.parametrize("name", ["", "a/b", "a\\b", "/", "\\"])
+def test_invalid_names(name):
+    assert not forest.valid_name(name)
+
+
 # --- the file contract: one optional line ---
 
 def test_contract_with_status():

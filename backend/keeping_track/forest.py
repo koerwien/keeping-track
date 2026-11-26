@@ -75,6 +75,12 @@ def child_stem(parent: str | None, name: str) -> str:
     return build(path + [name])
 
 
+def valid_name(name: str) -> bool:
+    """A legal node name: non-empty, no path separators — names live in
+    filenames, so / and \\ are out."""
+    return bool(name) and "/" not in name and "\\" not in name
+
+
 # --- the file contract: one optional line ---
 
 def split_content(text: str | None) -> tuple[str | None, str]:
