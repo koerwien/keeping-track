@@ -3,7 +3,7 @@
 import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { api } from './api'
 
-const view = ref('home') // 'home' | 'node'
+const view = ref('home') // 'home' | 'node' | 'settings'
 const node = ref(null) // the current node
 const roots = ref([]) // home list
 const orphans = ref([]) // unreferenced files (external-edit leftovers)
@@ -243,21 +243,30 @@ async function submitCapture() {
   }
 }
 
-// --- nodes directory: switch the forest (home only) ---
+// --- nodes directory: switch the forest (settings page) ---
 
 async function switchNodesDir() {
   const dir = nodesDirInput.value.trim()
   if (!dir) return
   try {
     await api.setNodesDir(dir)
-    // the switch resets the last position server-side; land on home
-    view.value = 'home'
-    node.value = null
+    // the switch resets the last position server-side; stay on settings
     await refreshHome()
   } catch (e) {
     alert(e.message)
     await refreshHome()
   }
+}
+
+function goSettings() {
+  withTransition(() => { view.value = 'settings' })
+}
+
+function leaveSettings() {
+  withTransition(async () => {
+    view.value = 'home'
+    await refreshHome()
+  })
 }
 
 // --- websocket push: external edits re-render the view ---
@@ -313,6 +322,13 @@ onBeforeUnmount(() => {
     <div v-if="view === 'home'">
       <header class="top">
         <span class="brand">keeping-track</span>
+        <button
+          class="btn gear"
+          title="settings — the nodes folder lives here"
+          @click="goSettings"
+        >
+          ⚙
+        </button>
       </header>
       <ul class="cards">
         <li
@@ -381,8 +397,18 @@ onBeforeUnmount(() => {
         />
         <span class="hint">⏎ add a root</span>
       </div>
+    </div>
+
+    <!-- the settings page: the forest's location -->
+    <div v-else-if="view === 'settings'">
+      <header class="top">
+        <div class="actions">
+          <button class="btn" title="back to the forest" @click="leaveSettings">← back</button>
+        </div>
+        <span class="brand">settings</span>
+      </header>
+      <h2 class="settings-title">nodes folder</h2>
       <div class="nodes-dir">
-        <label>nodes folder</label>
         <input
           v-model="nodesDirInput"
           title="the folder your .txt files live in — switched on ⏎"
@@ -392,6 +418,11 @@ onBeforeUnmount(() => {
           switch
         </button>
       </div>
+      <p class="settings-hint">
+        Your .txt files live here. Switching creates the folder if it's
+        missing and resets the last position — the old forest stays where
+        it is.
+      </p>
     </div>
 
     <!-- the node page -->

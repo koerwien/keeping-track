@@ -58,16 +58,22 @@ child's status — blue todo, amber doing, green done, neutral for
 statusless and unwritten. A card shows the family's health at a
 glance; the backend supplies the aligned statuses list.
 
-**8. A switchable nodes directory** (`commit pending`)
-The forest's location is now a setting: on home, a "nodes folder" row
-takes a path (relative paths resolve against the repo root, ~ works)
-and switches forests — created if missing, remembered in the state,
-the file watcher restarted on the new directory. The state lives in a
+**8. A switchable nodes directory** (`b070160`, rehomed `commit pending`)
+The forest's location is now a setting: a "nodes folder" row takes a
+path (relative paths resolve against the repo root, ~ works) and
+switches forests — created if missing, remembered in the state, the
+file watcher restarted on the new directory. The state lives in a
 FIXED place (repo `.keeping-track/state.json`) so switching doesn't
 scatter it, and a switch resets the last position — meaningless in
 another forest. The API test fixture now isolates the state dir too.
 The old `last-position.json` and its migration fallback are gone:
 `state.json` is the one state file.
+
+**9. A settings page** (`commit pending`)
+The nodes folder moved off home onto its own view: a ⚙ in the home
+header navigates there and becomes a ← back symbol on the page — same
+symbol, opposite directions, like the app's other paired glyphs. The
+view cross-fades like every navigation.
 
 ## 2026-11-25
 
