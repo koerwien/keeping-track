@@ -436,3 +436,9 @@ body {
   color: var(--faint);
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* navigation cross-fade (View Transition API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.16s;
+}

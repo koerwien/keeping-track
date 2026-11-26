@@ -5,6 +5,15 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-11-26
+
+**1. Smooth navigation transitions**
+Opening a node, going up, going home, and the jump after a delete now
+cross-fade via the View Transition API — the browser snapshots the old
+and new states, so there is no enter/exit keyframe bookkeeping, and
+unsupported browsers fall back to instant. Only view-level navigations
+transition; chip rotations and card operations stay instant on purpose.
+
 ## 2026-11-25
 
 **1. Silent cascade renames** (`192feb6`)

@@ -1,6 +1,6 @@
 <script setup>
 // One page, two views: home (the roots) or the current node (DESIGN.md §3).
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { api } from './api'
 
 const view = ref('home') // 'home' | 'node'
@@ -25,25 +25,42 @@ async function refreshHome() {
   orphans.value = (await api.orphans()).orphans
 }
 
+// smooth navigation: the browser cross-fades the old and new states
+// (View Transition API; instant where unsupported)
+function withTransition(update) {
+  if (document.startViewTransition) {
+    document.startViewTransition(async () => {
+      await update()
+      await nextTick() // the DOM must reflect the new state before the snapshot
+    })
+  } else {
+    update()
+  }
+}
+
 async function openStem(stem) {
   await flushSave()
-  let data = await api.node(stem)
-  if (!data.exists) {
-    // ghosts materialize on open; orphans are adopted, never overwritten
-    await api.resolve(stem)
-    data = await api.node(stem)
-  }
-  setNode(data)
-  view.value = 'node'
-  api.setState(stem).catch(() => {})
+  withTransition(async () => {
+    let data = await api.node(stem)
+    if (!data.exists) {
+      // ghosts materialize on open; orphans are adopted, never overwritten
+      await api.resolve(stem)
+      data = await api.node(stem)
+    }
+    setNode(data)
+    view.value = 'node'
+    api.setState(stem).catch(() => {})
+  })
 }
 
 async function goHome() {
   await flushSave()
-  node.value = null
-  view.value = 'home'
-  await refreshHome()
-  api.setState(null).catch(() => {})
+  withTransition(async () => {
+    node.value = null
+    view.value = 'home'
+    await refreshHome()
+    api.setState(null).catch(() => {})
+  })
 }
 
 function goUp() {
