@@ -102,6 +102,16 @@ row now carries a ✕ (`DELETE /api/nodes-dir`, resolved by the shared
 disk stay untouched — and the forest in use refuses to be forgotten
 until you switch away. 104 tests passing.
 
+**12. `kt link`, and the README catches up** (`commit pending`)
+The launcher grew a `link` subcommand: it creates `~/.local/bin/kt`
+pointing at the repo's `bin/kt` (the directory is created if missing,
+the link is idempotent), so the single command works from anywhere
+with no manual `ln -sf`. The README's two link sections now use
+`bin/kt link` and state that a link will be created in the user's
+directory and where it points; the app-state line now describes the
+forests list. The repo was pushed to GitLab — `origin/main` tracks
+everything through `4ac9ca9` plus this.
+
 ## 2026-11-25
 
 **1. Silent cascade renames** (`192feb6`)

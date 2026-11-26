@@ -5,6 +5,7 @@
 #   kt stop     stop the server (kills only the app's listener)
 #   kt restart  stop, then start
 #   kt status   is it running?
+#   kt link     link ~/.local/bin/kt to this script — the command, from anywhere
 #
 # KT_NO_OPEN=1 kt  — start without opening the browser (for boot scripts).
 # A fresh clone works with nothing but this script: it creates the
@@ -93,6 +94,15 @@ stop() {
   fi
 }
 
+link() {
+  # put the command in the user's own directory, pointing back here —
+  # the script follows symlinks, so the install location doesn't matter
+  dest="$HOME/.local/bin"
+  mkdir -p "$dest"
+  ln -sf "$REPO/bin/kt" "$dest/kt"
+  echo "linked: $dest/kt -> $REPO/bin/kt"
+}
+
 case "${1:-open}" in
   open|start)
     bootstrap || exit 1
@@ -110,8 +120,11 @@ case "${1:-open}" in
   status)
     if listening; then echo "running at $URL"; else echo "not running"; fi
     ;;
+  link)
+    link
+    ;;
   *)
-    echo "usage: kt [open|stop|restart|status]" >&2
+    echo "usage: kt [open|stop|restart|link|status]" >&2
     exit 1
     ;;
 esac

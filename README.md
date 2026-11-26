@@ -33,19 +33,23 @@ Data lives in `nodes/` — plain text files, created on first use.
 Install the command once for global use (optional — `bin/kt` works
 from inside the repo too, and follows symlinks):
 
-    ln -sf "$PWD/bin/kt" ~/.local/bin/kt
+    bin/kt link
+
+That creates a link in your own directory — `~/.local/bin/kt`,
+pointing at the repo's `bin/kt` — so `kt` works from anywhere.
 
     kt          # install anything missing, build if stale, start, open
     kt stop     # stop (kills only the app's listener)
     kt restart
     kt status
+    kt link     # (re)create the ~/.local/bin/kt link
 
 ## Manual setup (for development)
 
 The convenient way — a launcher installed once, then a single command
 from anywhere:
 
-    ln -sf "$PWD/bin/kt" ~/.local/bin/kt    # once
+    bin/kt link    # once — links ~/.local/bin/kt to this repo's bin/kt
 
     kt          # start if needed, then open the app in the browser
     kt stop     # stop (kills only the app's listener)
@@ -73,5 +77,6 @@ The built app is one uvicorn process on http://127.0.0.1:8321 serving the
 SPA, the REST API, and the WebSocket push — localhost only, no auth.
 The port is a quiet corner of the registered range (8321), overridable
 with `KT_PORT`.
-App state (last position) sits in `.keeping-track/`: gitignored,
-disposable, per-machine.
+App state (the forests list, each forest with its own last position)
+sits in `.keeping-track/state.json`: gitignored, disposable,
+per-machine.
