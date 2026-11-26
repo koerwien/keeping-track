@@ -264,16 +264,19 @@ async function browseUp() {
 }
 
 async function switchToForest(dir) {
-  if (dir === nodesDir.value) return // already there
-  try {
-    const res = await api.setNodesDir(dir)
-    dirSwitched = true // back now restores the NEW forest's own position
-    nodesDir.value = res.dir
-    await refreshForests()
-  } catch (e) {
-    alert(e.message)
-    await refreshForests()
+  if (dir !== nodesDir.value) {
+    try {
+      const res = await api.setNodesDir(dir)
+      dirSwitched = true // back now restores the NEW forest's own position
+      nodesDir.value = res.dir
+      await refreshForests()
+    } catch (e) {
+      alert(e.message)
+      await refreshForests()
+      return
+    }
   }
+  await leaveSettings() // choosing a path takes you there
 }
 
 async function removeForest(dir) {
@@ -356,6 +359,17 @@ async function sweep() {
   if (!confirm(msg)) return
   await api.sweep()
   await refreshHome()
+}
+
+async function promoteOrphan(name) {
+  // escape the underscores — the raw text becomes one root name,
+  // the file's content untouched
+  try {
+    await api.promoteOrphan(name)
+    await refreshHome()
+  } catch (e) {
+    alert(e.message)
+  }
 }
 
 onMounted(async () => {
@@ -447,7 +461,16 @@ onBeforeUnmount(() => {
         🧹 sweep {{ orphans.length }} orphan{{ orphans.length === 1 ? '' : 's' }}
       </button>
       <ul v-if="orphans.length" class="orphan-list">
-        <li v-for="o in orphans" :key="o"><code>{{ o }}</code></li>
+        <li v-for="o in orphans" :key="o">
+          <button
+            class="orphan-add"
+            title="make this a root — its underscores are escaped (doubled)"
+            @click="promoteOrphan(o)"
+          >
+            +
+          </button>
+          <code>{{ o }}</code>
+        </li>
       </ul>
       <div class="capture">
         <input

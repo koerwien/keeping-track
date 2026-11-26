@@ -460,12 +460,31 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .orphan-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--faint);
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.orphan-add {
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font: 700 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  padding: 2px 7px;
+  border-radius: 8px;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.orphan-add:hover {
+  color: var(--ink);
+  background: var(--line);
 }
 
 /* navigation cross-fade (View Transition API) */

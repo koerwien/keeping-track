@@ -47,6 +47,10 @@ class RenameBody(BaseModel):
     name: str
 
 
+class OrphanBody(BaseModel):
+    name: str
+
+
 def default_nodes_dir() -> Path:
     env = os.environ.get("KEEPING_TRACK_NODES")
     if env:
@@ -65,6 +69,9 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
         # the forest's location is a setting, remembered in the state;
         # make sure the current forest is an entry of the forests list
         store.set_nodes_dir(store.get_state()["nodes_dir"])
+    # instance token: minted by the kt launcher at every start, so a
+    # zombie from a deleted clone can be told apart from this one
+    instance = os.environ.get("KT_INSTANCE", "")
     clients: set[WebSocket] = set()
 
     @asynccontextmanager
@@ -99,7 +106,11 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
 
     @app.get("/api/home")
     async def home():
-        return {"roots": store.roots(), "nodes_dir": str(store.nodes)}
+        return {
+            "roots": store.roots(),
+            "nodes_dir": str(store.nodes),
+            "instance": instance,
+        }
 
     @app.post("/api/nodes-dir")
     async def set_nodes_dir(body: NodesDirBody):
@@ -240,6 +251,15 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
         count = store.sweep()
         await broadcast({"type": "changed", "stems": []})
         return {"swept": count}
+
+    @app.post("/api/orphans/promote")
+    async def promote_orphan(body: OrphanBody):
+        try:
+            new_stem = store.promote_orphan(body.name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        await broadcast({"type": "changed", "stems": []})
+        return {"stem": new_stem}
 
     @app.get("/api/state")
     async def get_state():

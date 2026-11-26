@@ -206,6 +206,18 @@ def test_state_round_trip(client):
     assert client.get("/api/state").json()["last_position"] == "abc"
 
 
+def test_promote_orphan_endpoint(client):
+    from pathlib import Path
+
+    base = Path(client.get("/api/home").json()["nodes_dir"])
+    (base / "stray_thing.txt").write_text("orphan contents\n", encoding="utf-8")
+    assert client.get("/api/orphans").json()["orphans"] == ["stray_thing"]
+    r = client.post("/api/orphans/promote", json={"name": "stray_thing"})
+    assert r.status_code == 200
+    assert r.json() == {"stem": "stray__thing"}
+    assert client.get("/api/orphans").json()["orphans"] == []
+
+
 def test_forests_list_tracks_every_choice(client):
     client.post("/api/nodes-dir", json={"dir": "forest-one"})
     client.put("/api/state", json={"last_position": "stem-one"})

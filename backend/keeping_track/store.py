@@ -388,6 +388,22 @@ class Store:
             count += 1
         return count
 
+    def promote_orphan(self, stem: str) -> str:
+        """Promote an orphan to a root: every underscore in its filename
+        doubles, so the raw text becomes one root name. The file's
+        content is untouched. A name clash auto-renames, as moves do."""
+        self._path(stem)  # validates the stem
+        if stem not in self.orphans():
+            raise ValueError(f"not an orphan: {stem!r}")
+        final_name = stem
+        i = 2
+        while self.exists(forest.escape(final_name)):
+            final_name = f"{stem} {i}"
+            i += 1
+        new_stem = forest.escape(final_name)
+        self._path(stem).rename(self._path(new_stem))
+        return new_stem
+
     def _state_path(self) -> Path:
         return self.state_dir / "state.json"
 

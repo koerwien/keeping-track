@@ -36,6 +36,7 @@ export const api = {
   size: (stem) => request(`/api/node/${enc(stem)}/size`),
   orphans: () => request('/api/orphans'),
   sweep: () => request('/api/orphans/sweep', { method: 'POST' }),
+  promoteOrphan: (name) => request('/api/orphans/promote', json('POST', { name })),
   rename: (stem, name) =>
     request(`/api/node/${enc(stem)}/rename`, json('POST', { name })),
   previewDiff: (stem, prose) =>
