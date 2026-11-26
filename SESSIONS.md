@@ -27,6 +27,15 @@ text statement: you can see a node's spread at a glance. The foot is
 right-aligned and reaches into the card's padding so it lines up
 exactly with the corner cross.
 
+**4. A `kt` launcher command** (`commit pending`)
+Starting the app was: open a shell, cd into backend, run a venv
+command, open the browser. Now: `bin/kt` in the repo, symlinked once
+into `~/.local/bin` (already on PATH) — `kt` from anywhere starts the
+server detached (nohup, logged to /tmp/kt-server.log) if needed and
+opens the app; `kt stop` kills only the `:8000` listener (the Firefox
+safety rule, stated in the script's own comment); `kt restart`,
+`kt status` round it out.
+
 ## 2026-11-25
 
 **1. Silent cascade renames** (`192feb6`)

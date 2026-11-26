@@ -17,6 +17,18 @@ Status: **V1 implemented** — the model lives in [DESIGN.md](DESIGN.md).
 
 ## Run
 
+The convenient way — a launcher installed once, then a single command
+from anywhere:
+
+    ln -sf "$PWD/bin/kt" ~/.local/bin/kt    # once
+
+    kt          # start if needed, then open the app in the browser
+    kt stop     # stop (kills only the :8000 listener)
+    kt restart
+    kt status
+
+Under the hood (or without the launcher):
+
 Backend (Python 3.10+):
 
     cd backend

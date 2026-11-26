@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# kt — the keeping-track launcher: start the app, open the browser.
+#
+#   kt          ensure the server is running, then open the app
+#   kt stop     stop the server (kills only the :8000 listener)
+#   kt restart  stop, then start
+#   kt status   is it running?
+set -u
+
+# resolve through symlinks, so the install location doesn't matter
+SOURCE="${BASH_SOURCE[0]:-$0}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  case $SOURCE in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac
+done
+BACKEND="$(cd "$(dirname "$SOURCE")/../backend" && pwd)"
+URL="http://127.0.0.1:8000"
+LOG="/tmp/kt-server.log"
+
+listening() { [ -n "$(lsof -ti :8000 -sTCP:LISTEN 2>/dev/null)" ]; }
+
+start() {
+  if listening; then
+    echo "keeping-track is already running at $URL"
+    return 0
+  fi
+  (cd "$BACKEND" && nohup .venv/bin/python -m keeping_track >>"$LOG" 2>&1 &)
+  for _ in $(seq 1 40); do listening && break; sleep 0.25; done
+  if listening; then
+    echo "keeping-track started at $URL"
+  else
+    echo "failed to start — see $LOG" >&2
+    return 1
+  fi
+}
+
+stop() {
+  # kill ONLY the :8000 listener — never plain `lsof -ti :8000`,
+  # which would also take down the user's browser connections
+  if listening; then
+    lsof -ti :8000 -sTCP:LISTEN | xargs kill
+    echo "keeping-track stopped"
+  else
+    echo "keeping-track is not running"
+  fi
+}
+
+case "${1:-open}" in
+  open|start)
+    start && open "$URL"
+    ;;
+  stop)
+    stop
+    ;;
+  restart)
+    stop
+    start
+    ;;
+  status)
+    if listening; then echo "running at $URL"; else echo "not running"; fi
+    ;;
+  *)
+    echo "usage: kt [open|stop|restart|status]" >&2
+    exit 1
+    ;;
+esac
