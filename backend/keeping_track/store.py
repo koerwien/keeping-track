@@ -16,11 +16,13 @@ from . import forest
 
 
 class Store:
-    def __init__(self, nodes_dir: Path):
+    def __init__(self, nodes_dir: Path, state_dir: Path | None = None):
         self.nodes = Path(nodes_dir)
         self.nodes.mkdir(parents=True, exist_ok=True)
-        # app state: disposable, per-machine, gitignored, outside nodes/
-        self.state_dir = self.nodes.parent / ".keeping-track"
+        # app state: disposable, per-machine, gitignored, in a FIXED place —
+        # independent of where the forest lives, so switching directories
+        # doesn't scatter the state
+        self.state_dir = Path(state_dir) if state_dir else self.nodes.parent / ".keeping-track"
         self.state_dir.mkdir(parents=True, exist_ok=True)
 
     # --- paths ---
@@ -386,14 +388,50 @@ class Store:
             count += 1
         return count
 
-    def get_state(self) -> dict:
-        path = self.state_dir / "last-position.json"
+    def _state_path(self) -> Path:
+        return self.state_dir / "state.json"
+
+    def _legacy_state_path(self) -> Path:
+        return self.state_dir / "last-position.json"
+
+    def _read_state(self) -> dict:
+        path = self._state_path()
+        if not path.exists() and self._legacy_state_path().exists():
+            path = self._legacy_state_path()  # one-time migration
         if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-        return {"last_position": None}
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                pass  # disposable state: a broken file is a default
+        return {}
+
+    def _write_state(self, state: dict) -> None:
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        self._state_path().write_text(json.dumps(state), encoding="utf-8")
+
+    def get_state(self) -> dict:
+        state = self._read_state()
+        return {
+            "last_position": state.get("last_position"),
+            "nodes_dir": state.get("nodes_dir"),
+        }
 
     def set_state(self, last_position: str | None) -> None:
-        path = self.state_dir / "last-position.json"
-        path.write_text(
-            json.dumps({"last_position": last_position}), encoding="utf-8"
-        )
+        state = self._read_state()
+        state["last_position"] = last_position
+        self._write_state(state)
+
+    def set_nodes_dir(self, dir_str: str) -> str:
+        """Switch the forest: resolve the path (expanduser; relative paths
+        against the repo root), create it if missing, record it in the
+        state, and reset the last position — it is meaningless in a
+        different forest."""
+        path = Path(dir_str).expanduser()
+        if not path.is_absolute():
+            path = (self.state_dir.parent / path).resolve()
+        else:
+            path = path.resolve()
+        self.nodes = path
+        self.nodes.mkdir(parents=True, exist_ok=True)
+        self._write_state({"last_position": None, "nodes_dir": str(path)})
+        return str(path)

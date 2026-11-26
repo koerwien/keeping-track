@@ -6,14 +6,16 @@ from keeping_track.main import create_app
 
 @pytest.fixture()
 def client(tmp_path):
-    app = create_app(tmp_path / "nodes")
+    # the state dir must be isolated too — the default is the repo root
+    app = create_app(tmp_path / "nodes", tmp_path / ".keeping-track")
     with TestClient(app) as c:
         yield c
 
 
 def test_home_empty(client):
-    assert client.get("/api/home").json() == {"roots": []}
-
+    home = client.get("/api/home").json()
+    assert home["roots"] == []
+    assert home["nodes_dir"]
 
 def test_capture_and_node(client):
     stem = client.post(
@@ -148,10 +150,29 @@ def test_node_size(client):
     assert client.get("/api/node/root/size").json() == {"size": 2}
 
 
+def test_home_includes_nodes_dir(client):
+    home = client.get("/api/home").json()
+    assert home["nodes_dir"]
+
+
+def test_nodes_dir_endpoint_switches_forest(client):
+    client.post("/api/capture", json={"parent": None, "name": "old-root"})
+    assert len(client.get("/api/home").json()["roots"]) == 1
+    r = client.post("/api/nodes-dir", json={"dir": "switched-forest"})
+    assert r.status_code == 200
+    # a fresh, empty forest; the old root stays in the old directory
+    assert client.get("/api/home").json()["roots"] == []
+    client.post("/api/capture", json={"parent": None, "name": "new-root"})
+    assert [r["stem"] for r in client.get("/api/home").json()["roots"]] == ["new-root"]
+    # the switch is remembered in the state
+    assert client.get("/api/state").json()["nodes_dir"].endswith("switched-forest")
+
+
 def test_state_round_trip(client):
-    assert client.get("/api/state").json() == {"last_position": None}
+    state = client.get("/api/state").json()
+    assert state == {"last_position": None, "nodes_dir": None}
     client.put("/api/state", json={"last_position": "abc"})
-    assert client.get("/api/state").json() == {"last_position": "abc"}
+    assert client.get("/api/state").json()["last_position"] == "abc"
 
 
 def test_invalid_inputs_rejected(client):

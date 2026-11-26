@@ -1,5 +1,6 @@
 import os
 import time
+from pathlib import Path
 
 import pytest
 
@@ -484,9 +485,9 @@ def test_roots_excludes_children_and_non_txt(store):
 # --- app state ---
 
 def test_last_position_round_trip(store):
-    assert store.get_state() == {"last_position": None}
+    assert store.get_state() == {"last_position": None, "nodes_dir": None}
     store.set_state("some stem")
-    assert store.get_state() == {"last_position": "some stem"}
+    assert store.get_state() == {"last_position": "some stem", "nodes_dir": None}
 
 
 # --- prose / status writes ---
@@ -507,6 +508,36 @@ def test_set_status_round_trip(store):
     assert store.read_raw("note") == "status: done\n\nwords\n"
     store.set_status("note", None)
     assert store.read_raw("note") == "words\n"
+
+
+def test_set_nodes_dir_switches_forest(store):
+    store.capture(None, "in-the-old")
+    store.set_state("in-the-old")
+    new_dir = store.state_dir.parent / "elsewhere"
+    resolved = store.set_nodes_dir(str(new_dir))
+    assert resolved == str(new_dir)
+    assert Path(resolved).is_dir()
+    # the state remembers, and the old position is meaningless now
+    assert store.get_state()["nodes_dir"] == str(new_dir)
+    assert store.get_state()["last_position"] is None
+    # a fresh, empty forest
+    assert store.roots() == []
+    store.capture(None, "in-the-new")
+    assert [r["stem"] for r in store.roots()] == ["in-the-new"]
+
+
+def test_set_nodes_dir_resolves_relative_paths(store):
+    resolved = store.set_nodes_dir("somewhere/else")
+    # relative paths resolve against the repo root (the state dir's parent)
+    assert resolved == str(store.state_dir.parent / "somewhere" / "else")
+    assert Path(resolved).is_dir()
+
+
+def test_state_round_trip(store):
+    store.set_state("abc")
+    assert store.get_state()["last_position"] == "abc"
+    # the nodes dir rides along in the same state file
+    assert store.get_state()["nodes_dir"] is None
 
 
 def test_invalid_stem_rejected(store):

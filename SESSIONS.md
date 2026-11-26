@@ -52,11 +52,21 @@ section leads with it, and `KT_NO_OPEN=1` starts without a browser
 (for boot scripts). The install includes the dev extras, so tests run
 in a bootstrapped clone.
 
-**7. Status-colored child dots** (`commit pending`)
+**7. Status-colored child dots** (`57941a1`)
 Each dot in a card's foot is now one direct child, colored by that
 child's status — blue todo, amber doing, green done, neutral for
 statusless and unwritten. A card shows the family's health at a
 glance; the backend supplies the aligned statuses list.
+
+**8. A switchable nodes directory** (`commit pending`)
+The forest's location is now a setting: on home, a "nodes folder" row
+takes a path (relative paths resolve against the repo root, ~ works)
+and switches forests — created if missing, remembered in the state,
+the file watcher restarted on the new directory. The state lives in a
+FIXED place (repo `.keeping-track/state.json`, with a one-time
+migration from the old file) so switching doesn't scatter it, and a
+switch resets the last position — meaningless in another forest. The
+API test fixture now isolates the state dir too.
 
 ## 2026-11-25
 

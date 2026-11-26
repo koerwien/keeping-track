@@ -473,3 +473,37 @@ body {
 ::view-transition-new(root) {
   animation-duration: 0.16s;
 }
+
+/* nodes directory row (home, below the capture box) */
+.nodes-dir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--line);
+}
+
+.nodes-dir label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.nodes-dir input {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 6px 10px;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+}
+
+.nodes-dir input:focus {
+  outline: 3px solid var(--ring);
+  border-color: var(--line-strong);
+}

@@ -39,6 +39,10 @@ class StateBody(BaseModel):
     last_position: str | None = None
 
 
+class NodesDirBody(BaseModel):
+    dir: str
+
+
 class RenameBody(BaseModel):
     name: str
 
@@ -50,8 +54,18 @@ def default_nodes_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "nodes"
 
 
-def create_app(nodes_dir: Path) -> FastAPI:
-    store = Store(nodes_dir)
+def default_state_dir() -> Path:
+    # a FIXED place, independent of where the forest lives
+    return Path(__file__).resolve().parents[2] / ".keeping-track"
+
+
+def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> FastAPI:
+    store = Store(nodes_dir or default_nodes_dir(), state_dir or default_state_dir())
+    if nodes_dir is None:
+        # the forest's location is a setting, remembered in the state
+        saved = store.get_state().get("nodes_dir")
+        if saved:
+            store.set_nodes_dir(saved)
     clients: set[WebSocket] = set()
 
     @asynccontextmanager
@@ -86,7 +100,16 @@ def create_app(nodes_dir: Path) -> FastAPI:
 
     @app.get("/api/home")
     async def home():
-        return {"roots": store.roots()}
+        return {"roots": store.roots(), "nodes_dir": str(store.nodes)}
+
+    @app.post("/api/nodes-dir")
+    async def set_nodes_dir(body: NodesDirBody):
+        resolved = store.set_nodes_dir(body.dir)
+        # the file watcher watches the old forest — restart it on the new one
+        app.state.watcher_task.cancel()
+        app.state.watcher_task = asyncio.create_task(watch_loop())
+        await broadcast({"type": "changed", "stems": []})
+        return {"dir": resolved}
 
     @app.get("/api/node/{stem}")
     async def get_node(stem: str):
@@ -223,4 +246,4 @@ def create_app(nodes_dir: Path) -> FastAPI:
     return app
 
 
-app = create_app(default_nodes_dir())
+app = create_app()

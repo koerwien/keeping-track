@@ -9,6 +9,7 @@ const roots = ref([]) // home list
 const orphans = ref([]) // unreferenced files (external-edit leftovers)
 const capture = ref('')
 const dirty = ref(false)
+const nodesDirInput = ref('') // the forest's location, editable on home
 const dragging = ref(null) // stem being dragged
 const dragOver = ref(null) // stem currently hovered as a drop target
 let lastSavedProse = ''
@@ -21,7 +22,9 @@ function setNode(data) {
 }
 
 async function refreshHome() {
-  roots.value = (await api.home()).roots
+  const home = await api.home()
+  roots.value = home.roots
+  nodesDirInput.value = home.nodes_dir
   orphans.value = (await api.orphans()).orphans
 }
 
@@ -240,6 +243,23 @@ async function submitCapture() {
   }
 }
 
+// --- nodes directory: switch the forest (home only) ---
+
+async function switchNodesDir() {
+  const dir = nodesDirInput.value.trim()
+  if (!dir) return
+  try {
+    await api.setNodesDir(dir)
+    // the switch resets the last position server-side; land on home
+    view.value = 'home'
+    node.value = null
+    await refreshHome()
+  } catch (e) {
+    alert(e.message)
+    await refreshHome()
+  }
+}
+
 // --- websocket push: external edits re-render the view ---
 
 function connectWs() {
@@ -360,6 +380,17 @@ onBeforeUnmount(() => {
           @keydown.enter.exact.prevent="submitCapture()"
         />
         <span class="hint">⏎ add a root</span>
+      </div>
+      <div class="nodes-dir">
+        <label>nodes folder</label>
+        <input
+          v-model="nodesDirInput"
+          title="the folder your .txt files live in — switched on ⏎"
+          @keydown.enter.prevent="switchNodesDir"
+        />
+        <button class="btn" title="switch to this nodes folder" @click="switchNodesDir">
+          switch
+        </button>
       </div>
     </div>
 
