@@ -20,11 +20,11 @@ materialized by capturing into it) creates an **empty** file, same as
 new roots — the segmented control or a chip rotation decides the
 status later. One rule for every node: nothing is ever born as a task.
 
-**3. Child-count dots on cards** (`commit pending`)
+**3. Child-count dots on cards** (`9859001`)
 Each card's foot shows a row of tiny dots — one per direct child,
 ghosts included; beyond five the number takes over. Visual, not a
 text statement: you can see a node's spread at a glance. The card foot
-pins dots and chip to the bottom edge together.
+pins dots and chip to the card's bottom edge, right-aligned together.
 
 ## 2026-11-25
 
