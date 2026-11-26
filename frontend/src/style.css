@@ -266,6 +266,7 @@ body {
 
 .card-foot {
   margin-top: auto; /* pin the foot to the card's bottom edge */
+  align-self: stretch; /* the card is align-items: flex-start — take the full width */
   display: flex;
   align-items: center;
   justify-content: flex-end; /* dots and chip hug the right edge */
