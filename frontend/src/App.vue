@@ -19,6 +19,18 @@ let lastSavedProse = ''
 let saveTimer = null
 let ws = null
 
+// every action reports its failure the same loud way: an alert with
+// the server's detail — no handler repeats the try/catch
+function loud(fn) {
+  return async (...args) => {
+    try {
+      await fn(...args)
+    } catch (e) {
+      alert(e.message)
+    }
+  }
+}
+
 function setNode(data) {
   node.value = data
   lastSavedProse = data.prose
@@ -75,7 +87,7 @@ function goUp() {
   else goHome()
 }
 
-async function del() {
+const del = loud(async () => {
   const n = node.value
   if (
     !(await confirmDelete(
@@ -87,47 +99,39 @@ async function del() {
   await api.remove(n.stem)
   if (n.parent) openStem(n.parent)
   else goHome()
-}
+})
 
-async function renameNode() {
+const renameNode = loud(async () => {
   const n = node.value
   const name = prompt('New name', n.name)
   if (!name || !name.trim() || name.trim() === n.name) return
-  try {
-    // the rename cascades through descendant filenames; navigate to the new stem
-    const { stem } = await api.rename(n.stem, name.trim())
-    await openStem(stem)
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  // the rename cascades through descendant filenames; navigate to the new stem
+  const { stem } = await api.rename(n.stem, name.trim())
+  await openStem(stem)
+})
 
-async function moveToRoot() {
+const moveToRoot = loud(async () => {
   const n = node.value
   if (!n.parent) return
-  try {
-    // the move cascades through descendant filenames; stay on the node
-    await flushSave()
-    const { stem } = await api.move(n.stem, null)
-    setNode(await api.node(stem))
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  // the move cascades through descendant filenames; stay on the node
+  await flushSave()
+  const { stem } = await api.move(n.stem, null)
+  setNode(await api.node(stem))
+})
 
-async function delChild(child) {
+const delChild = loud(async (child) => {
   if (!(await confirmDelete(child))) return
   // the scratch edits THIS node's prose — save pending edits first
   await flushSave()
   await api.remove(child.stem)
   setNode(await api.node(node.value.stem))
-}
+})
 
-async function delRoot(root) {
+const delRoot = loud(async (root) => {
   if (!(await confirmDelete(root))) return
   await api.remove(root.stem)
   await refreshHome()
-}
+})
 
 // how big the subtree is that a delete would take too
 async function subtreeWarning(stem) {
@@ -163,22 +167,18 @@ function onDragEnd() {
   dragOver.value = null
 }
 
-async function onDrop(event, target) {
+const onDrop = loud(async (event, target) => {
   event.preventDefault()
   dragOver.value = null
   const stem = dragging.value || event.dataTransfer.getData('text/plain')
   dragging.value = null
   if (!stem || stem === target.stem || target.exists === false) return
-  try {
-    // the move scratches THIS node's prose — save pending edits first
-    if (view.value === 'node') await flushSave()
-    await api.move(stem, target.stem)
-    if (view.value === 'node') setNode(await api.node(node.value.stem))
-    else await refreshHome()
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  // the move scratches THIS node's prose — save pending edits first
+  if (view.value === 'node') await flushSave()
+  await api.move(stem, target.stem)
+  if (view.value === 'node') setNode(await api.node(node.value.stem))
+  else await refreshHome()
+})
 
 async function setStatus(s) {
   setNode(await api.setStatus(node.value.stem, s))
@@ -186,15 +186,11 @@ async function setStatus(s) {
 
 // --- card status chip: click rotates todo → doing → done → todo ---
 
-async function rotateStatus(c) {
+const rotateStatus = loud(async (c) => {
   const next = { todo: 'doing', doing: 'done', done: 'todo' }[c.status] || 'todo'
   c.status = next // optimistic — trivial PATCH, and the push reconciles anyway
-  try {
-    await api.setStatus(c.stem, next)
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  await api.setStatus(c.stem, next)
+})
 
 // --- prose save (debounced, then flushed on navigation) ---
 
@@ -243,18 +239,14 @@ async function flushSave() {
 
 // --- capture: two-part act, ⏎ = todo, ⇧⏎ = plain note ---
 
-async function submitCapture() {
+const submitCapture = loud(async () => {
   const name = capture.value.trim()
   if (!name) return
-  try {
-    await api.capture(view.value === 'node' ? node.value.stem : null, name)
-    capture.value = ''
-    if (view.value === 'node') setNode(await api.node(node.value.stem))
-    else await refreshHome()
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  await api.capture(view.value === 'node' ? node.value.stem : null, name)
+  capture.value = ''
+  if (view.value === 'node') setNode(await api.node(node.value.stem))
+  else await refreshHome()
+})
 
 // --- nodes directory: real filesystem navigation (settings page) ---
 
@@ -274,31 +266,24 @@ async function browseUp() {
   if (browse.value.parent) browse.value = await api.browse(browse.value.parent)
 }
 
-async function switchToForest(dir) {
+const switchToForest = loud(async (dir) => {
   if (dir !== nodesDir.value) {
     try {
       const res = await api.setNodesDir(dir)
       dirSwitched = true // back now restores the NEW forest's own position
       nodesDir.value = res.dir
-      await refreshForests()
-    } catch (e) {
-      alert(e.message)
-      await refreshForests()
-      return
+    } finally {
+      await refreshForests() // the list follows, failure or not
     }
   }
   await leaveSettings() // choosing a path takes you there
-}
+})
 
-async function removeForest(dir) {
+const removeForest = loud(async (dir) => {
   // forgets the list entry only — the files on disk stay untouched
-  try {
-    await api.removeForest(dir)
-    await refreshForests()
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  await api.removeForest(dir)
+  await refreshForests()
+})
 
 async function chooseHere() {
   const dir = browse.value.dir
@@ -372,16 +357,12 @@ async function sweep() {
   await refreshHome()
 }
 
-async function promoteOrphan(name) {
+const promoteOrphan = loud(async (name) => {
   // escape the underscores — the raw text becomes one root name,
   // the file's content untouched
-  try {
-    await api.promoteOrphan(name)
-    await refreshHome()
-  } catch (e) {
-    alert(e.message)
-  }
-}
+  await api.promoteOrphan(name)
+  await refreshHome()
+})
 
 onMounted(async () => {
   connectWs()
