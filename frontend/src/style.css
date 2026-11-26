@@ -277,19 +277,19 @@ body {
 .kids {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
 }
 
 .kids .dot {
-  width: 5px;
-  height: 5px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--line-strong); /* plain / unwritten / ghost */
 }
 
-.kids .dot.todo { background: #4a5db4; }
-.kids .dot.doing { background: #a3611a; }
-.kids .dot.done { background: #33754a; }
+.kids .dot.todo { background: #7d90d9; }
+.kids .dot.doing { background: #d4a15c; }
+.kids .dot.done { background: #6fb389; }
 
 .kids-n {
   font-size: 11px;
