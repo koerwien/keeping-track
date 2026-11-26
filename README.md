@@ -21,7 +21,9 @@ Status: **V1 implemented** — the model lives in [DESIGN.md](DESIGN.md).
     cd keeping-track
     bin/kt
 
-That's it. `bin/kt` takes care of the rest: it creates the backend
+That's it. `bin/kt` takes care of the rest: it links the command into
+your own directory (`~/.local/bin/kt`, pointing at the repo's
+`bin/kt` — so `kt` works from anywhere), creates the backend
 virtualenv and installs the Python dependencies, installs the frontend
 dependencies, builds the SPA when stale, starts the server, and opens
 http://127.0.0.1:8321 in your browser. Every later `kt` skips whatever
@@ -30,13 +32,10 @@ is already done.
 Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
 Data lives in `nodes/` — plain text files, created on first use.
 
-Install the command once for global use (optional — `bin/kt` works
-from inside the repo too, and follows symlinks):
-
-    bin/kt link
-
-That creates a link in your own directory — `~/.local/bin/kt`,
-pointing at the repo's `bin/kt` — so `kt` works from anywhere.
+The link into your own directory — `~/.local/bin/kt`, pointing at the
+repo's `bin/kt` — is ensured on every run: created if missing,
+refreshed if the repo moves, silent when already correct. `kt link`
+(re)creates it explicitly.
 
     kt          # install anything missing, build if stale, start, open
     kt stop     # stop (kills only the app's listener)
@@ -46,10 +45,9 @@ pointing at the repo's `bin/kt` — so `kt` works from anywhere.
 
 ## Manual setup (for development)
 
-The convenient way — a launcher installed once, then a single command
-from anywhere:
-
-    bin/kt link    # once — links ~/.local/bin/kt to this repo's bin/kt
+The convenient way — `bin/kt` links itself into your own directory
+(`~/.local/bin/kt` → this repo's `bin/kt`) on first run, then a single
+command works from anywhere:
 
     kt          # start if needed, then open the app in the browser
     kt stop     # stop (kills only the app's listener)

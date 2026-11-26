@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # kt — the keeping-track launcher: install, build, start, open.
 #
-#   kt          install anything missing, build if stale, start, open the app
+#   kt          ensure the ~/.local/bin/kt link, install anything
+#               missing, build if stale, start, open the app
 #   kt stop     stop the server (kills only the app's listener)
 #   kt restart  stop, then start
 #   kt status   is it running?
-#   kt link     link ~/.local/bin/kt to this script — the command, from anywhere
+#   kt link     (re)create the ~/.local/bin/kt link
 #
 # KT_NO_OPEN=1 kt  — start without opening the browser (for boot scripts).
 # A fresh clone works with nothing but this script: it creates the
@@ -97,14 +98,18 @@ stop() {
 link() {
   # put the command in the user's own directory, pointing back here —
   # the script follows symlinks, so the install location doesn't matter
-  dest="$HOME/.local/bin"
-  mkdir -p "$dest"
-  ln -sf "$REPO/bin/kt" "$dest/kt"
-  echo "linked: $dest/kt -> $REPO/bin/kt"
+  dest="$HOME/.local/bin/kt"
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$REPO/bin/kt" ]; then
+    return 0  # already pointing here
+  fi
+  mkdir -p "$(dirname "$dest")"
+  ln -sf "$REPO/bin/kt" "$dest"
+  echo "linked: $dest -> $REPO/bin/kt"
 }
 
 case "${1:-open}" in
   open|start)
+    link
     bootstrap || exit 1
     start || exit 1
     if [ -z "${KT_NO_OPEN:-}" ]; then open "$URL"; fi
@@ -114,6 +119,7 @@ case "${1:-open}" in
     ;;
   restart)
     stop
+    link
     bootstrap || exit 1
     start || exit 1
     ;;
