@@ -61,7 +61,7 @@ def default_nodes_dir() -> Path:
 
 def default_state_dir() -> Path:
     # a FIXED place, independent of where the forest lives
-    return Path(__file__).resolve().parents[2] / ".keeping-track"
+    return Path(__file__).resolve().parents[2] / ".settings"
 
 
 def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> FastAPI:

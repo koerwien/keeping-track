@@ -24,7 +24,7 @@ class Store:
         # app state: disposable, per-machine, gitignored, in a FIXED place —
         # independent of where the forest lives, so switching directories
         # doesn't scatter the state
-        self.state_dir = Path(state_dir) if state_dir else self.nodes.parent / ".keeping-track"
+        self.state_dir = Path(state_dir) if state_dir else self.nodes.parent / ".settings"
         self.state_dir.mkdir(parents=True, exist_ok=True)
 
     # --- paths ---

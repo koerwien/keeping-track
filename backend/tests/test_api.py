@@ -7,7 +7,7 @@ from keeping_track.main import create_app
 @pytest.fixture()
 def client(tmp_path):
     # the state dir must be isolated too — the default is the repo root
-    app = create_app(tmp_path / "nodes", tmp_path / ".keeping-track")
+    app = create_app(tmp_path / "nodes", tmp_path / ".settings")
     with TestClient(app) as c:
         yield c
 

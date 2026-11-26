@@ -43,7 +43,7 @@ both.**
 keeping-track/                      the repo — not part of the data
 ├── README.md                       repo documentation
 ├── DESIGN.md                       this file
-├── .keeping-track/                 disposable app state (gitignored)
+├── .settings/                 disposable app state (gitignored)
 └── nodes/                          THE data — the app's entire world
     ├── taxes 2026.txt                             root (no unescaped `_`)
     ├── taxes 2026_collect receipts.txt             child of "taxes 2026"
@@ -201,7 +201,7 @@ surveying.
 - **Capture on home creates a root:** an empty `<title>.txt` — a new
   top-level hierarchy, or just a stray note if that's what you want.
   New roots start with no status: the segmented control decides later.
-- **First screen:** the last position recorded in `.keeping-track/`,
+- **First screen:** the last position recorded in `.settings/`,
   falling back to home — and if that file no longer exists, also
   home. `↑ up` from any root leads here.
 
@@ -305,7 +305,7 @@ Consequences, accepted:
 - **Dev mode:** `vite dev` proxying `/api` to FastAPI.
   **"Production":** one `uvicorn` process serving the built bundle.
   No auth, no HTTPS, no deployment.
-- **App state:** `.keeping-track/` at the repo root (outside `nodes/`,
+- **App state:** `.settings/` at the repo root (outside `nodes/`,
   gitignored), one `state.json`: a **forests list** — every nodes folder
   ever chosen, each entry carrying its own last position — plus which
   one is current. Switching back to a forest restores its position; a
