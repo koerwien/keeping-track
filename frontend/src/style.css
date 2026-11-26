@@ -6,8 +6,8 @@
   --line-strong: #e8d5bd;
   --accent: #e8734a;
   --ring: rgba(232, 115, 74, 0.26);
-  --shadow: 0 2px 10px rgba(190, 140, 90, 0.14);
-  --shadow-lift: 0 4px 14px rgba(190, 140, 90, 0.24);
+  --shadow: 0 3px 12px rgba(51, 117, 74, 0.2);
+  --shadow-lift: 0 5px 18px rgba(51, 117, 74, 0.3);
 }
 
 * {
