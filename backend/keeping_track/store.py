@@ -431,16 +431,29 @@ class Store:
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self._state_path().write_text(json.dumps(state), encoding="utf-8")
 
+    def _current(self, state: dict) -> str:
+        """The current forest's path: the recorded one, or the store's own
+        nodes dir when nothing is recorded yet."""
+        return state.get("current") or str(self.nodes)
+
+    def _ensure_entry(
+        self, forests: list[dict], current: str
+    ) -> tuple[list[dict], dict]:
+        """The forests list with an entry for the current forest — added
+        on first sight, persisted only if the caller writes the state —
+        and that entry."""
+        entry = next((f for f in forests if f.get("nodes_dir") == current), None)
+        if entry is None:
+            entry = {"nodes_dir": current, "last_position": None}
+            forests = forests + [entry]
+        return forests, entry
+
     def get_state(self) -> dict:
         """The API's view: the current forest's path and last position,
         plus the list of every forest ever chosen."""
         state = self._read_state()
-        current = state.get("current") or str(self.nodes)
-        forests = state.get("forests", [])
-        entry = next((f for f in forests if f.get("nodes_dir") == current), None)
-        if entry is None:
-            entry = {"nodes_dir": current, "last_position": None}
-            forests = forests + [entry]  # synthesized, not yet persisted
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
         return {
             "last_position": entry.get("last_position"),
             "nodes_dir": current,
@@ -451,12 +464,8 @@ class Store:
         """Record the last position — for the CURRENT forest only. Every
         forest in the list carries its own."""
         state = self._read_state()
-        current = state.get("current") or str(self.nodes)
-        forests = state.get("forests", [])
-        entry = next((f for f in forests if f.get("nodes_dir") == current), None)
-        if entry is None:
-            entry = {"nodes_dir": current, "last_position": None}
-            forests.append(entry)
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
         entry["last_position"] = last_position
         self._write_state({"current": current, "forests": forests})
 
@@ -470,9 +479,7 @@ class Store:
         self.nodes = path
         self.nodes.mkdir(parents=True, exist_ok=True)
         current = str(path)
-        forests = self._read_state().get("forests", [])
-        if not any(f.get("nodes_dir") == current for f in forests):
-            forests.append({"nodes_dir": current, "last_position": None})
+        forests, _ = self._ensure_entry(self._read_state().get("forests", []), current)
         self._write_state({"current": current, "forests": forests})
         return current
 
@@ -490,7 +497,7 @@ class Store:
         cannot be forgotten; switch to another one first."""
         path = str(self.resolve_dir(dir_str))
         state = self._read_state()
-        current = state.get("current") or str(self.nodes)
+        current = self._current(state)
         if path == current:
             raise ValueError(
                 "the forest in use cannot be forgotten — switch to another one first"
