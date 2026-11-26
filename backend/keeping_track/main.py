@@ -6,7 +6,8 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from watchfiles import awatch
@@ -83,6 +84,12 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
     app = FastAPI(title="keeping-track", lifespan=lifespan)
     app.state.store = store
 
+    @app.exception_handler(ValueError)
+    async def value_error_to_400(_: Request, exc: ValueError) -> JSONResponse:
+        """The store raises ValueError for user-input errors; one handler
+        turns that into a 400, so no endpoint repeats the try/except."""
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
     async def broadcast(message: dict) -> None:
         for ws in list(clients):
             try:
@@ -124,10 +131,7 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
     @app.delete("/api/nodes-dir")
     async def remove_forest(body: NodesDirBody):
         # forgets the list entry only — the files on disk stay untouched
-        try:
-            store.remove_forest(body.dir)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        store.remove_forest(body.dir)
         return {"ok": True}
 
     @app.get("/api/browse")
@@ -151,49 +155,31 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
 
     @app.get("/api/node/{stem}")
     async def get_node(stem: str):
-        try:
-            return store.read_node(stem)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        return store.read_node(stem)
 
     @app.post("/api/node/{stem}/resolve")
     async def resolve_node(stem: str):
-        try:
-            return store.resolve(stem)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        return store.resolve(stem)
 
     @app.post("/api/node/{stem}/rename")
     async def rename_node(stem: str, body: RenameBody):
-        try:
-            new_stem = store.rename(stem, body.name)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        new_stem = store.rename(stem, body.name)
         await broadcast({"type": "changed", "stems": [stem, new_stem]})
         return {"stem": new_stem}
 
     @app.post("/api/node/{stem}/preview-diff")
     async def preview_diff(stem: str, body: ProseBody):
-        try:
-            raw = store.read_raw(stem)
-            status, old_prose = forest.split_content(raw)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        raw = store.read_raw(stem)
+        status, old_prose = forest.split_content(raw)
         return store.diff_dash_lines(stem, old_prose, body.prose)
 
     @app.get("/api/node/{stem}/size")
     async def node_size(stem: str):
-        try:
-            return {"size": store.subtree_size(stem)}
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        return {"size": store.subtree_size(stem)}
 
     @app.put("/api/node/{stem}")
     async def put_node(stem: str, body: ProseBody):
-        try:
-            store.write_prose(stem, body.prose)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        store.write_prose(stem, body.prose)
         await broadcast({"type": "changed", "stems": [stem]})
         return store.read_node(stem)
 
@@ -201,38 +187,26 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
     async def patch_node(stem: str, body: StatusBody):
         if body.status is not None and body.status not in STATUS_VOCAB:
             raise HTTPException(status_code=400, detail="unknown status")
-        try:
-            store.set_status(stem, body.status)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        store.set_status(stem, body.status)
         await broadcast({"type": "changed", "stems": [stem]})
         return store.read_node(stem)
 
     @app.post("/api/capture")
     async def capture(body: CaptureBody):
-        try:
-            stem, created = store.capture(body.parent, body.name)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        stem, created = store.capture(body.parent, body.name)
         stems = [s for s in (body.parent, stem) if s]
         await broadcast({"type": "changed", "stems": stems})
         return {"stem": stem, "created": created}
 
     @app.post("/api/node/{stem}/move")
     async def move_node(stem: str, body: MoveBody):
-        try:
-            new_stem = store.move(stem, body.parent)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        new_stem = store.move(stem, body.parent)
         await broadcast({"type": "changed", "stems": [stem, new_stem]})
         return {"stem": new_stem}
 
     @app.delete("/api/node/{stem}")
     async def delete_node(stem: str):
-        try:
-            count = store.delete(stem)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        count = store.delete(stem)
         parent = forest.parent_stem(stem)
         stems = [s for s in (parent, stem) if s]
         await broadcast({"type": "changed", "stems": stems})
@@ -250,10 +224,7 @@ def create_app(nodes_dir: Path | None = None, state_dir: Path | None = None) -> 
 
     @app.post("/api/orphans/promote")
     async def promote_orphan(body: OrphanBody):
-        try:
-            new_stem = store.promote_orphan(body.name)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+        new_stem = store.promote_orphan(body.name)
         await broadcast({"type": "changed", "stems": []})
         return {"stem": new_stem}
 
