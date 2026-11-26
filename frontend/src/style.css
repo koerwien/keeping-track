@@ -16,8 +16,12 @@
 
 body {
   margin: 0;
-  background: linear-gradient(165deg, #fff8ef 0%, #fdf1e7 45%, #eef5f0 100%);
-  background-attachment: fixed;
+  min-height: 100vh; /* the pattern is positioned against the body box — cover the viewport, or it re-phases below .app */
+  background:
+    repeating-linear-gradient(45deg, transparent 0 24px, rgba(51, 117, 74, 0.14) 24px 25.5px),
+    repeating-linear-gradient(-45deg, transparent 0 24px, rgba(51, 117, 74, 0.14) 24px 25.5px),
+    linear-gradient(180deg, #ffffff 0%, #f7fcf8 60%, #ecf5ef 100%);
+  background-attachment: scroll, scroll, fixed;
   color: var(--ink);
   font: 15px/1.55 'Nunito', ui-rounded, -apple-system, "Segoe UI", sans-serif;
 }
