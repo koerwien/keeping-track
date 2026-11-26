@@ -1,0 +1,94 @@
+import { api } from '../api'
+import { loud } from '../loud'
+
+// edits to the tree: delete (with the subtree-count confirm), rename,
+// move, and status. every action throws on failure into the caller's
+// loud wrappers
+export function useTreeActions({
+  node,
+  setNode,
+  refreshHome,
+  flushSave,
+  openStem,
+  goHome,
+}) {
+  // how big the subtree is that a delete would take too
+  async function subtreeWarning(stem) {
+    const { size } = await api.size(stem)
+    if (size < 2) return ''
+    const rest = size - 1
+    return (
+      `\n\nIts subtree holds ${rest} more node${rest === 1 ? '' : 's'}` +
+      ' — they go too.'
+    )
+  }
+
+  // every delete confirms the same way: the target's name, what goes
+  // with it, and that it cannot be undone
+  async function confirmDelete(target, detail = '') {
+    const extra = await subtreeWarning(target.stem)
+    const lead = detail ? `${detail} ` : ''
+    return confirm(
+      `Delete “${target.name}”?${extra}\n\n${lead}This cannot be undone.`
+    )
+  }
+
+  const del = loud(async () => {
+    const n = node.value
+    if (
+      !(await confirmDelete(
+        n,
+        'Its file, its dash line here, and every subnode file below it are removed.'
+      ))
+    )
+      return
+    await api.remove(n.stem)
+    if (n.parent) openStem(n.parent)
+    else goHome()
+  })
+
+  const renameNode = loud(async () => {
+    const n = node.value
+    const name = prompt('New name', n.name)
+    if (!name || !name.trim() || name.trim() === n.name) return
+    // the rename cascades through descendant filenames; navigate to the new stem
+    const { stem } = await api.rename(n.stem, name.trim())
+    await openStem(stem)
+  })
+
+  const moveToRoot = loud(async () => {
+    const n = node.value
+    if (!n.parent) return
+    // the move cascades through descendant filenames; stay on the node
+    await flushSave()
+    const { stem } = await api.move(n.stem, null)
+    setNode(await api.node(stem))
+  })
+
+  const delChild = loud(async (child) => {
+    if (!(await confirmDelete(child))) return
+    // the scratch edits THIS node's prose — save pending edits first
+    await flushSave()
+    await api.remove(child.stem)
+    setNode(await api.node(node.value.stem))
+  })
+
+  const delRoot = loud(async (root) => {
+    if (!(await confirmDelete(root))) return
+    await api.remove(root.stem)
+    await refreshHome()
+  })
+
+  const setStatus = loud(async (s) => {
+    setNode(await api.setStatus(node.value.stem, s))
+  })
+
+  // card status chip: click rotates todo → doing → done → todo
+  const rotateStatus = loud(async (c) => {
+    const next = { todo: 'doing', doing: 'done', done: 'todo' }[c.status] || 'todo'
+    c.status = next // optimistic — trivial PATCH, and the push reconciles anyway
+    await api.setStatus(c.stem, next)
+  })
+
+  return { del, renameNode, moveToRoot, delChild, delRoot, setStatus, rotateStatus }
+}
