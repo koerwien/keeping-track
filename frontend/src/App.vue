@@ -76,11 +76,13 @@ function goUp() {
 
 async function del() {
   const n = node.value
-  const msg =
-    `Delete “${n.name}” and its whole subtree?\n\n` +
-    'Its file, its dash line here, and every subnode file below it are ' +
-    'removed. This cannot be undone.'
-  if (!confirm(msg)) return
+  if (
+    !(await confirmDelete(
+      n,
+      'Its file, its dash line here, and every subnode file below it are removed.'
+    ))
+  )
+    return
   await api.remove(n.stem)
   if (n.parent) openStem(n.parent)
   else goHome()
@@ -113,8 +115,7 @@ async function moveToRoot() {
 }
 
 async function delChild(child) {
-  const extra = await subtreeWarning(child.stem)
-  if (!confirm(`Delete “${child.name}”?${extra}\n\nThis cannot be undone.`)) return
+  if (!(await confirmDelete(child))) return
   // the scratch edits THIS node's prose — save pending edits first
   await flushSave()
   await api.remove(child.stem)
@@ -122,8 +123,7 @@ async function delChild(child) {
 }
 
 async function delRoot(root) {
-  const extra = await subtreeWarning(root.stem)
-  if (!confirm(`Delete “${root.name}”?${extra}\n\nThis cannot be undone.`)) return
+  if (!(await confirmDelete(root))) return
   await api.remove(root.stem)
   await refreshHome()
 }
@@ -136,6 +136,16 @@ async function subtreeWarning(stem) {
   return (
     `\n\nIts subtree holds ${rest} more node${rest === 1 ? '' : 's'}` +
     ' — they go too.'
+  )
+}
+
+// every delete confirms the same way: the target's name, what goes
+// with it, and that it cannot be undone
+async function confirmDelete(target, detail = '') {
+  const extra = await subtreeWarning(target.stem)
+  const lead = detail ? `${detail} ` : ''
+  return confirm(
+    `Delete “${target.name}”?${extra}\n\n${lead}This cannot be undone.`
   )
 }
 
