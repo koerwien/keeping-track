@@ -22,7 +22,7 @@ the capture box never gets yanked away. The hidden panel is `inert`,
 so the capture input never takes an invisible keyboard focus. A new
 node starts closed again (`familyOpen` resets on the stem).
 
-**15. Merge into the parent** (`commit pending`)
+**15. Merge into the parent** (`e6368d7`)
 `⤓ merge` dissolves the current node into its parent — the inverse of
 capture: the prose block (dash lines and all, so the subnodes
 re-parent) joins the parent's prose on its own lines, the dash line is
@@ -40,6 +40,14 @@ matches — a stale ghost must never clobber the navigation (delete and
 rename broadcast the same way). DESIGN.md gains §3.4 and the write
 list; the stale "re-parenting stays out" non-goal is gone (move has
 existed since drag & drop). 126 tests passing.
+
+**16. Merge fills the dash line's place** (`commit pending`)
+The merged prose no longer lands at the end of the parent's text: it
+takes the place of the node's own dash line (`forest.
+replace_dash_line_with_block` — the block joins where the line was,
+the rest keeps its order), so a note merges into the middle of its
+parent's prose exactly where it was declared. An empty note just
+scratches the line, as before. 128 tests passing.
 
 ## 2026-11-26
 

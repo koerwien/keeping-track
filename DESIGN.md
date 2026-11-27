@@ -285,8 +285,9 @@ Consequences, accepted:
 parent — the inverse of capture:
 
 1. the node's prose — dash lines and all, so its subnodes re-parent to
-   the grandparent — joins the parent's prose on its own lines;
-2. its dash line is scratched and its file deleted;
+   the grandparent — takes the place of the node's own dash line in
+   the parent's prose (an empty note just scratches the line);
+2. its file is deleted;
 3. its materialized subnodes cascade-rename to the new lineage, name
    clashes auto-renaming (`x, x 2, …`) like a move.
 

@@ -379,6 +379,24 @@ def test_merge_child_named_like_the_node(store):
     assert store.read_raw("root_kid") == "kept\n"
 
 
+def test_merge_fills_the_prose_where_the_dash_line_was(store):
+    store.capture(None, "root")
+    store.write_prose("root", "before\n- kid\nafter\n")
+    store.resolve("root_kid")
+    store.write_prose("root_kid", "hello\n")
+    store.merge("root_kid")
+    # the prose takes the dash line's place; the rest keeps its order
+    assert store.read_raw("root") == "before\nhello\nafter\n"
+
+
+def test_merge_empty_note_just_scratches(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")  # an empty note
+    store.merge("root_kid")
+    assert store.read_raw("root") == ""
+
+
 def test_merge_refuses_roots(store):
     store.capture(None, "root")
     with pytest.raises(ValueError):

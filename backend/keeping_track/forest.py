@@ -145,6 +145,24 @@ def scratch_dash_line(prose: str, name: str) -> str:
     return "\n".join(out)
 
 
+def replace_dash_line_with_block(prose: str, name: str, block: str) -> str:
+    """Rewrite the first dash line referencing `name` into a prose block
+    (the merge): the block takes the line's place; everything before and
+    after is untouched. Indentation is dropped — the block starts at
+    column zero."""
+    out: list[str] = []
+    replaced = False
+    for line in prose.split("\n"):
+        if not replaced:
+            stripped = line.lstrip()
+            if stripped.startswith("- ") and stripped[2:].strip() == name:
+                replaced = True
+                out.append(block)
+                continue
+        out.append(line)
+    return "\n".join(out)
+
+
 def replace_dash_line(prose: str, old: str, new: str) -> str:
     """Rewrite every dash line referencing `old` to `new`, in place —
     order and indentation preserved."""

@@ -330,14 +330,14 @@ class Store:
 
     def merge(self, stem: str) -> str:
         """Merge a node into its parent: the node's prose — dash lines and
-        all, so its children re-parent to the grandparent — joins the
-        parent's prose, its dash line is scratched, its file is deleted,
-        and its materialized children cascade-rename to the new lineage.
-        A name clash auto-renames (x, x 2, …), the dash line in the
-        appended prose following — a clash is either a sibling of the
-        same name or a file already sitting at the target stem. The
-        node's status is dropped: the parent has one status of its own.
-        Returns the parent's stem."""
+        all, so its children re-parent to the grandparent — takes the
+        place of the node's own dash line in the parent's prose, its
+        file is deleted, and its materialized children cascade-rename to
+        the new lineage. A name clash auto-renames (x, x 2, …), the dash
+        line in the merged prose following — a clash is either a
+        sibling of the same name or a file already sitting at the target
+        stem. The node's status is dropped: the parent has one status of
+        its own. Returns the parent's stem."""
         parent = forest.parent_stem(stem)
         if parent is None:
             raise ValueError("a root has no parent to merge into")
@@ -345,12 +345,11 @@ class Store:
             raise ValueError(f"no such node: {stem!r}")
         _, prose = forest.split_content(self.read_raw(stem))
         pstatus, pprose = forest.split_content(self.read_raw(parent))
-        # the node is gone: its dash line is scratched FIRST, so its own
-        # name is free for a child of the same name to take over
-        pprose = forest.scratch_dash_line(pprose, forest.own_name(stem))
         # the children join the parent: a name clash auto-renames, the
-        # dash line in the appended prose following
+        # dash line in the merged prose following. The node's own name is
+        # freed — its dash line is the one being replaced.
         taken = set(forest.child_names(pprose))
+        taken.discard(forest.own_name(stem))
         moves: list[tuple[str, str]] = []
         for name in forest.child_names(prose):
             final = name
@@ -367,13 +366,15 @@ class Store:
             if final != name:
                 prose = forest.replace_dash_line(prose, name, final)
             moves.append((name, final))
-        # the prose block joins the parent's on its own lines
+        # the prose block takes the dash line's place; an empty note
+        # just scratches the line
         prose = prose.rstrip("\n")
-        pprose = pprose.rstrip("\n")
-        if pprose and prose:
-            pprose += "\n\n" + prose
+        if prose:
+            pprose = forest.replace_dash_line_with_block(
+                pprose, forest.own_name(stem), prose
+            )
         else:
-            pprose += prose
+            pprose = forest.scratch_dash_line(pprose, forest.own_name(stem))
         self.write_raw(parent, forest.join_content(pstatus, pprose))
         # the note's own file goes BEFORE the cascade: a child named like
         # the node itself renames onto the node's stem, and the unlink
