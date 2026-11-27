@@ -540,6 +540,9 @@ body {
 .family-panel {
   overflow: hidden;
   min-height: 0;
+  /* room for the capture input's focus ring, which the overflow clip
+     would otherwise cut off at the panel's edges */
+  padding: 0 4px 4px;
 }
 
 .family .cards {

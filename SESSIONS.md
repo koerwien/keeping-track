@@ -70,7 +70,7 @@ overlay rather than an in-place swap: swapping would compress the
 crumbs on every hover. The same hover model as the family strip, one
 pattern twice.
 
-**19. The name rule, hardened** (`commit pending`)
+**19. The name rule, hardened** (`93562ca`)
 A dash-line name becomes a filename, so the rule grew teeth. `valid_
 name` rejects control characters (NUL and the C0 range — illegal on
 every filesystem), and `_path` — the one home every path goes through
@@ -84,6 +84,14 @@ both sides of every rename before anything is written. A hand-edited
 illegal line can be deleted but never resolves, and the delete confirm
 counts zero files for it; the sweep skips files it cannot name
 instead of aborting. 139 tests passing.
+
+**20. The focus ring, unclipped** (`commit pending`)
+The capture input's focus ring was drawn outside its border box and
+clipped by the family panel's `overflow: hidden` — the collapse trick
+— on the left and bottom. The panel's content now sits in 4px of
+padding, so the ring renders inside the clip and the cards stay
+aligned with the input; the padding leaks invisibly when collapsed
+(the panel is transparent).
 
 ## 2026-11-26
 
