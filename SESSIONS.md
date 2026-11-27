@@ -41,13 +41,24 @@ rename broadcast the same way). DESIGN.md gains §3.4 and the write
 list; the stale "re-parenting stays out" non-goal is gone (move has
 existed since drag & drop). 126 tests passing.
 
-**16. Merge fills the dash line's place** (`commit pending`)
+**16. Merge fills the dash line's place** (`80a673b`)
 The merged prose no longer lands at the end of the parent's text: it
 takes the place of the node's own dash line (`forest.
 replace_dash_line_with_block` — the block joins where the line was,
 the rest keeps its order), so a note merges into the middle of its
 parent's prose exactly where it was declared. An empty note just
 scratches the line, as before. 128 tests passing.
+
+**17. A quieter strip** (`commit pending`)
+Two polish passes on the family strip: the caret glyph became a proper
+SVG chevron (currentColor, so it follows the strip's faint ink), and
+the strip's background is the body's base gradient without the stripes
+(`--base-bg`, one home shared with the body) sampled with a fixed
+attachment — the pattern no longer shines through. The collapse-on-leave
+also gained a generous hover-only margin below the panel (an absolute
+`::after`, no layout shift): moving the mouse below the capture box
+keeps the family open; only past the margin — or back above the hint —
+does it close.
 
 ## 2026-11-26
 

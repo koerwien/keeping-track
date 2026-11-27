@@ -128,7 +128,16 @@ watch(
             @click="familyOpen = true"
             @dragenter.prevent="familyOpen = true"
           >
-            <span class="strip-caret">⌄</span>
+            <svg class="strip-caret" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path
+                d="M3.5 6 L8 10.5 L12.5 6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
             <template v-if="node.children.length">
               <span class="kids">
                 <span

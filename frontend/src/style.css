@@ -8,6 +8,9 @@
   --ring: rgba(232, 115, 74, 0.26);
   --shadow: 0 3px 12px rgba(51, 117, 74, 0.2);
   --shadow-lift: 0 5px 18px rgba(51, 117, 74, 0.3);
+  /* the body's base gradient without the stripes — elements that sit
+     on the pattern sample this instead of shining it through */
+  --base-bg: linear-gradient(180deg, #ffffff 0%, #f7fcf8 60%, #ecf5ef 100%);
 }
 
 * {
@@ -20,7 +23,7 @@ body {
   background:
     repeating-linear-gradient(45deg, transparent 0 24px, rgba(51, 117, 74, 0.14) 24px 25.5px),
     repeating-linear-gradient(-45deg, transparent 0 24px, rgba(51, 117, 74, 0.14) 24px 25.5px),
-    linear-gradient(180deg, #ffffff 0%, #f7fcf8 60%, #ecf5ef 100%);
+    var(--base-bg);
   background-attachment: scroll, scroll, fixed;
   color: var(--ink);
   font: 15px/1.55 'Nunito', ui-rounded, -apple-system, "Segoe UI", sans-serif;
@@ -424,6 +427,18 @@ body {
    moving back above the hint collapses it again */
 .family-zone {
   margin-top: 24px;
+  position: relative;
+}
+
+/* a generous margin below the panel that keeps it open on the way
+   down — hover-only, so it never shifts the layout */
+.family-zone::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 80px;
 }
 
 /* the dot hint retracts as the panel opens */
@@ -450,7 +465,8 @@ body {
   padding: 7px 16px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: transparent;
+  background: var(--base-bg);
+  background-attachment: fixed;
   font: inherit;
   color: var(--faint);
   cursor: pointer;
@@ -461,8 +477,10 @@ body {
   border-color: var(--line-strong);
 }
 
+/* the caret */
 .strip-caret {
-  font-size: 11px;
+  flex: none;
+  display: block;
 }
 
 .strip-label {
