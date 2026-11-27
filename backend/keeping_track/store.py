@@ -181,6 +181,18 @@ class Store:
         _, prose = forest.split_content(raw)
         self.write_raw(stem, forest.join_content(status, prose))
 
+    def archive_done_children(self, stem: str) -> list[str]:
+        """Every direct child whose status is done becomes archived — the
+        direct children only, no cascade: their own subtrees are
+        untouched. Returns the stems that changed."""
+        node = self.read_node(stem)
+        changed = []
+        for child in node["children"]:
+            if child["status"] == "done":
+                self.set_status(child["stem"], "archived")
+                changed.append(child["stem"])
+        return changed
+
     # --- capture & delete ---
 
     def capture(

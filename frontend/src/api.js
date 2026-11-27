@@ -27,6 +27,7 @@ export const api = {
   resolve: (stem) => request(`/api/node/${enc(stem)}/resolve`, { method: 'POST' }),
   saveProse: (stem, prose) => request(`/api/node/${enc(stem)}`, json('PUT', { prose })),
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
+  archiveDone: (stem) => request(`/api/node/${enc(stem)}/archive-done`, { method: 'POST' }),
   capture: (parent, name, status) => request('/api/capture', json('POST', { parent, name, status })),
   setNodesDir: (dir) => request('/api/nodes-dir', json('POST', { dir })),
   removeForest: (dir) => request('/api/nodes-dir', json('DELETE', { dir })),

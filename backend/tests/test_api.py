@@ -55,6 +55,21 @@ def test_save_prose_and_status(client):
     client.patch("/api/node/n", json={"status": "done"})
     assert client.get("/api/node/n").json()["status"] == "done"
 
+    client.patch("/api/node/n", json={"status": "archived"})
+    assert client.get("/api/node/n").json()["status"] == "archived"
+
+
+def test_archive_done_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "done kid", "status": "done"})
+    client.post("/api/capture", json={"parent": "root", "name": "todo kid", "status": "todo"})
+    r = client.post("/api/node/root/archive-done")
+    assert r.status_code == 200
+    assert r.json()["stems"] == ["root_done kid"]
+    node = client.get("/api/node/root").json()
+    statuses = {c["name"]: c["status"] for c in node["children"]}
+    assert statuses == {"done kid": "archived", "todo kid": "todo"}
+
     # "—" removes the line: the file de-taskifies
     client.patch("/api/node/n", json={"status": None})
     node = client.get("/api/node/n").json()

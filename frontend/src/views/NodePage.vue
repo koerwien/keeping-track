@@ -1,6 +1,6 @@
 <script setup>
 // the node page: the crumbs, the status, the prose, and the subnodes
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import NodeCard from '../NodeCard.vue'
 
 const props = defineProps({
@@ -28,7 +28,11 @@ const emit = defineEmits([
   'dragover',
   'drop',
   'submit-capture',
+  'archive-done',
 ])
+
+// the archive-done button: only worth showing when a direct child is done
+const hasDoneChild = computed(() => props.node.children.some((c) => c.status === 'done'))
 
 // the family panel: collapsed until the strip is hovered, clicked, or
 // dragged over — mouseenter never fires mid-drag, so dragenter opens it
@@ -114,7 +118,7 @@ watch(
       <span class="label">status:</span>
       <div class="segmented">
         <button
-          v-for="s in ['todo', 'doing', 'done']"
+          v-for="s in ['todo', 'doing', 'done', 'archived']"
           :key="s"
           class="seg"
           :class="[s, { active: node.status === s }]"
@@ -131,6 +135,14 @@ watch(
           —
         </button>
       </div>
+      <button
+        v-if="hasDoneChild"
+        class="archive-done"
+        title="turn every done child into archived — direct children only, no cascade down the tree"
+        @click="emit('archive-done')"
+      >
+        archive done
+      </button>
     </div>
 
     <textarea

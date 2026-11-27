@@ -201,6 +201,13 @@ def create_app(
         await broadcast({"type": "changed", "stems": [stem]})
         return store.read_node(stem)
 
+    @app.post("/api/node/{stem}/archive-done")
+    async def archive_done(stem: str):
+        stems = store.archive_done_children(stem)
+        if stems:
+            await broadcast({"type": "changed", "stems": [stem, *stems]})
+        return {"stems": stems}
+
     @app.post("/api/capture")
     async def capture(body: CaptureBody):
         stem, created = store.capture(body.parent, body.name, body.status)

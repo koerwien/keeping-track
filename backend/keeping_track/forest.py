@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-STATUS_VOCABULARY = ("todo", "doing", "done")
+STATUS_VOCABULARY = ("todo", "doing", "done", "archived")
 
 STATUS_RE = re.compile(r"^status: (\S+)$")
 

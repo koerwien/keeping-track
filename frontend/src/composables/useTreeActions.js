@@ -106,12 +106,19 @@ export function useTreeActions({
     setNode(await api.setStatus(node.value.stem, s))
   })
 
-  // card status chip: click rotates todo → doing → done → todo
+  // card status chip: click rotates todo → doing → done → archived → todo
   const rotateStatus = loud(async (c) => {
-    const next = { todo: 'doing', doing: 'done', done: 'todo' }[c.status] || 'todo'
+    const next = { todo: 'doing', doing: 'done', done: 'archived', archived: 'todo' }[c.status] || 'todo'
     c.status = next // optimistic — trivial PATCH, and the push reconciles anyway
     await api.setStatus(c.stem, next)
   })
 
-  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus }
+  // status row: archive every done child in one click — direct children
+  // only, no cascade down the tree
+  const archiveDone = loud(async () => {
+    const { stems } = await api.archiveDone(node.value.stem)
+    if (stems.length) setNode(await api.node(node.value.stem))
+  })
+
+  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone }
 }

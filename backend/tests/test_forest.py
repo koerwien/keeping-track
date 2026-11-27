@@ -65,6 +65,14 @@ def test_invalid_names(name):
 
 # --- the file contract: one optional line ---
 
+@pytest.mark.parametrize("word", ["todo", "doing", "done", "archived"])
+def test_vocabulary_recognized(word):
+    text = f"status: {word}\n\nbody\n"
+    status, prose = forest.split_content(text)
+    assert status == word
+    assert forest.join_content(status, prose) == text
+
+
 def test_contract_with_status():
     text = "status: todo\n\nline one\nline two\n"
     status, prose = forest.split_content(text)

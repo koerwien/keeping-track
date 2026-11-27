@@ -726,6 +726,30 @@ def test_set_status_round_trip(store):
     assert store.read_raw("note") == "words\n"
 
 
+# --- archive done children (bulk status write, no cascade) ---
+
+def test_archive_done_children(store):
+    store.capture(None, "root")
+    store.capture("root", "done kid", "done")
+    store.capture("root", "todo kid", "todo")
+    store.capture("root", "archived kid", "archived")
+    store.capture("root_done kid", "grand kid", "done")
+    changed = store.archive_done_children("root")
+    assert changed == ["root_done kid"]
+    assert store.read_node("root_done kid")["status"] == "archived"
+    # the non-done children are untouched
+    assert store.read_node("root_todo kid")["status"] == "todo"
+    assert store.read_node("root_archived kid")["status"] == "archived"
+    # no cascade: the done grandchild stays done
+    assert store.read_node("root_done kid_grand kid")["status"] == "done"
+
+
+def test_archive_done_children_with_nothing_done(store):
+    store.capture(None, "root")
+    store.capture("root", "note kid")
+    assert store.archive_done_children("root") == []
+
+
 def test_set_nodes_dir_switches_forest(store):
     store.capture(None, "in-the-old")
     store.set_state("in-the-old")

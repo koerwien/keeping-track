@@ -87,16 +87,18 @@ lines starting with "- " (2.3). It renders nothing.
 
 | Region | Meaning |
 |--------|---------|
-| `status: <todo / doing / done>` — the first line, **optional** | Present → this file is a task. Absent → a plain note. Setting or removing the line *is* the act of triage. |
+| `status: <todo / doing / done / archived>` — the first line, **optional** | Present → this file is a task. Absent → a plain note. Setting or removing the line *is* the act of triage. |
 | everything after | **Prose** — opaque, except that `- ` lines are parseable syntax anywhere in the file. |
 
-**The status vocabulary is a fixed 3, forever: `todo · doing · done`.**
-Nothing else is structured data: no due dates, no tags, no priorities,
-no timestamps. If it matters, it lives in prose and is found by
-reading. (The `updated:` bookkeeping line from earlier drafts was
-removed outright — ordering now lives in prose position, so a time
-stamp had no job left. The app writes a `status:` line with a blank
-line after it; removing the status removes both.)
+**The status vocabulary is a fixed 4: `todo · doing · done · archived`.**
+(Archived joined 2026-11 on request — the put-away state for nodes that
+are finished but kept; the card chip rotates through the whole
+vocabulary, wrapping.) Nothing else is structured data: no due dates,
+no tags, no priorities, no timestamps. If it matters, it lives in prose
+and is found by reading. (The `updated:` bookkeeping line from earlier
+drafts was removed outright — ordering now lives in prose position, so
+a time stamp had no job left. The app writes a `status:` line with a
+blank line after it; removing the status removes both.)
 
 ### 2.3 Hierarchy in prose — dash lines
 
@@ -210,7 +212,7 @@ surveying.
 ```text
 ┌──────────────────────────────────────────────────────────────┐
 │ [ ⌂ home ] [ ↑ up ]  taxes 2026 / collect receipts  [ ✕ del ] │
-│ status:  [ todo · doing · done · — ]                          │
+│ status:  [ todo · doing · done · archived · — ]                │
 │──────────────────────────────────────────────────────────────│
 │ Ask the accountant about the deductible before December.      │
 │                                                               │
@@ -245,10 +247,14 @@ surveying.
 - **Quick capture** (the two-part act): append `- <title>` to this
   node's text (end of file) — an unwritten child, exactly like a
   hand-typed dash line (it materializes empty when opened). Capture
-  on home creates an empty root file directly. The capture keys are
-  gone: one behavior, one key (`⏎`).
-- **Status control:** `todo / doing / done` plus `—` — unset, which
-  removes the line and de-taskifies the file.
+  on home creates an empty root file directly. The child capture keys
+  are back: ⏎ leaves the child unwritten, ⇧⏎ materializes it as todo.
+- **Status control:** `todo / doing / done / archived` plus `—` —
+  unset, which removes the line and de-taskifies the file. The card
+  chip rotates through all four, wrapping to todo. The status row also
+  has **archive done** (right-aligned, only when a direct child is
+  done): every done child becomes archived in one click — direct
+  children only, no cascade down the tree.
 
 ### 3.3 Delete — the clean two-file delete
 
@@ -344,7 +350,9 @@ Consequences, accepted:
 For honesty's sake (principle 4), the app writes files **only ever**
 in these ways:
 
-1. set or remove the `status:` line (segmented control);
+1. set or remove the `status:` line (segmented control) — the
+   **archive done** button is way 1 in bulk: every *direct* done child
+   becomes archived, no cascade;
 2. capture: append one `- ` line at the end of the parent — the child
    stays unwritten (on home, capture also creates the root file);
 3. delete: remove the node's whole subtree of files + scratch its

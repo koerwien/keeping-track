@@ -122,13 +122,34 @@ dropped the status the fresh frontend sent (pydantic ignores unknown
 fields). The tell: the served `openapi.json` still lacked `status`.
 Backend changes need `KT_NO_OPEN=1 bin/kt restart`, not just a rebuild.
 
-**23. The plain dots, grayed** (`commit pending`)
+**23. The plain dots, grayed** (`78bbb57`)
 The non-status bullets were `var(--line-strong)` — light brown, easy to
 misread as a status. Now a neutral gray (`#c9c9c9`), clearly "no
 status" beside the todo/doing/done colors; one rule, strip and card
 dots alike. Also restored: the card's `.kids-n` style, deleted with the
 strip's count in 22 but still used by the card — its only count
 display.
+
+**24. The archived status** (`commit pending`)
+The vocabulary grows to a fixed 4: `todo · doing · done · archived` —
+the put-away state for nodes that are finished but kept. One home
+(`forest.STATUS_VOCABULARY`), so `split_content`/`join_content` accept
+it immediately; the UI gains the segment in the control, a gray dot
+and chip (`#8f8f8f` — darker than the plain dot's light gray, so the
+two don't blur), and the rotate cycle extends to wrap: todo →
+doing → done → archived → todo. DESIGN.md's "fixed 3, forever" is now
+"fixed 4" with the change noted, and its stale "capture keys are gone"
+line was corrected to the restored two-key act. 147 tests passing.
+
+**25. The archive-done button** (`commit pending`)
+The status row gains **archive done** — quiet text, pushed to the
+row's right end — which turns every direct child with status done into
+archived in one click. Direct children only, no cascade: a done
+grandchild stays done. It shows only when a direct child is done, and
+disappears once nothing is. One home in the store
+(`archive_done_children`), one endpoint (`POST …/archive-done`), and
+DESIGN.md's write list now notes it as way 1 in bulk (set the status
+line). 150 tests passing.
 
 ## 2026-11-26
 
