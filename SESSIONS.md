@@ -93,6 +93,13 @@ padding, so the ring renders inside the clip and the cards stay
 aligned with the input; the padding leaks invisibly when collapsed
 (the panel is transparent).
 
+**21. A favicon** (`commit pending`)
+The seedling mark, hand-drawn as an SVG in the app's own palette — the
+paper-green rounded square of the cards, the stem in the link green
+(`#33754a`), the leaves in the done-dot green (`#6fb389`). Linked from
+`index.html` and served from `public/`; vector, so it stays crisp from
+the 96px bookmark down to the 16px tab.
+
 ## 2026-11-26
 
 **1. Smooth navigation transitions**
