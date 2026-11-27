@@ -151,7 +151,7 @@ disappears once nothing is. One home in the store
 DESIGN.md's write list now notes it as way 1 in bulk (set the status
 line). 150 tests passing.
 
-**26. The delete-archived button** (`commit pending`)
+**26. The delete-archived button** (`278c650`)
 To the right of archive done, **delete archived** — only when a direct
 child is archived — deletes them all, each with its whole subtree (the
 clean two-file delete, way 3 in bulk). It confirms the same way a
@@ -161,6 +161,22 @@ in the store (`delete_archived_children`), one endpoint (`POST …/
 delete-archived`). The row's buttons sit in one right-aligned group
 (`.row-actions`) — the auto margin lives on the group, so the pair
 pushes right whichever of the two is visible. 153 tests passing.
+
+**27. The hide-archived toggle** (`commit pending`)
+The settings page gains a toggle switch: **hide archived children** —
+a view preference stored per forest in the settings file (the whole
+file is written back, so the kt launcher's keys survive). When on, the
+store filters at the source — `read_node` and `roots()` skip archived
+children and their dots via one shared helper (`_visible_statuses`),
+and the counts shrink to the visible — so bullets, cards, and counts
+agree everywhere. The payload still reports the true count
+(`n_archived`), so **delete archived** keeps its signal, and the
+delete path reads statuses directly from the prose: the preference
+hides children from the view, never from the files. A `GET …/archived`
+listing (preference-blind) feeds the confirm. 159 tests passing. The
+row's bulk buttons carry their counts — **archive done (2)**, **delete
+archived (1)** — and the settings page groups its two items behind a
+dashed separator.
 
 ## 2026-11-26
 

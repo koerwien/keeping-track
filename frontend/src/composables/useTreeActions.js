@@ -121,12 +121,13 @@ export function useTreeActions({
   })
 
   // status row: delete every archived child — each one's whole subtree
-  // goes, so it confirms the same way a single delete does
+  // goes, so it confirms the same way a single delete does. The
+  // archived list comes from the server: the view preference may hide
+  // these children from the payloads
   const deleteArchived = loud(async () => {
-    const archived = node.value.children.filter((c) => c.status === 'archived')
+    const archived = await api.archived(node.value.stem)
     if (!archived.length) return
-    const sizes = await Promise.all(archived.map((c) => api.size(c.stem)))
-    const total = sizes.reduce((sum, { size }) => sum + size, 0)
+    const total = archived.reduce((sum, c) => sum + c.size, 0)
     const rest = total - archived.length
     const extra =
       rest > 0

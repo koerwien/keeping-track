@@ -32,10 +32,10 @@ const emit = defineEmits([
   'delete-archived',
 ])
 
-// the archive-done button: only worth showing when a direct child is done
-const hasDoneChild = computed(() => props.node.children.some((c) => c.status === 'done'))
-// the delete-archived button: only when a direct child is archived
-const hasArchivedChild = computed(() => props.node.children.some((c) => c.status === 'archived'))
+// the status row's bulk buttons: the counts drive both the visibility
+// and the parenthesis — archived counted preference-blind (n_archived)
+const doneCount = computed(() => props.node.children.filter((c) => c.status === 'done').length)
+const archivedCount = computed(() => props.node.n_archived)
 
 // the family panel: collapsed until the strip is hovered, clicked, or
 // dragged over — mouseenter never fires mid-drag, so dragenter opens it
@@ -140,20 +140,20 @@ watch(
       </div>
       <div class="row-actions">
         <button
-          v-if="hasDoneChild"
+          v-if="doneCount"
           class="archive-done"
           title="turn every done child into archived — direct children only, no cascade down the tree"
           @click="emit('archive-done')"
         >
-          archive done
+          archive done ({{ doneCount }})
         </button>
         <button
-          v-if="hasArchivedChild"
+          v-if="archivedCount"
           class="delete-archived"
           title="delete every archived child — each one's whole subtree goes with it"
           @click="emit('delete-archived')"
         >
-          delete archived
+          delete archived ({{ archivedCount }})
         </button>
       </div>
     </div>

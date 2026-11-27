@@ -81,6 +81,29 @@ def test_delete_archived_endpoint(client):
     node = client.get("/api/node/root").json()
     assert [c["name"] for c in node["children"]] == ["todo kid"]
 
+
+def test_hide_archived_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "archived kid", "status": "archived"})
+    client.post("/api/capture", json={"parent": "root", "name": "todo kid", "status": "todo"})
+    # default: archived children visible
+    node = client.get("/api/node/root").json()
+    assert len(node["children"]) == 2
+    r = client.put("/api/hide-archived", json={"active": True})
+    assert r.status_code == 200
+    # hidden from the payload, still counted
+    node = client.get("/api/node/root").json()
+    assert [c["name"] for c in node["children"]] == ["todo kid"]
+    assert node["n_archived"] == 1
+    # the state carries the preference
+    assert client.get("/api/state").json()["hide_archived"] is True
+    # the archived listing ignores the preference
+    listed = client.get("/api/node/root/archived").json()
+    assert [c["name"] for c in listed] == ["archived kid"]
+    # and the delete still reaches the hidden child
+    r = client.post("/api/node/root/delete-archived")
+    assert r.json()["deleted"] == 1
+
     # "—" removes the line: the file de-taskifies
     client.patch("/api/node/n", json={"status": None})
     node = client.get("/api/node/n").json()

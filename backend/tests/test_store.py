@@ -776,6 +776,68 @@ def test_delete_archived_children_with_nothing_archived(store):
     assert store.delete_archived_children("root") == 0
 
 
+# --- the hide-archived view preference ---
+
+def test_hide_archived_default_off(store):
+    store.capture(None, "root")
+    store.capture("root", "archived kid", "archived")
+    node = store.read_node("root")
+    assert [c["name"] for c in node["children"]] == ["archived kid"]
+    assert node["n_archived"] == 1
+    assert store.get_state()["hide_archived"] is False
+
+
+def test_hide_archived_filters_children_dots_and_counts(store):
+    store.capture(None, "root")
+    store.capture("root", "archived kid", "archived")
+    store.capture("root", "todo kid", "todo")
+    store.capture("root_todo kid", "archived grand", "archived")
+    store.capture("root_todo kid", "done grand", "done")
+    store.set_hide_archived(True)
+    node = store.read_node("root")
+    # the archived child is gone from the cards, but the count survives
+    assert [c["name"] for c in node["children"]] == ["todo kid"]
+    assert node["n_archived"] == 1
+    # archived grandchildren are gone from the bullets and the counts
+    kid = node["children"][0]
+    assert kid["statuses"] == ["done"]
+    assert kid["n_children"] == 1
+    # and home's root cards agree
+    root_card = next(r for r in store.roots() if r["stem"] == "root")
+    assert root_card["statuses"] == ["todo"]
+    assert root_card["n_children"] == 1
+
+
+def test_hide_archived_persists_per_forest(store):
+    store.capture(None, "root")
+    store.set_hide_archived(True)
+    assert store.get_state()["hide_archived"] is True
+    # the whole-file write preserves the other keys
+    assert "current" in store._read_state()
+
+
+def test_delete_archived_reaches_hidden_children(store):
+    store.capture(None, "root")
+    store.capture("root", "archived kid", "archived")
+    store.capture("root_archived kid", "grand kid", "done")
+    store.set_hide_archived(True)
+    # the payload hides the child; the delete still reaches it
+    assert store.read_node("root")["children"] == []
+    assert store.delete_archived_children("root") == 2
+    assert not store.exists("root_archived kid")
+    assert not store.exists("root_archived kid_grand kid")
+    assert "- archived kid" not in store.read_raw("root")
+
+
+def test_archived_children_listing_ignores_the_preference(store):
+    store.capture(None, "root")
+    store.capture("root", "archived kid", "archived")
+    store.capture("root_archived kid", "grand kid", "done")
+    store.set_hide_archived(True)
+    listed = store.archived_children("root")
+    assert [(c["name"], c["size"]) for c in listed] == [("archived kid", 2)]
+
+
 def test_set_nodes_dir_switches_forest(store):
     store.capture(None, "in-the-old")
     store.set_state("in-the-old")

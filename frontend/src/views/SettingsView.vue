@@ -1,10 +1,19 @@
 <script setup>
-// the settings page: the forest's location and every folder ever chosen
+// the settings page: the forest's location, every folder ever chosen,
+// and the view preferences
 defineProps({
   nodesDir: { type: String, required: true },
   forests: { type: Array, required: true },
+  hideArchived: { type: Boolean, default: false },
 })
-const emit = defineEmits(['leave', 'browse', 'switch-forest', 'remove-forest', 'open-dir'])
+const emit = defineEmits([
+  'leave',
+  'browse',
+  'switch-forest',
+  'remove-forest',
+  'open-dir',
+  'toggle-hide-archived',
+])
 </script>
 
 <template>
@@ -55,6 +64,27 @@ const emit = defineEmits(['leave', 'browse', 'switch-forest', 'remove-forest', '
       Every folder you have ever chosen, each remembering its own last
       position — pick one to switch. <b>choose</b> walks the real
       filesystem for anything new.
+    </p>
+
+    <hr class="settings-sep" />
+
+    <h2 class="settings-title">archived children</h2>
+    <div class="setting-row">
+      <span class="setting-text">hide archived children</span>
+      <button
+        class="switch"
+        :class="{ active: hideArchived }"
+        role="switch"
+        :aria-checked="hideArchived"
+        :title="hideArchived ? 'show archived children again' : 'hide archived children from the bullets and the cards'"
+        @click="emit('toggle-hide-archived')"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <p class="settings-hint">
+      A view of the current forest: hidden children stay in their files,
+      and <b>delete archived</b> on a node page still reaches them.
     </p>
   </div>
 </template>

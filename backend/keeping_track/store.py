@@ -66,28 +66,30 @@ class Store:
     # --- nodes ---
 
     def read_node(self, stem: str) -> dict:
+        hide = self._hide_archived()
         raw = self.read_raw(stem)
         status, prose = forest.split_content(raw)
         path = forest.parse(stem)
         children = []
+        n_archived = 0
         for name in forest.child_names(prose):
             cstem = forest.child_stem(stem, name)
             craw = self.read_raw(cstem)
             cstatus, cprose = forest.split_content(craw)
-            # each dot on the card is one direct child's status, in order
-            statuses = []
-            for gname in forest.child_names(cprose):
-                graw = self.read_raw(forest.child_stem(cstem, gname))
-                gstatus, _ = forest.split_content(graw)
-                statuses.append(gstatus)
+            if cstatus == "archived":
+                n_archived += 1
+                if hide:
+                    continue  # the view preference: hidden from bullets and cards
+            statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
             children.append({
                 "name": name,
                 "stem": cstem,
                 "status": cstatus,
                 "exists": craw is not None,  # False → a ghost child
                 "hint": self._hint(cprose),  # subtle content hint
-                # direct children, written or not (ghosts count)
-                "n_children": len(forest.child_names(cprose)),
+                # direct children, written or not (ghosts count) — the
+                # visible ones when archived are hidden
+                "n_children": len(forest.child_names(cprose)) - n_hidden,
                 "statuses": statuses,
             })
         return {
@@ -103,6 +105,9 @@ class Store:
             "prose": prose,
             "children": children,
             "exists": raw is not None,
+            # the true archived count, filter or not — the delete-archived
+            # button's signal
+            "n_archived": n_archived,
         }
 
     @staticmethod
@@ -181,6 +186,21 @@ class Store:
         _, prose = forest.split_content(raw)
         self.write_raw(stem, forest.join_content(status, prose))
 
+    def _visible_statuses(self, stem: str, prose: str, hide: bool) -> tuple[list, int]:
+        """One dot per direct child's status, in order — archived hidden
+        from the bullets when the view preference says so. Returns the
+        statuses and how many were hidden."""
+        statuses = []
+        n_hidden = 0
+        for name in forest.child_names(prose):
+            craw = self.read_raw(forest.child_stem(stem, name))
+            cstatus, _ = forest.split_content(craw)
+            if hide and cstatus == "archived":
+                n_hidden += 1
+                continue
+            statuses.append(cstatus)
+        return statuses, n_hidden
+
     def archive_done_children(self, stem: str) -> list[str]:
         """Every direct child whose status is done becomes archived — the
         direct children only, no cascade: their own subtrees are
@@ -197,13 +217,38 @@ class Store:
         """Every direct child whose status is archived is deleted — the
         clean two-file delete: its whole subtree goes, its dash line is
         scratched from this node's text. Returns the number of files
-        removed."""
-        node = self.read_node(stem)
+        removed. Reads the statuses directly: the view preference may
+        hide archived children from the payloads, never from here."""
+        raw = self.read_raw(stem)
+        if raw is None:
+            return 0
+        _, prose = forest.split_content(raw)
         count = 0
-        for child in node["children"]:
-            if child["status"] == "archived":
-                count += self.delete(child["stem"])
+        for name in forest.child_names(prose):
+            cstem = forest.child_stem(stem, name)
+            cstatus, _ = forest.split_content(self.read_raw(cstem))
+            if cstatus == "archived":
+                count += self.delete(cstem)
         return count
+
+    def archived_children(self, stem: str) -> list[dict]:
+        """Every direct child whose status is archived — regardless of
+        the view preference. The delete-archived confirm's source."""
+        raw = self.read_raw(stem)
+        if raw is None:
+            return []
+        _, prose = forest.split_content(raw)
+        out = []
+        for name in forest.child_names(prose):
+            cstem = forest.child_stem(stem, name)
+            cstatus, _ = forest.split_content(self.read_raw(cstem))
+            if cstatus == "archived":
+                out.append({
+                    "name": name,
+                    "stem": cstem,
+                    "size": self.subtree_size(cstem),
+                })
+        return out
 
     # --- capture & delete ---
 
@@ -462,22 +507,21 @@ class Store:
         A stable order on purpose: status edits and prose saves touch the
         files, and the view must not reorder itself under the cursor."""
         out = []
+        hide = self._hide_archived()
         for path in self.nodes.glob("*.txt"):
             stem = path.stem
             if not forest.is_root(stem):
                 continue
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
-            statuses = []
-            for name in forest.child_names(prose):
-                craw = self.read_raw(forest.child_stem(stem, name))
-                cstatus, _ = forest.split_content(craw)
-                statuses.append(cstatus)
+            statuses, n_hidden = self._visible_statuses(stem, prose, hide)
             out.append({
                 "stem": stem,
                 "name": forest.parse(stem)[0],
                 "status": status,
                 "hint": self._hint(prose),
-                "n_children": len(forest.child_names(prose)),
+                # direct children, written or not — the visible ones when
+                # archived are hidden
+                "n_children": len(forest.child_names(prose)) - n_hidden,
                 "statuses": statuses,
             })
         out.sort(key=lambda r: r["name"].lower())
@@ -580,7 +624,8 @@ class Store:
 
     def get_state(self) -> dict:
         """The API's view: the current forest's path and last position,
-        plus the list of every forest ever chosen."""
+        plus the list of every forest ever chosen, and its view
+        preference."""
         state = self._read_state()
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
@@ -588,6 +633,7 @@ class Store:
             "last_position": entry.get("last_position"),
             "nodes_dir": current,
             "forests": forests,
+            "hide_archived": bool(entry.get("hide_archived")),
         }
 
     def set_state(self, last_position: str | None) -> None:
@@ -600,6 +646,28 @@ class Store:
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)
+
+    def set_hide_archived(self, active: bool) -> None:
+        """Record the view preference for the CURRENT forest — the whole
+        file is written back, so the kt launcher's keys survive."""
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        entry["hide_archived"] = active
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+
+    def _hide_archived(self) -> bool:
+        """The current forest's view preference: archived children hidden
+        from the bullets and the cards?"""
+        state = self._read_state()
+        current = self._current(state)
+        entry = next(
+            (f for f in state.get("forests", []) if f.get("nodes_dir") == current),
+            None,
+        )
+        return bool(entry and entry.get("hide_archived"))
 
     def set_nodes_dir(self, dir_str: str) -> str:
         """Switch the forest: resolve the path (expanduser; relative paths

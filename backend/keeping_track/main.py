@@ -37,6 +37,10 @@ class MoveBody(BaseModel):
     parent: str | None = None
 
 
+class HideArchivedBody(BaseModel):
+    active: bool
+
+
 class StateBody(BaseModel):
     last_position: str | None = None
 
@@ -213,6 +217,19 @@ def create_app(
         count = store.delete_archived_children(stem)
         await broadcast({"type": "changed", "stems": [stem]})
         return {"deleted": count}
+
+    @app.get("/api/node/{stem}/archived")
+    async def archived_children(stem: str):
+        """The archived direct children, regardless of the view
+        preference — the delete-archived confirm's source."""
+        return store.archived_children(stem)
+
+    @app.put("/api/hide-archived")
+    async def put_hide_archived(body: HideArchivedBody):
+        store.set_hide_archived(body.active)
+        # the payloads change shape: every view re-renders
+        await broadcast({"type": "changed", "stems": []})
+        return {"active": body.active}
 
     @app.post("/api/capture")
     async def capture(body: CaptureBody):
