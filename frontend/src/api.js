@@ -33,6 +33,7 @@ export const api = {
   openDir: (dir) => request('/api/open-dir', json('POST', { dir })),
   browse: (dir) => request(`/api/browse${dir ? `?dir=${enc(dir)}` : ''}`),
   move: (stem, parent) => request(`/api/node/${enc(stem)}/move`, json('POST', { parent })),
+  merge: (stem) => request(`/api/node/${enc(stem)}/merge`, { method: 'POST' }),
   remove: (stem) => request(`/api/node/${enc(stem)}`, { method: 'DELETE' }),
   size: (stem) => request(`/api/node/${enc(stem)}/size`),
   orphans: () => request('/api/orphans'),

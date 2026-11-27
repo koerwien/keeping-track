@@ -213,6 +213,12 @@ def create_app(
         await broadcast({"type": "changed", "stems": [stem, new_stem]})
         return {"stem": new_stem}
 
+    @app.post("/api/node/{stem}/merge")
+    async def merge_node(stem: str):
+        parent = store.merge(stem)
+        await broadcast({"type": "changed", "stems": [stem, parent]})
+        return {"parent": parent}
+
     @app.delete("/api/node/{stem}")
     async def delete_node(stem: str):
         count = store.delete(stem)

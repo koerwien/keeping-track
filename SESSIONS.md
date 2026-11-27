@@ -7,7 +7,7 @@ they land, without being asked.
 
 ## 2026-11-27
 
-**14. The family, collapsed** (`commit pending`)
+**14. The family, collapsed** (`720be54`)
 The node page reads as *this node* now: the subnodes and the capture
 box hide behind a quiet one-line strip under the prose — the family's
 dots plus a child count, or an "add a child" hint when there are none
@@ -21,6 +21,25 @@ collapses it again, except while the panel holds the focus: typing in
 the capture box never gets yanked away. The hidden panel is `inert`,
 so the capture input never takes an invisible keyboard focus. A new
 node starts closed again (`familyOpen` resets on the stem).
+
+**15. Merge into the parent** (`commit pending`)
+`⤓ merge` dissolves the current node into its parent — the inverse of
+capture: the prose block (dash lines and all, so the subnodes
+re-parent) joins the parent's prose on its own lines, the dash line is
+scratched, the file deleted, and materialized subnodes cascade-rename
+to the new lineage. Name clashes auto-rename like a move — the check
+covers both sibling names and files already sitting at the target stem
+(so the rename never clobbers), while the node's own stem is excluded:
+it is freed by the unlink, and the file goes **before** the cascade so
+a subnode named like the node itself can take the stem over. The
+status is dropped — two chips into one has no honest answer; the
+confirm says so. One `POST /api/node/<stem>/merge`, the UI lands on
+the parent afterwards. The merge's own broadcast targets the node
+being left, so `refresh()` now drops a response whose stem no longer
+matches — a stale ghost must never clobber the navigation (delete and
+rename broadcast the same way). DESIGN.md gains §3.4 and the write
+list; the stale "re-parenting stays out" non-goal is gone (move has
+existed since drag & drop). 126 tests passing.
 
 ## 2026-11-26
 

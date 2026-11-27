@@ -125,6 +125,22 @@ def test_move_to_root_endpoint(client):
     assert client.get("/api/node/root").json()["children"] == []
 
 
+def test_merge_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
+    client.put("/api/node/root_kid", json={"prose": "hello\n"})
+    r = client.post("/api/node/root_kid/merge")
+    assert r.status_code == 200
+    assert r.json() == {"parent": "root"}
+    # the note is gone; its text joined the parent
+    assert client.get("/api/node/root_kid").json()["exists"] is False
+    node = client.get("/api/node/root").json()
+    assert "hello" in node["prose"]
+    assert node["children"] == []
+    # merging a root is refused
+    assert client.post("/api/node/root/merge").status_code == 400
+
+
 def test_move_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     client.post("/api/capture", json={"parent": None, "name": "other"})

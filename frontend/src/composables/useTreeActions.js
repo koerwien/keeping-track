@@ -65,6 +65,29 @@ export function useTreeActions({
     setNode(await api.node(stem))
   })
 
+  const mergeIntoParent = loud(async () => {
+    const n = node.value
+    if (!n.parent) return
+    const parentName = n.crumbs[n.crumbs.length - 2].name
+    // the merge drops the node's status: the parent keeps its own
+    const statusNote = n.status
+      ? '\n\nIts status goes — the parent keeps its own.'
+      : ''
+    if (
+      !confirm(
+        `Merge “${n.name}” into “${parentName}”?` +
+          '\n\nIts text joins the parent and its subnodes follow.' +
+          statusNote +
+          '\n\nThis cannot be undone.'
+      )
+    )
+      return
+    // the merge reads this node's file — pending prose edits land first
+    await flushSave()
+    const { parent } = await api.merge(n.stem)
+    openStem(parent)
+  })
+
   const delChild = loud(async (child) => {
     if (!(await confirmDelete(child))) return
     // the scratch edits THIS node's prose — save pending edits first
@@ -90,5 +113,5 @@ export function useTreeActions({
     await api.setStatus(c.stem, next)
   })
 
-  return { del, renameNode, moveToRoot, delChild, delRoot, setStatus, rotateStatus }
+  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus }
 }

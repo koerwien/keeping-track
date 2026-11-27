@@ -14,6 +14,7 @@ const emit = defineEmits([
   'up',
   'open',
   'move-to-root',
+  'merge',
   'rename',
   'del',
   'go-settings',
@@ -71,6 +72,14 @@ watch(
           @click="emit('move-to-root')"
         >
           ⤒ root
+        </button>
+        <button
+          v-if="node.parent"
+          class="btn"
+          title="merge into the parent — its text joins the parent, its subnodes follow"
+          @click="emit('merge')"
+        >
+          ⤓ merge
         </button>
         <button class="btn" title="rename — cascades through descendant filenames" @click="emit('rename')">✎ rename</button>
         <button class="btn danger" title="the clean two-file delete" @click="emit('del')">✕ del</button>

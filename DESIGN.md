@@ -279,6 +279,27 @@ Consequences, accepted:
   delete is permanent. (Put the folder back under git and history is
   the undo again.)
 
+### 3.4 Merge — dissolve into the parent
+
+`⤓ merge` (one confirm dialog) dissolves the current node into its
+parent — the inverse of capture:
+
+1. the node's prose — dash lines and all, so its subnodes re-parent to
+   the grandparent — joins the parent's prose on its own lines;
+2. its dash line is scratched and its file deleted;
+3. its materialized subnodes cascade-rename to the new lineage, name
+   clashes auto-renaming (`x, x 2, …`) like a move.
+
+Consequences, accepted:
+
+- **The status is dropped.** The parent has one status of its own;
+  merging two chips into one has no honest answer. The confirm says so
+  when the node carries one.
+- **The name is freed.** The node's own dash line is scratched first,
+  so a subnode named like the node itself can take the stem over.
+- A **root** cannot merge (there is no parent); the button only shows
+  under a parent.
+
 ## 4. Stack
 
 ```text
@@ -320,7 +341,7 @@ Consequences, accepted:
 ### 4.1 The complete write list
 
 For honesty's sake (principle 4), the app writes files **only ever**
-in these four ways:
+in these ways:
 
 1. set or remove the `status:` line (segmented control);
 2. capture: append one `- ` line at the end of the parent — the child
@@ -330,17 +351,19 @@ in these four ways:
 4. save the prose block exactly as the user typed it in the
    textarea — following dash-line edits: a changed line renames the
    child (files cascade), an inserted line stays a ghost, a deleted
-   line deletes its subtree (confirmed in the UI first).
+   line deletes its subtree (confirmed in the UI first);
+5. move: re-parent a node — the dash lines are rewritten, the file
+   cascade renames (⤒ root, drag & drop);
+6. merge: dissolve a node into its parent — the prose block joins the
+   parent, the file is deleted, the subnodes cascade-rename (§3.4).
 
-Everything else — moves, repairs, re-parenting — is terminal work that
-the app only *follows* (via the watcher), never performs.
+Everything else — arbitrary external edits and repairs — is terminal
+work that the app only *follows* (via the watcher), never performs.
 
 ## 5. Non-goals (V1, deliberately absent)
 
 - No tree sidebar, no global tree view — home + one node at a time.
 - No cross-tree queries ("all `doing`"), no fuzzy jump palette.
-- No in-app *move* — an edited dash line simply orphans +
-  ghosts (3.2). Rename IS implemented (3.2); re-parenting stays out.
 - No due dates, tags, priorities, reminders, recurrence.
 - No `dropped` status, no trash, no undelete — a delete is permanent
   (`nodes/` is gitignored by choice).

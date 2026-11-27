@@ -138,7 +138,7 @@ const openDir = loud(async (dir) => {
 })
 
 // --- edits to the tree: delete, rename, move, status ---
-const { del, renameNode, moveToRoot, delChild, delRoot, setStatus, rotateStatus } =
+const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus } =
   useTreeActions({ node, setNode, refreshHome, flushSave, openStem, goHome })
 
 // --- drag & drop: drop a card onto another to re-parent it ---
@@ -159,8 +159,14 @@ const submitCapture = loud(async () => {
 // --- websocket push: external edits re-render the view ---
 async function refresh() {
   if (view.value === 'node' && node.value) {
-    const data = await api.node(node.value.stem)
-    if (!dirty.value) setNode(data) // don't clobber unsaved edits
+    const stem = node.value.stem
+    const data = await api.node(stem)
+    // the merge, delete, and rename broadcasts all target the node
+    // being LEFT: the user may have navigated meanwhile, so a stale
+    // response must never clobber the newer node — and unsaved edits
+    // are never clobbered either
+    if (node.value?.stem !== stem || dirty.value) return
+    setNode(data)
   } else if (view.value === 'home') {
     await refreshHome()
   }
@@ -228,6 +234,7 @@ onBeforeUnmount(() => {
       @up="goUp"
       @open="openStem"
       @move-to-root="moveToRoot"
+      @merge="mergeIntoParent"
       @rename="renameNode"
       @del="del"
       @go-settings="goSettings"
