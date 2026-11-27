@@ -750,6 +750,32 @@ def test_archive_done_children_with_nothing_done(store):
     assert store.archive_done_children("root") == []
 
 
+def test_delete_archived_children(store):
+    store.capture(None, "root")
+    store.capture("root", "archived kid", "archived")
+    store.capture("root", "second kid", "archived")
+    store.capture("root", "todo kid", "todo")
+    store.capture("root_archived kid", "grand kid", "done")
+    removed = store.delete_archived_children("root")
+    # each archived child's whole subtree goes: kid + grand = 2, second = 1
+    assert removed == 3
+    assert not store.exists("root_archived kid")
+    assert not store.exists("root_archived kid_grand kid")
+    assert not store.exists("root_second kid")
+    assert store.exists("root_todo kid")
+    # the dash lines are scratched from the parent's text
+    raw = store.read_raw("root")
+    assert "archived kid" not in raw
+    assert "second kid" not in raw
+    assert "- todo kid" in raw
+
+
+def test_delete_archived_children_with_nothing_archived(store):
+    store.capture(None, "root")
+    store.capture("root", "todo kid", "todo")
+    assert store.delete_archived_children("root") == 0
+
+
 def test_set_nodes_dir_switches_forest(store):
     store.capture(None, "in-the-old")
     store.set_state("in-the-old")

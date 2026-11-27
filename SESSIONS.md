@@ -130,7 +130,7 @@ dots alike. Also restored: the card's `.kids-n` style, deleted with the
 strip's count in 22 but still used by the card — its only count
 display.
 
-**24. The archived status** (`commit pending`)
+**24. The archived status** (`e2a9e9d`)
 The vocabulary grows to a fixed 4: `todo · doing · done · archived` —
 the put-away state for nodes that are finished but kept. One home
 (`forest.STATUS_VOCABULARY`), so `split_content`/`join_content` accept
@@ -141,7 +141,7 @@ doing → done → archived → todo. DESIGN.md's "fixed 3, forever" is now
 "fixed 4" with the change noted, and its stale "capture keys are gone"
 line was corrected to the restored two-key act. 147 tests passing.
 
-**25. The archive-done button** (`commit pending`)
+**25. The archive-done button** (`e2a9e9d`)
 The status row gains **archive done** — quiet text, pushed to the
 row's right end — which turns every direct child with status done into
 archived in one click. Direct children only, no cascade: a done
@@ -150,6 +150,17 @@ disappears once nothing is. One home in the store
 (`archive_done_children`), one endpoint (`POST …/archive-done`), and
 DESIGN.md's write list now notes it as way 1 in bulk (set the status
 line). 150 tests passing.
+
+**26. The delete-archived button** (`commit pending`)
+To the right of archive done, **delete archived** — only when a direct
+child is archived — deletes them all, each with its whole subtree (the
+clean two-file delete, way 3 in bulk). It confirms the same way a
+single delete does: the names or count, what the subtrees hold, and
+that it cannot be undone; on hover it takes the danger tint. One home
+in the store (`delete_archived_children`), one endpoint (`POST …/
+delete-archived`). The row's buttons sit in one right-aligned group
+(`.row-actions`) — the auto margin lives on the group, so the pair
+pushes right whichever of the two is visible. 153 tests passing.
 
 ## 2026-11-26
 

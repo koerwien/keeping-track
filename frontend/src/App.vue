@@ -138,7 +138,7 @@ const openDir = loud(async (dir) => {
 })
 
 // --- edits to the tree: delete, rename, move, status ---
-const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone } =
+const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived } =
   useTreeActions({ node, setNode, refreshHome, flushSave, openStem, goHome })
 
 // --- drag & drop: drop a card onto another to re-parent it ---
@@ -240,6 +240,7 @@ onBeforeUnmount(() => {
       @go-settings="goSettings"
       @set-status="setStatus"
       @archive-done="archiveDone"
+      @delete-archived="deleteArchived"
       @prose-input="onProseInput"
       @prose-blur="flushSave"
       @del-child="delChild"

@@ -70,6 +70,17 @@ def test_archive_done_endpoint(client):
     statuses = {c["name"]: c["status"] for c in node["children"]}
     assert statuses == {"done kid": "archived", "todo kid": "todo"}
 
+
+def test_delete_archived_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "archived kid", "status": "archived"})
+    client.post("/api/capture", json={"parent": "root", "name": "todo kid", "status": "todo"})
+    r = client.post("/api/node/root/delete-archived")
+    assert r.status_code == 200
+    assert r.json()["deleted"] == 1
+    node = client.get("/api/node/root").json()
+    assert [c["name"] for c in node["children"]] == ["todo kid"]
+
     # "—" removes the line: the file de-taskifies
     client.patch("/api/node/n", json={"status": None})
     node = client.get("/api/node/n").json()

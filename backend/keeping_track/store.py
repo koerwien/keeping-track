@@ -193,6 +193,18 @@ class Store:
                 changed.append(child["stem"])
         return changed
 
+    def delete_archived_children(self, stem: str) -> int:
+        """Every direct child whose status is archived is deleted — the
+        clean two-file delete: its whole subtree goes, its dash line is
+        scratched from this node's text. Returns the number of files
+        removed."""
+        node = self.read_node(stem)
+        count = 0
+        for child in node["children"]:
+            if child["status"] == "archived":
+                count += self.delete(child["stem"])
+        return count
+
     # --- capture & delete ---
 
     def capture(

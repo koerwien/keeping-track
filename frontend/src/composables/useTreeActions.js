@@ -120,5 +120,24 @@ export function useTreeActions({
     if (stems.length) setNode(await api.node(node.value.stem))
   })
 
-  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone }
+  // status row: delete every archived child — each one's whole subtree
+  // goes, so it confirms the same way a single delete does
+  const deleteArchived = loud(async () => {
+    const archived = node.value.children.filter((c) => c.status === 'archived')
+    if (!archived.length) return
+    const sizes = await Promise.all(archived.map((c) => api.size(c.stem)))
+    const total = sizes.reduce((sum, { size }) => sum + size, 0)
+    const rest = total - archived.length
+    const extra =
+      rest > 0
+        ? `\n\nTheir subtrees hold ${rest} more node${rest === 1 ? '' : 's'} — they go too.`
+        : ''
+    const label =
+      archived.length === 1 ? `“${archived[0].name}”` : `${archived.length} archived nodes`
+    if (!confirm(`Delete ${label}?${extra}\n\nThis cannot be undone.`)) return
+    const { deleted } = await api.deleteArchived(node.value.stem)
+    if (deleted) setNode(await api.node(node.value.stem))
+  })
+
+  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived }
 }

@@ -254,7 +254,9 @@ surveying.
   chip rotates through all four, wrapping to todo. The status row also
   has **archive done** (right-aligned, only when a direct child is
   done): every done child becomes archived in one click — direct
-  children only, no cascade down the tree.
+  children only, no cascade down the tree. To its right, **delete
+  archived** (only when a direct child is archived) deletes them all,
+  each with its subtree, behind one confirm.
 
 ### 3.3 Delete — the clean two-file delete
 
@@ -356,7 +358,9 @@ in these ways:
 2. capture: append one `- ` line at the end of the parent — the child
    stays unwritten (on home, capture also creates the root file);
 3. delete: remove the node's whole subtree of files + scratch its
-   dash line;
+   dash line — the **delete archived** button is way 3 in bulk: every
+   direct archived child is deleted, each with its subtree (confirmed
+   in the UI first);
 4. save the prose block exactly as the user typed it in the
    textarea — following dash-line edits: a changed line renames the
    child (files cascade), an inserted line stays a ghost, a deleted

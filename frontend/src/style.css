@@ -393,9 +393,17 @@ body {
   margin-bottom: 14px;
 }
 
-/* the archive-done button: quiet text, pushed to the row's right end */
-.archive-done {
+/* the status row's bulk buttons: one right-aligned group, so the pair
+   pushes right whichever of the two is visible */
+.row-actions {
   margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+
+/* the status row's quiet bulk buttons */
+.archive-done,
+.delete-archived {
   border: none;
   background: none;
   color: var(--faint);
@@ -411,6 +419,12 @@ body {
 .archive-done:hover {
   color: var(--ink);
   background: var(--line);
+}
+
+/* a destructive bulk action gets the danger tint */
+.delete-archived:hover {
+  color: #c04b42;
+  background: #fdf3f1;
 }
 
 .label {

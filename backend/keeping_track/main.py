@@ -208,6 +208,12 @@ def create_app(
             await broadcast({"type": "changed", "stems": [stem, *stems]})
         return {"stems": stems}
 
+    @app.post("/api/node/{stem}/delete-archived")
+    async def delete_archived(stem: str):
+        count = store.delete_archived_children(stem)
+        await broadcast({"type": "changed", "stems": [stem]})
+        return {"deleted": count}
+
     @app.post("/api/capture")
     async def capture(body: CaptureBody):
         stem, created = store.capture(body.parent, body.name, body.status)
