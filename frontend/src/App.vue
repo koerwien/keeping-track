@@ -91,14 +91,12 @@ function goUp() {
 }
 
 // --- keyboard controls: navigation when nothing is being typed ---
-const nodePage = ref(null) // the imperative handle: ArrowDown opens the panel, ArrowUp closes it first
+// (the arrow keys are NodePage's — see the panel keys there)
 useKeyboard({
   view,
   node,
   up: goUp,
   back: leaveSettings,
-  openFamily: () => nodePage.value?.openFamily(),
-  arrowUp: () => nodePage.value?.up(),
 })
 
 // --- the settings page's return path ---
@@ -260,7 +258,6 @@ onBeforeUnmount(() => {
 
     <NodePage
       v-else-if="node"
-      ref="nodePage"
       v-model:capture="capture"
       :node="node"
       :capture-todo="captureTodo"

@@ -1,6 +1,6 @@
 <script setup>
 // the node page: the crumbs, the status, the prose, and the subnodes
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import NodeCard from '../NodeCard.vue'
 import { editableTarget } from '../composables/useKeyboard'
 
@@ -84,28 +84,107 @@ function onZoneLeave() {
   selected.value = -1
 }
 
-// keyboard access: ArrowDown opens the family panel; ArrowUp closes it
-// first — App.vue's key handler reaches both through this handle
-defineExpose({
-  openFamily: () => {
-    familyOpen.value = true
-  },
-  up: onUpClick,
-})
-
-// the panel's keys: ArrowDown opens; open, ArrowLeft/ArrowRight walk
-// the cards (real focus, wrapping), Enter navigates to the selection —
-// nothing happens while an editable element has the focus
+// the panel's keys: closed, ArrowDown opens it and ArrowUp navigates;
+// open, ArrowLeft/ArrowRight walk the cards (real focus, wrapping),
+// ArrowUp/ArrowDown move a row up or down (up from the first row
+// closes), Enter navigates to the selection — nothing happens while an
+// editable element has the focus
 const selected = ref(-1) // the walked card's index, -1 = none
+
+// select a card by index: real focus on it, and the walked index
+// follows — the one home for every selection act
+function select(i) {
+  const cards = panel.value?.querySelectorAll('.cards > li')
+  if (!cards?.length) return
+  selected.value = i
+  cards[i]?.focus()
+}
+
+// the cards grouped into their visual rows: a wrapped grid, so a row is
+// a run of cards sharing an offsetTop
+function cardRows() {
+  const cards = [...(panel.value?.querySelectorAll('.cards > li') ?? [])]
+  const rows = []
+  let top = null
+  for (const card of cards) {
+    if (top === null || Math.abs(card.offsetTop - top) > 2) {
+      rows.push([])
+      top = card.offsetTop
+    }
+    rows[rows.length - 1].push(card)
+  }
+  return rows
+}
+
+// ArrowUp/ArrowDown: a row up or down, keeping the column where the
+// target row has one. Up past the first row closes the panel; at the
+// bottom, ArrowDown stays
+function moveVertical(dir) {
+  const rows = cardRows()
+  const flat = rows.flat()
+  if (!flat.length) {
+    // no cards at all: up closes the panel, down does nothing
+    if (dir < 0) {
+      familyOpen.value = false
+      selected.value = -1
+      closeLatch.value = true
+    }
+    return
+  }
+  const current = document.activeElement
+  const pos = flat.indexOf(current)
+  if (pos < 0) {
+    // nothing walked yet: Up closes, Down enters the list
+    if (dir < 0) {
+      familyOpen.value = false
+      selected.value = -1
+      closeLatch.value = true
+    } else {
+      select(0) // down enters the list at the first card
+    }
+    return
+  }
+  let rowIdx = 0
+  let col = 0
+  rows.forEach((r, i) => {
+    const c = r.indexOf(current)
+    if (c >= 0) {
+      rowIdx = i
+      col = c
+    }
+  })
+  if (dir < 0 && rowIdx === 0) {
+    // up past the top: the panel closes
+    familyOpen.value = false
+    selected.value = -1
+    closeLatch.value = true
+    return
+  }
+  if (dir > 0 && rowIdx === rows.length - 1) return // the bottom: stay
+  const target = rows[rowIdx + dir]
+  select(flat.indexOf(target[Math.min(col, target.length - 1)]))
+}
 
 function onPanelKey(e) {
   if (editableTarget(e)) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (!familyOpen.value) {
+    // the panel is closed: ArrowDown opens it with the first card
+    // already selected, ArrowUp navigates
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       familyOpen.value = true
+      nextTick(() => select(0)) // the cards render with the open
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      emit('up')
     }
+    return
+  }
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    // moveVertical handles no-cards too: up still closes
+    e.preventDefault()
+    moveVertical(e.key === 'ArrowDown' ? 1 : -1)
     return
   }
   const kids = props.node.children
@@ -114,12 +193,10 @@ function onPanelKey(e) {
     e.preventDefault()
     const dir = e.key === 'ArrowRight' ? 1 : -1
     if (selected.value < 0) {
-      selected.value = 0 // both keys start the walk at the first child
+      select(0) // both keys start the walk at the first child
     } else {
-      selected.value = (selected.value + dir + kids.length) % kids.length
+      select((selected.value + dir + kids.length) % kids.length)
     }
-    const cards = panel.value?.querySelectorAll('.cards > li')
-    cards?.[selected.value]?.focus()
     return
   }
   if (e.key === 'Enter' && selected.value >= 0) {

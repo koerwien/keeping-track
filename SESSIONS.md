@@ -178,7 +178,7 @@ row's bulk buttons carry their counts — **archive done (2)**, **delete
 archived (1)** — and the settings page groups its two items behind a
 dashed separator, headlines bumped to 14px ink.
 
-**28. The capture-as-todo toggle** (`commit pending`)
+**28. The capture-as-todo toggle** (`73838d9`)
 A third settings item: **new children are todo** — when on, the
 capture keys swap: ⏎ creates a todo child, ⇧⏎ an unwritten note; when
 off, today's act (⏎ ghost, ⇧⏎ todo). The input's hint mirrors the
@@ -196,30 +196,38 @@ the prose write, adopting existing files as-is. Unchanged lines keep
 their children's states; off, insertions stay ghosts. 166 tests
 passing.
 
-**29. Keyboard controls** (`commit pending`)
+**29. Keyboard controls** (`3ee2268`, `2f5582d`)
 ArrowUp and Escape navigate up — to the parent, home at a root — and
 they work only when no input or textarea is focused: the keydown fires
 on the focused element, so an editable target (or a contenteditable,
 or a modified key) swallows the event and typing wins. Escape also
 leaves the settings page, returning to wherever the gear was opened
-from. ArrowDown opens the family panel: the panel is NodePage's local
-state, so its `openFamily` action is exposed (`defineExpose`) and
-App.vue's key handler reaches it through the template ref — idempotent
-when already open, reset by a node change. ArrowUp (key and button)
-closes the panel first and only a closed panel navigates; Escape
-navigates regardless. ArrowLeft/ArrowRight walk
-the cards when the panel is open: real focus on the card (`tabindex`,
-wrapping both ways), Enter navigates to the selection, and a focused
-card keeps the panel open; the walk resets when the panel closes. The
-editable-guard is one shared helper (`editableTarget`, exported from
-`useKeyboard`). The ↑ close wins over the hover: after a
-deliberate close, the strip's mouseenter is ignored until the mouse
-leaves the zone — Chrome re-fires mouseenter when the layout reflows
-under a stationary cursor, which would otherwise undo the close. One
-home in a new
-composable (`useKeyboard`), reusing `goUp` and `leaveSettings` rather
-than copying them; it listens on the window and detaches on unmount.
-166 tests passing.
+from, and navigates regardless of the panel. The family panel's keys
+are NodePage's local state, all in one `onPanelKey` window listener:
+closed, ArrowDown opens and ArrowUp navigates; open, ArrowLeft/Right
+walk the cards (real focus on the card via `tabindex`, wrapping both
+ways), ArrowDown enters the list and moves a row down, ArrowUp moves a
+row up — closing the panel from the first row or with nothing
+selected — and Enter navigates to the selection. Rows are measured
+from the DOM (`cardRows`, a wrapped grid is a run of cards sharing an
+`offsetTop`); the vertical move keeps the column where the target row
+has one, and ArrowDown stays at the bottom. ArrowDown on a closed
+panel opens it with the first card already selected (`nextTick`, the
+cards render with the open). Every selection act has one home
+(`select(i)`: real focus plus the walked index). A node with no
+children still closes on ArrowUp (`moveVertical` handles the empty
+list). The
+↑ button shares the close-first act (`onUpClick`); the arrow keys no
+longer route through App.vue at all. The ↑ close wins over the
+hover: after a deliberate close,
+the strip's mouseenter is ignored until the mouse leaves the zone —
+Chrome re-fires mouseenter when the layout reflows under a stationary
+cursor, which would otherwise undo the close. The editable-guard is
+one shared helper (`editableTarget`, exported from `useKeyboard`); the
+composable keeps only Escape — re-adding ArrowDown there once made
+every keypress act twice (both window listeners fired; the row-walk
+check went RED with the selection two steps ahead until the arrows
+lived in NodePage alone). 166 tests passing.
 
 Postscript: the switch "didn't react" at first — the capture section
 had been added to the template without declaring its prop and emit in

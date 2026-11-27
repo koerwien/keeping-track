@@ -15,7 +15,12 @@ export function editableTarget(e) {
   )
 }
 
-export function useKeyboard({ view, node, up, back, openFamily, arrowUp }) {
+// Escape maps by view: settings returns, a node goes up — regardless of
+// the panel. The arrow keys are the family panel's keys and live in
+// NodePage, where the panel state is; this composable must not handle
+// them too — both window listeners fire on one keypress, so a second
+// handler would act on every key twice
+export function useKeyboard({ view, node, up, back }) {
   function onKey(e) {
     if (editableTarget(e)) return
     // modified keys are not navigation
@@ -24,17 +29,6 @@ export function useKeyboard({ view, node, up, back, openFamily, arrowUp }) {
       e.preventDefault()
       if (view.value === 'settings') back()
       else if (view.value === 'node' && node.value) up()
-      return
-    }
-    if (e.key === 'ArrowDown' && view.value === 'node' && node.value) {
-      e.preventDefault()
-      openFamily()
-      return
-    }
-    // ArrowUp closes the panel first; only Escape navigates regardless
-    if (e.key === 'ArrowUp' && view.value === 'node' && node.value) {
-      e.preventDefault()
-      arrowUp()
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey))
