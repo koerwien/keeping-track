@@ -1,8 +1,9 @@
 <script setup>
 // the node page: the crumbs, the status, the prose, and the subnodes
+import { ref, watch } from 'vue'
 import NodeCard from '../NodeCard.vue'
 
-defineProps({
+const props = defineProps({
   node: { type: Object, required: true },
   dragging: { type: String, default: null },
   dragOver: { type: String, default: null },
@@ -27,6 +28,26 @@ const emit = defineEmits([
   'drop',
   'submit-capture',
 ])
+
+// the family panel: collapsed until the strip is hovered, clicked, or
+// dragged over — mouseenter never fires mid-drag, so dragenter opens it
+// too. Moving the mouse out of the zone (back above the dot hint)
+// collapses it again — but never while the panel holds the focus, or
+// typing in the capture box would yank it away mid-sentence.
+const familyOpen = ref(false)
+const panel = ref(null)
+
+function onZoneLeave() {
+  if (panel.value?.contains(document.activeElement)) return
+  familyOpen.value = false
+}
+
+watch(
+  () => props.node.stem,
+  () => {
+    familyOpen.value = false
+  },
+)
 </script>
 
 <template>
@@ -88,34 +109,66 @@ const emit = defineEmits([
       placeholder="Free prose. Lines starting with “- ” declare subnodes."
     ></textarea>
 
-    <section v-if="node.children.length" class="subnodes">
-      <h2>subnodes</h2>
-      <ul class="cards">
-        <NodeCard
-          v-for="(c, i) in node.children"
-          :key="i"
-          :item="c"
-          :dragging="dragging === c.stem"
-          :drop-target="dragOver === c.stem"
-          del-title="delete this subnode — its whole subtree is removed"
-          @dragstart="emit('dragstart', $event, c.stem)"
-          @dragend="emit('dragend')"
-          @dragover="emit('dragover', c.stem)"
-          @drop="emit('drop', $event, c)"
-          @open="emit('open', c.stem)"
-          @del="emit('del-child', c)"
-          @rotate="emit('rotate', c)"
-        />
-      </ul>
-    </section>
+    <div class="family-zone" @mouseleave="onZoneLeave">
+      <div class="strip-wrap" :class="{ open: familyOpen }">
+        <div class="strip-clip">
+          <button
+            class="family-strip"
+            title="hover to open"
+            @mouseenter="familyOpen = true"
+            @click="familyOpen = true"
+            @dragenter.prevent="familyOpen = true"
+          >
+            <span class="strip-caret">⌄</span>
+            <template v-if="node.children.length">
+              <span class="kids">
+                <span
+                  v-for="(c, i) in node.children.slice(0, 5)"
+                  :key="i"
+                  class="dot"
+                  :class="c.status || 'plain'"
+                ></span>
+                <span v-if="node.children.length > 5" class="kids-n">{{ node.children.length }}</span>
+              </span>
+              <span class="strip-label">
+                {{ node.children.length }} {{ node.children.length === 1 ? 'child' : 'children' }}
+              </span>
+            </template>
+            <span v-else class="strip-label">add a child</span>
+          </button>
+        </div>
+      </div>
 
-    <div class="capture">
-      <input
-        v-model="capture"
-        placeholder="+ capture …"
-        @keydown.enter.exact.prevent="emit('submit-capture')"
-      />
-      <span class="hint">⏎ add a child</span>
+      <div class="family" :class="{ open: familyOpen }">
+        <div class="family-panel" ref="panel" :inert="!familyOpen">
+          <ul v-if="node.children.length" class="cards">
+            <NodeCard
+              v-for="(c, i) in node.children"
+              :key="i"
+              :item="c"
+              :dragging="dragging === c.stem"
+              :drop-target="dragOver === c.stem"
+              del-title="delete this subnode — its whole subtree is removed"
+              @dragstart="emit('dragstart', $event, c.stem)"
+              @dragend="emit('dragend')"
+              @dragover="emit('dragover', c.stem)"
+              @drop="emit('drop', $event, c)"
+              @open="emit('open', c.stem)"
+              @del="emit('del-child', c)"
+              @rotate="emit('rotate', c)"
+            />
+          </ul>
+
+          <div class="capture">
+            <input
+              v-model="capture"
+              placeholder="+ capture …"
+              @keydown.enter.exact.prevent="emit('submit-capture')"
+            />
+            <span class="hint">⏎ add a child</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>

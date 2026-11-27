@@ -420,12 +420,78 @@ body {
   border-color: var(--line-strong);
 }
 
-.subnodes h2 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+/* the family zone: hover the dot hint and the panel opens beneath it;
+   moving back above the hint collapses it again */
+.family-zone {
+  margin-top: 24px;
+}
+
+/* the dot hint retracts as the panel opens */
+.strip-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.18s ease;
+}
+
+.strip-wrap.open {
+  grid-template-rows: 0fr;
+}
+
+.strip-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.family-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
   color: var(--faint);
-  margin: 24px 0 11px;
+  cursor: pointer;
+}
+
+.family-strip:focus-visible {
+  outline: 3px solid var(--ring);
+  border-color: var(--line-strong);
+}
+
+.strip-caret {
+  font-size: 11px;
+}
+
+.strip-label {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* the revealed family: cards + capture, expanding under the strip */
+.family {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.18s ease;
+}
+
+.family.open {
+  grid-template-rows: 1fr;
+}
+
+.family-panel {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.family .cards {
+  margin-top: 14px;
+}
+
+.family .capture {
+  margin-top: 14px;
 }
 
 .capture {

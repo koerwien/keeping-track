@@ -5,6 +5,23 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-11-27
+
+**14. The family, collapsed** (`commit pending`)
+The node page reads as *this node* now: the subnodes and the capture
+box hide behind a quiet one-line strip under the prose — the family's
+dots plus a child count, or an "add a child" hint when there are none
+(dots read from the children's own statuses, not a second dot
+language). Hover, click, or drag over opens the panel and the strip
+retracts into it (CSS grid-rows transitions, one pattern for both);
+`mouseenter` never fires mid-drag, so the strip listens for
+`dragenter` too — a dragged card expands its future siblings on the
+way in. Moving the mouse out of the zone — back above the dot hint —
+collapses it again, except while the panel holds the focus: typing in
+the capture box never gets yanked away. The hidden panel is `inert`,
+so the capture input never takes an invisible keyboard focus. A new
+node starts closed again (`familyOpen` resets on the stem).
+
 ## 2026-11-26
 
 **1. Smooth navigation transitions**
@@ -113,7 +130,7 @@ ensured on every run; the app-state line now describes the forests
 list. The repo was pushed to GitLab — `origin/main` tracks everything
 through `4ac9ca9` plus this.
 
-**13. One settings file** (`commit pending`)
+**13. One settings file** (`add44fa`)
 `.settings/` — a directory holding `state.json` plus the launcher's
 `instance` token — collapsed into a single gitignored `settings.json`
 at the repo root: `{instance, current, forests}`. Two writers share
