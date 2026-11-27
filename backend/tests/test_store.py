@@ -409,6 +409,70 @@ def test_merge_refuses_missing_nodes(store):
         store.merge("root_nope")
 
 
+# --- the name rule: control characters and long names ---
+
+def test_write_prose_rejects_control_character_names(store):
+    store.capture(None, "root")
+    with pytest.raises(ValueError):
+        store.write_prose("root", "- a\0b\n")
+    # nothing was written: the root's prose is untouched
+    assert store.read_raw("root") == ""
+
+
+def test_write_prose_rejects_long_names(store):
+    store.capture(None, "root")
+    store.write_prose("root", "- other\n")
+    with pytest.raises(ValueError):
+        store.write_prose("root", f"- {'_' * 140}\n")
+    # the whole save is rejected: the existing line survives
+    assert "- other" in store.read_raw("root")
+
+
+def test_long_ghost_line_rejected_at_save(store):
+    store.capture(None, "root")
+    name = "_" * 140
+    with pytest.raises(ValueError):
+        store.write_prose("root", f"- {name}\n")
+    assert store.read_raw("root") == ""
+
+
+def test_hand_edited_long_line_deletable(store):
+    # a dash line the app would never write: it can be deleted, but it
+    # can never resolve, and the delete confirm counts zero files
+    store.capture(None, "root")
+    store.write_prose("root", "- other\n")
+    name = "_" * 140
+    store.write_raw("root", f"- {name}\n- other\n")
+    stem = forest.child_stem("root", name)
+    with pytest.raises(ValueError):
+        store.resolve(stem)
+    assert store.subtree_size(stem) == 0
+    store.write_prose("root", "- other\n")
+    assert name not in store.read_raw("root")
+    assert "- other" in store.read_raw("root")
+
+
+def test_merge_rejects_illegal_child_names(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.write_raw("root_kid", "- a\0b\n")  # hand-edited garbage
+    with pytest.raises(ValueError):
+        store.merge("root_kid")
+    # nothing moved: the parent keeps its dash line, the note survives
+    assert "- kid" in store.read_raw("root")
+    assert store.exists("root_kid")
+
+
+def test_merge_rejects_long_child_names(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.write_raw("root_kid", f"- {'_' * 140}\n")
+    with pytest.raises(ValueError):
+        store.merge("root_kid")
+    assert "- kid" in store.read_raw("root")
+    assert store.exists("root_kid")
+
+
 # --- prose saves follow dash-line edits (an edited line is a rename) ---
 
 def test_write_prose_renames_edited_dash_line(store):

@@ -75,10 +75,19 @@ def child_stem(parent: str | None, name: str) -> str:
     return build(path + [name])
 
 
+CONTROLS = re.compile(r"[\x00-\x1f\x7f]")
+
+
 def valid_name(name: str) -> bool:
-    """A legal node name: non-empty, no path separators — names live in
-    filenames, so / and \\ are out."""
-    return bool(name) and "/" not in name and "\\" not in name
+    """A legal node name: non-empty, no path separators (names live in
+    filenames, so / and \\ are out), and no control characters — NUL is
+    illegal on every filesystem and the rest don't belong in a name."""
+    return (
+        bool(name)
+        and not CONTROLS.search(name)
+        and "/" not in name
+        and "\\" not in name
+    )
 
 
 # --- the file contract: one optional line ---

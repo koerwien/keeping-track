@@ -36,7 +36,18 @@ class Store:
     def _path(self, stem: str) -> Path:
         if not forest.valid_name(stem) or stem in (".", ".."):
             raise ValueError(f"invalid stem: {stem!r}")
-        return self.nodes / f"{stem}.txt"
+        name = f"{stem}.txt"
+        # the filesystem caps the filename at 255 units; escaping doubles
+        # underscores, so long names hit the cap. Fail loudly here — the
+        # one home every path goes through — instead of an OSError deep
+        # in the OS. UTF-16 units are what APFS and NTFS count, UTF-8
+        # bytes what ext4 counts.
+        if (
+            len(name.encode("utf-16-le", "surrogatepass")) // 2 > 255
+            or len(name.encode("utf-8", "surrogatepass")) > 255
+        ):
+            raise ValueError(f"filename too long: {stem!r}")
+        return self.nodes / name
 
     def exists(self, stem: str) -> bool:
         return self._path(stem).exists()
@@ -124,6 +135,12 @@ class Store:
         raw = self.read_raw(stem)
         status, old_prose = forest.split_content(raw)
         plan = self.diff_dash_lines(stem, old_prose, prose)
+        # every dash line in the new prose names a file — now, or when
+        # the ghost opens — so all of them are validated before
+        # anything moves: the whole save is rejected, never a partial
+        # cascade
+        for name in forest.child_names(prose):
+            self._path(forest.child_stem(stem, name))
         for old, new in plan["renames"]:
             self._cascade_rename_files(
                 forest.child_stem(stem, old), forest.child_stem(stem, new)
@@ -205,7 +222,12 @@ class Store:
         return count
 
     def _delete_subtree_files(self, stem: str) -> int:
-        raw = self.read_raw(stem)
+        try:
+            raw = self.read_raw(stem)
+        except ValueError:
+            # an illegal or over-long stem never had a file — there is
+            # nothing to delete, the line just scratches away
+            return 0
         if raw is None:
             return 0
         count = 0
@@ -219,7 +241,10 @@ class Store:
         """Read-only twin of _delete_subtree_files: how many files a delete
         would take — the node and every materialized descendant referenced
         in prose. Ghosts count as nothing (they have no files)."""
-        raw = self.read_raw(stem)
+        try:
+            raw = self.read_raw(stem)
+        except ValueError:
+            return 0  # an illegal or over-long stem never had a file
         if raw is None:
             return 0
         count = 0
@@ -366,6 +391,13 @@ class Store:
             if final != name:
                 prose = forest.replace_dash_line(prose, name, final)
             moves.append((name, final))
+        # every merged child must name a legal file on both sides — the
+        # old stem it renames from and the new one it renames to — and
+        # the check runs before anything is written: the whole merge is
+        # rejected, never a partial one
+        for name, final in moves:
+            self._path(forest.child_stem(stem, name))
+            self._path(forest.child_stem(parent, final))
         # the prose block takes the dash line's place; an empty note
         # just scratches the line
         prose = prose.rstrip("\n")
@@ -444,7 +476,12 @@ class Store:
         """Delete every orphan file. Returns the number removed."""
         count = 0
         for stem in self.orphans():
-            self._path(stem).unlink(missing_ok=True)
+            try:
+                self._path(stem).unlink(missing_ok=True)
+            except ValueError:
+                # a hand-made file with an illegal name — the app cannot
+                # even name it; the fix lives outside the app
+                continue
             count += 1
         return count
 

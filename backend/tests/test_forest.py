@@ -56,7 +56,9 @@ def test_valid_names(name):
     assert forest.valid_name(name)
 
 
-@pytest.mark.parametrize("name", ["", "a/b", "a\\b", "/", "\\"])
+@pytest.mark.parametrize(
+    "name", ["", "a/b", "a\\b", "/", "\\", "a\0b", "a\tb", "a\x1fb", "a\x7fb"]
+)
 def test_invalid_names(name):
     assert not forest.valid_name(name)
 

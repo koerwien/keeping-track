@@ -60,7 +60,7 @@ also gained a generous hover-only margin below the panel (an absolute
 keeps the family open; only past the margin — or back above the hint —
 does it close.
 
-**18. The node menu** (`commit pending`)
+**18. The node menu** (`b74539c`)
 The top-right header buttons (root, merge, rename, del, settings)
 collapsed behind a ⋯ icon — the crumbs get the room back. Hovering the
 icon expands the buttons as a floating panel right below it (a fade,
@@ -69,6 +69,21 @@ out of the menu closes it, and a node change resets it. The menu is an
 overlay rather than an in-place swap: swapping would compress the
 crumbs on every hover. The same hover model as the family strip, one
 pattern twice.
+
+**19. The name rule, hardened** (`commit pending`)
+A dash-line name becomes a filename, so the rule grew teeth. `valid_
+name` rejects control characters (NUL and the C0 range — illegal on
+every filesystem), and `_path` — the one home every path goes through
+— refuses a filename over 255 units (measured as UTF-16 code units for
+APFS/NTFS and UTF-8 bytes for ext4, since escaping doubles underscores
+and underscore-heavy names hit the cap fastest). What used to be an
+unhandled `OSError` 500 is now a loud 400. Two interactions handled
+with it: prose saves validate every dash-line name up front — the
+whole save is rejected, never a partial cascade — and merges validate
+both sides of every rename before anything is written. A hand-edited
+illegal line can be deleted but never resolves, and the delete confirm
+counts zero files for it; the sweep skips files it cannot name
+instead of aborting. 139 tests passing.
 
 ## 2026-11-26
 

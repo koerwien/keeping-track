@@ -298,3 +298,13 @@ def test_invalid_inputs_rejected(client):
     assert client.patch("/api/node/x", json={"status": "later"}).status_code == 400
     # a slash can never reach the stem: the router rejects %2F before the handler
     assert client.get("/api/node/a%2Fb").status_code == 404
+
+
+def test_illegal_names_are_a_400(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    # a control character in a dash line
+    r = client.put("/api/node/root", json={"prose": "- a\0b\n"})
+    assert r.status_code == 400
+    # a name too long for the filesystem: 400, never a 500
+    r = client.put("/api/node/root", json={"prose": f"- {'_' * 140}\n"})
+    assert r.status_code == 400
