@@ -205,12 +205,18 @@ leaves the settings page, returning to wherever the gear was opened
 from. ArrowDown opens the family panel: the panel is NodePage's local
 state, so its `openFamily` action is exposed (`defineExpose`) and
 App.vue's key handler reaches it through the template ref — idempotent
-when already open, reset by a node change. ArrowLeft/ArrowRight walk
+when already open, reset by a node change. ArrowUp (key and button)
+closes the panel first and only a closed panel navigates; Escape
+navigates regardless. ArrowLeft/ArrowRight walk
 the cards when the panel is open: real focus on the card (`tabindex`,
 wrapping both ways), Enter navigates to the selection, and a focused
 card keeps the panel open; the walk resets when the panel closes. The
 editable-guard is one shared helper (`editableTarget`, exported from
-`useKeyboard`). One home in a new
+`useKeyboard`). The ↑ close wins over the hover: after a
+deliberate close, the strip's mouseenter is ignored until the mouse
+leaves the zone — Chrome re-fires mouseenter when the layout reflows
+under a stationary cursor, which would otherwise undo the close. One
+home in a new
 composable (`useKeyboard`), reusing `goUp` and `leaveSettings` rather
 than copying them; it listens on the window and detaches on unmount.
 166 tests passing.

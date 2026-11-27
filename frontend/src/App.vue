@@ -91,13 +91,14 @@ function goUp() {
 }
 
 // --- keyboard controls: navigation when nothing is being typed ---
-const nodePage = ref(null) // the imperative handle: ArrowDown opens the panel
+const nodePage = ref(null) // the imperative handle: ArrowDown opens the panel, ArrowUp closes it first
 useKeyboard({
   view,
   node,
   up: goUp,
   back: leaveSettings,
   openFamily: () => nodePage.value?.openFamily(),
+  arrowUp: () => nodePage.value?.up(),
 })
 
 // --- the settings page's return path ---

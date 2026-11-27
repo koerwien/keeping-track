@@ -55,18 +55,42 @@ function onMenuLeave() {
   menuOpen.value = false
 }
 
+// the ↑ button: a deliberate close first — only a closed panel navigates
+// (Escape navigates regardless). The close wins over the hover: after
+// it, the strip's mouseenter is ignored until the mouse leaves the
+// zone — Chrome re-fires mouseenter when the layout reflows under a
+// stationary cursor, which would undo the close
+const closeLatch = ref(false)
+
+function onUpClick() {
+  if (familyOpen.value) {
+    familyOpen.value = false
+    selected.value = -1
+    closeLatch.value = true
+    return
+  }
+  emit('up')
+}
+
+function onStripEnter() {
+  if (closeLatch.value) return
+  familyOpen.value = true
+}
+
 function onZoneLeave() {
+  closeLatch.value = false // the mouse left: the hover may open again
   if (panel.value?.contains(document.activeElement)) return
   familyOpen.value = false
   selected.value = -1
 }
 
-// keyboard access: ArrowDown opens the family panel — App.vue's key
-// handler reaches the panel through this handle
+// keyboard access: ArrowDown opens the family panel; ArrowUp closes it
+// first — App.vue's key handler reaches both through this handle
 defineExpose({
   openFamily: () => {
     familyOpen.value = true
   },
+  up: onUpClick,
 })
 
 // the panel's keys: ArrowDown opens; open, ArrowLeft/ArrowRight walk
@@ -113,6 +137,7 @@ watch(
     familyOpen.value = false
     menuOpen.value = false
     selected.value = -1
+    closeLatch.value = false
   },
 )
 </script>
@@ -122,7 +147,7 @@ watch(
     <header class="top">
       <div class="actions">
         <button class="btn" title="jump to the home view" @click="emit('home')">⌂ home</button>
-        <button class="btn" title="go to the parent" @click="emit('up')">↑ up</button>
+        <button class="btn" title="go to the parent — the panel closes first when it's open" @click="onUpClick">↑ up</button>
       </div>
       <nav class="crumbs">
         <template v-for="(c, i) in node.crumbs" :key="c.stem">
@@ -222,7 +247,7 @@ watch(
           <button
             class="family-strip"
             title="hover to open"
-            @mouseenter="familyOpen = true"
+            @mouseenter="onStripEnter"
             @click="familyOpen = true"
             @dragenter.prevent="familyOpen = true"
           >

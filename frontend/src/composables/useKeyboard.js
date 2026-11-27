@@ -15,7 +15,7 @@ export function editableTarget(e) {
   )
 }
 
-export function useKeyboard({ view, node, up, back }) {
+export function useKeyboard({ view, node, up, back, openFamily, arrowUp }) {
   function onKey(e) {
     if (editableTarget(e)) return
     // modified keys are not navigation
@@ -26,9 +26,15 @@ export function useKeyboard({ view, node, up, back }) {
       else if (view.value === 'node' && node.value) up()
       return
     }
+    if (e.key === 'ArrowDown' && view.value === 'node' && node.value) {
+      e.preventDefault()
+      openFamily()
+      return
+    }
+    // ArrowUp closes the panel first; only Escape navigates regardless
     if (e.key === 'ArrowUp' && view.value === 'node' && node.value) {
       e.preventDefault()
-      up()
+      arrowUp()
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey))
