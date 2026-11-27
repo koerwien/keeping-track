@@ -257,10 +257,15 @@ body {
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
 
-.cards li:hover {
+.cards li:hover,
+.cards li:focus {
   transform: translateY(-1px);
   box-shadow: var(--shadow-lift);
   border-color: var(--line-strong);
+}
+
+.cards li:focus {
+  outline: none; /* the border carries the focus */
 }
 
 .cards li.is-ghost {

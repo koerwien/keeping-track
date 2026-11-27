@@ -1,7 +1,8 @@
 <script setup>
 // the node page: the crumbs, the status, the prose, and the subnodes
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import NodeCard from '../NodeCard.vue'
+import { editableTarget } from '../composables/useKeyboard'
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -57,13 +58,61 @@ function onMenuLeave() {
 function onZoneLeave() {
   if (panel.value?.contains(document.activeElement)) return
   familyOpen.value = false
+  selected.value = -1
 }
+
+// keyboard access: ArrowDown opens the family panel — App.vue's key
+// handler reaches the panel through this handle
+defineExpose({
+  openFamily: () => {
+    familyOpen.value = true
+  },
+})
+
+// the panel's keys: ArrowDown opens; open, ArrowLeft/ArrowRight walk
+// the cards (real focus, wrapping), Enter navigates to the selection —
+// nothing happens while an editable element has the focus
+const selected = ref(-1) // the walked card's index, -1 = none
+
+function onPanelKey(e) {
+  if (editableTarget(e)) return
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (!familyOpen.value) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      familyOpen.value = true
+    }
+    return
+  }
+  const kids = props.node.children
+  if (!kids.length) return
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    const dir = e.key === 'ArrowRight' ? 1 : -1
+    if (selected.value < 0) {
+      selected.value = 0 // both keys start the walk at the first child
+    } else {
+      selected.value = (selected.value + dir + kids.length) % kids.length
+    }
+    const cards = panel.value?.querySelectorAll('.cards > li')
+    cards?.[selected.value]?.focus()
+    return
+  }
+  if (e.key === 'Enter' && selected.value >= 0) {
+    e.preventDefault()
+    emit('open', kids[selected.value].stem)
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onPanelKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onPanelKey))
 
 watch(
   () => props.node.stem,
   () => {
     familyOpen.value = false
     menuOpen.value = false
+    selected.value = -1
   },
 )
 </script>

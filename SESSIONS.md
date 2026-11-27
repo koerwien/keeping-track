@@ -196,6 +196,25 @@ the prose write, adopting existing files as-is. Unchanged lines keep
 their children's states; off, insertions stay ghosts. 166 tests
 passing.
 
+**29. Keyboard controls** (`commit pending`)
+ArrowUp and Escape navigate up — to the parent, home at a root — and
+they work only when no input or textarea is focused: the keydown fires
+on the focused element, so an editable target (or a contenteditable,
+or a modified key) swallows the event and typing wins. Escape also
+leaves the settings page, returning to wherever the gear was opened
+from. ArrowDown opens the family panel: the panel is NodePage's local
+state, so its `openFamily` action is exposed (`defineExpose`) and
+App.vue's key handler reaches it through the template ref — idempotent
+when already open, reset by a node change. ArrowLeft/ArrowRight walk
+the cards when the panel is open: real focus on the card (`tabindex`,
+wrapping both ways), Enter navigates to the selection, and a focused
+card keeps the panel open; the walk resets when the panel closes. The
+editable-guard is one shared helper (`editableTarget`, exported from
+`useKeyboard`). One home in a new
+composable (`useKeyboard`), reusing `goUp` and `leaveSettings` rather
+than copying them; it listens on the window and detaches on unmount.
+166 tests passing.
+
 Postscript: the switch "didn't react" at first — the capture section
 had been added to the template without declaring its prop and emit in
 `SettingsView` (`captureTodo`, `toggle-capture-todo`), so the handler

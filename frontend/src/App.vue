@@ -11,6 +11,7 @@ import { useForests } from './composables/useForests'
 import { useTreeActions } from './composables/useTreeActions'
 import { useHome } from './composables/useHome'
 import { useWebsocket } from './composables/useWebsocket'
+import { useKeyboard } from './composables/useKeyboard'
 import HomeView from './views/HomeView.vue'
 import SettingsView from './views/SettingsView.vue'
 import NodePage from './views/NodePage.vue'
@@ -88,6 +89,16 @@ function goUp() {
   if (node.value.parent) openStem(node.value.parent)
   else goHome()
 }
+
+// --- keyboard controls: navigation when nothing is being typed ---
+const nodePage = ref(null) // the imperative handle: ArrowDown opens the panel
+useKeyboard({
+  view,
+  node,
+  up: goUp,
+  back: leaveSettings,
+  openFamily: () => nodePage.value?.openFamily(),
+})
 
 // --- the settings page's return path ---
 let settingsReturn = 'home' // where the gear was opened from
@@ -248,6 +259,7 @@ onBeforeUnmount(() => {
 
     <NodePage
       v-else-if="node"
+      ref="nodePage"
       v-model:capture="capture"
       :node="node"
       :capture-todo="captureTodo"

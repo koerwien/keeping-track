@@ -24,6 +24,7 @@ const emit = defineEmits([
 
 <template>
   <li
+    tabindex="-1"
     :draggable="item.exists !== false"
     :class="{ 'is-ghost': item.exists === false, dragging, 'drop-target': dropTarget }"
     @dragstart="emit('dragstart', $event, item.stem)"
