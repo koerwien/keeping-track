@@ -54,6 +54,34 @@ def test_capture_appends_at_end_after_existing_children(store):
     assert raw.index("- first\n") < raw.index("- second\n")
 
 
+def test_capture_with_status_materializes_the_child(store):
+    store.capture(None, "root")
+    store.capture("root", "task", "todo")
+    # the dash line lives in the parent, and the child is a real file
+    # with that status — a task, not a note-to-self
+    assert "- task\n" in store.read_raw("root")
+    assert store.read_raw("root_task") == "status: todo\n\n"
+    node = store.read_node("root")
+    assert node["children"][0]["status"] == "todo"
+    assert node["children"][0]["exists"]
+
+
+def test_capture_with_status_adopts_existing_child(store):
+    store.capture(None, "root")
+    store.write_raw("root_task", "precious\n")
+    store.capture("root", "task", "todo")
+    # the file was there: adopted as-is, never overwritten
+    assert store.read_raw("root_task") == "precious\n"
+
+
+def test_capture_rejects_invalid_status(store):
+    store.capture(None, "root")
+    with pytest.raises(ValueError):
+        store.capture("root", "task", "someday")
+    # nothing was written
+    assert store.read_raw("root") == ""
+
+
 # --- read_node ---
 
 def test_read_node_children_status_and_ghosts(store):

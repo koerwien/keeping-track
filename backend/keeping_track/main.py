@@ -30,6 +30,7 @@ class StatusBody(BaseModel):
 class CaptureBody(BaseModel):
     parent: str | None = None
     name: str
+    status: str | None = None
 
 
 class MoveBody(BaseModel):
@@ -202,7 +203,7 @@ def create_app(
 
     @app.post("/api/capture")
     async def capture(body: CaptureBody):
-        stem, created = store.capture(body.parent, body.name)
+        stem, created = store.capture(body.parent, body.name, body.status)
         stems = [s for s in (body.parent, stem) if s]
         await broadcast({"type": "changed", "stems": stems})
         return {"stem": stem, "created": created}

@@ -183,20 +183,25 @@ class Store:
 
     # --- capture & delete ---
 
-    def capture(self, parent: str | None, name: str) -> tuple[str, bool]:
+    def capture(
+        self, parent: str | None, name: str, status: str | None = None
+    ) -> tuple[str, bool]:
         """Capture: a child is only the `- <name>` line appended at the end
         of the parent's prose — an unwritten child, exactly like a
-        hand-typed dash line (it materializes as todo when opened). A root
-        has no parent prose to live in, so an empty file is created directly
-        (adopted as-is if it exists — never overwritten). New roots start
-        with no status: the segmented control decides later."""
+        hand-typed dash line; a status materializes it right away as a
+        task (⇧⏎ in the UI). A root has no parent prose to live in, so a
+        file is created directly (adopted as-is if it exists — never
+        overwritten). New nodes start with no status unless one is asked
+        for: the segmented control decides later."""
+        if status is not None and status not in forest.STATUS_VOCABULARY:
+            raise ValueError(f"invalid status: {status!r}")
         if not forest.valid_name(name):
             raise ValueError(f"invalid name: {name!r}")
         stem = forest.child_stem(parent, name)
         if parent is None:
             created = not self.exists(stem)
             if created:
-                self.write_raw(stem, "")
+                self.write_raw(stem, forest.join_content(status, ""))
             return stem, created
         if not self.exists(parent):
             # the dash line has to live in the parent's prose: the parent
@@ -207,6 +212,11 @@ class Store:
             prose += "\n"
         prose += f"- {name}\n"
         self.write_raw(parent, forest.join_content(pstatus, prose))
+        # the status makes the child a task, not a note-to-self: it
+        # materializes now with that status — adopted as-is if a file is
+        # already there, never overwritten
+        if status is not None and not self.exists(stem):
+            self.write_raw(stem, forest.join_content(status, ""))
         return stem, False
 
     def delete(self, stem: str) -> int:

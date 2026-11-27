@@ -308,3 +308,14 @@ def test_illegal_names_are_a_400(client):
     # a name too long for the filesystem: 400, never a 500
     r = client.put("/api/node/root", json={"prose": f"- {'_' * 140}\n"})
     assert r.status_code == 400
+
+
+def test_capture_with_status(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "task", "status": "todo"})
+    node = client.get("/api/node/root").json()
+    assert node["children"][0]["status"] == "todo"
+    assert node["children"][0]["exists"]
+    # an unknown status is refused loudly
+    r = client.post("/api/capture", json={"parent": "root", "name": "x", "status": "someday"})
+    assert r.status_code == 400

@@ -335,7 +335,7 @@ body {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--line-strong); /* plain / unwritten / ghost */
+  background: #c9c9c9; /* plain / unwritten / ghost — a neutral gray */
 }
 
 .kids .dot.todo { background: #7d90d9; }

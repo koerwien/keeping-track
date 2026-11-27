@@ -93,12 +93,42 @@ padding, so the ring renders inside the clip and the cards stay
 aligned with the input; the padding leaks invisibly when collapsed
 (the panel is transparent).
 
-**21. A favicon** (`commit pending`)
+**21. A favicon** (`01e249e`)
 The seedling mark, hand-drawn as an SVG in the app's own palette — the
 paper-green rounded square of the cards, the stem in the link green
 (`#33754a`), the leaves in the done-dot green (`#6fb389`). Linked from
 `index.html` and served from `public/`; vector, so it stays crisp from
 the 96px bookmark down to the 16px tab.
+
+**22. Capture keys, restored** (`commit pending`)
+The child input's two-part act is back: ⏎ captures the unwritten child
+(a note-to-self, the ghost), ⇧⏎ materializes it right away as a task —
+a real file with `status: todo`, adopted as-is if a file is already
+there. The placeholder reads `+ new child …`, the hint
+`⏎ add child · ⇧⏎ add todo`. One rule in `capture`:
+a status materializes the captured node wherever its file is created
+(`join_content(None, "")` is the empty string, so the root branch is
+unchanged when no status is asked for). The drift it fixes: App.vue's
+comment still described the old two-part act while the code had lost
+it, and the capture docstring claimed ghosts "materialize as todo" —
+they materialize statusless. Also: the strip's count appeared twice
+when the dots were capped (the `.kids-n` number next to them repeated
+the label) — the number is gone, the label carries the count. 143
+tests passing.
+
+Postscript: shift-enter "didn't work" at first — the running server's
+backend process predated the change, and its old CaptureBody silently
+dropped the status the fresh frontend sent (pydantic ignores unknown
+fields). The tell: the served `openapi.json` still lacked `status`.
+Backend changes need `KT_NO_OPEN=1 bin/kt restart`, not just a rebuild.
+
+**23. The plain dots, grayed** (`commit pending`)
+The non-status bullets were `var(--line-strong)` — light brown, easy to
+misread as a status. Now a neutral gray (`#c9c9c9`), clearly "no
+status" beside the todo/doing/done colors; one rule, strip and card
+dots alike. Also restored: the card's `.kids-n` style, deleted with the
+strip's count in 22 but still used by the card — its only count
+display.
 
 ## 2026-11-26
 

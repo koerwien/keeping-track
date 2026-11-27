@@ -169,7 +169,6 @@ watch(
                   class="dot"
                   :class="c.status || 'plain'"
                 ></span>
-                <span v-if="node.children.length > 5" class="kids-n">{{ node.children.length }}</span>
               </span>
               <span class="strip-label">
                 {{ node.children.length }} {{ node.children.length === 1 ? 'child' : 'children' }}
@@ -203,10 +202,11 @@ watch(
           <div class="capture">
             <input
               v-model="capture"
-              placeholder="+ capture …"
+              placeholder="+ new child …"
               @keydown.enter.exact.prevent="emit('submit-capture')"
+              @keydown.enter.shift.prevent="emit('submit-capture', 'todo')"
             />
-            <span class="hint">⏎ add a child</span>
+            <span class="hint">⏎ add child · ⇧⏎ add todo</span>
           </div>
         </div>
       </div>

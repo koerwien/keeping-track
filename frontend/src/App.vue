@@ -146,11 +146,11 @@ const { dragging, dragOver, onDragStart, onDragEnd, onDrop: rawOnDrop } =
   useDragDrop({ view, node, setNode, refreshHome, flushSave })
 const onDrop = loud(rawOnDrop)
 
-// --- capture: two-part act, ⏎ = todo, ⇧⏎ = plain note ---
-const submitCapture = loud(async () => {
+// --- capture: two-part act, ⏎ = unwritten child, ⇧⏎ = todo ---
+const submitCapture = loud(async (status) => {
   const name = capture.value.trim()
   if (!name) return
-  await api.capture(view.value === 'node' ? node.value.stem : null, name)
+  await api.capture(view.value === 'node' ? node.value.stem : null, name, status)
   capture.value = ''
   if (view.value === 'node') setNode(await api.node(node.value.stem))
   else await refreshHome()
