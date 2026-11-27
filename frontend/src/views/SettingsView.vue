@@ -5,6 +5,7 @@ defineProps({
   nodesDir: { type: String, required: true },
   forests: { type: Array, required: true },
   hideArchived: { type: Boolean, default: false },
+  captureTodo: { type: Boolean, default: false },
 })
 const emit = defineEmits([
   'leave',
@@ -13,6 +14,7 @@ const emit = defineEmits([
   'remove-forest',
   'open-dir',
   'toggle-hide-archived',
+  'toggle-capture-todo',
 ])
 </script>
 
@@ -85,6 +87,26 @@ const emit = defineEmits([
     <p class="settings-hint">
       A view of the current forest: hidden children stay in their files,
       and <b>delete archived</b> on a node page still reaches them.
+    </p>
+    <hr class="settings-sep" />
+
+    <h2 class="settings-title">capture</h2>
+    <div class="setting-row">
+      <span class="setting-text">new children are todo</span>
+      <button
+        class="switch"
+        :class="{ active: captureTodo }"
+        role="switch"
+        :aria-checked="captureTodo"
+        :title="captureTodo ? 'capturing creates a todo child — ⇧⏎ for an unwritten note' : 'capturing creates an unwritten child — ⇧⏎ for a todo'"
+        @click="emit('toggle-capture-todo')"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <p class="settings-hint">
+      The capture keys follow this: ⏎ creates the default child, ⇧⏎ the
+      other kind. New roots always start without a status.
     </p>
   </div>
 </template>

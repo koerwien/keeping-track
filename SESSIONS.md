@@ -162,7 +162,7 @@ delete-archived`). The row's buttons sit in one right-aligned group
 (`.row-actions`) — the auto margin lives on the group, so the pair
 pushes right whichever of the two is visible. 153 tests passing.
 
-**27. The hide-archived toggle** (`commit pending`)
+**27. The hide-archived toggle** (`e266d5a`)
 The settings page gains a toggle switch: **hide archived children** —
 a view preference stored per forest in the settings file (the whole
 file is written back, so the kt launcher's keys survive). When on, the
@@ -176,7 +176,33 @@ hides children from the view, never from the files. A `GET …/archived`
 listing (preference-blind) feeds the confirm. 159 tests passing. The
 row's bulk buttons carry their counts — **archive done (2)**, **delete
 archived (1)** — and the settings page groups its two items behind a
-dashed separator.
+dashed separator, headlines bumped to 14px ink.
+
+**28. The capture-as-todo toggle** (`commit pending`)
+A third settings item: **new children are todo** — when on, the
+capture keys swap: ⏎ creates a todo child, ⇧⏎ an unwritten note; when
+off, today's act (⏎ ghost, ⇧⏎ todo). The input's hint mirrors the
+setting. With two per-forest preferences sharing one shape, the
+mechanism generalized: one `set_preference`/`_preference` pair in the
+store, one whitelisted `PUT /api/preferences/{key}` route (unknown
+keys 404), and one toggle factory in App.vue. Roots are unaffected —
+they have no dash line to promote. 161 tests passing.
+
+Follow-up: the preference now reaches the prose path too. A save that
+**inserts** a new dash line materializes it as todo — `diff_dash_
+lines` reports insertions (new names the old prose never declared,
+rename targets excluded), and `write_prose` materializes them before
+the prose write, adopting existing files as-is. Unchanged lines keep
+their children's states; off, insertions stay ghosts. 166 tests
+passing.
+
+Postscript: the switch "didn't react" at first — the capture section
+had been added to the template without declaring its prop and emit in
+`SettingsView` (`captureTodo`, `toggle-capture-todo`), so the handler
+fired and the server state flipped while the visual never did: the
+template's `captureTodo` was `undefined`, rendering `aria-checked` as
+absent. The tell: `aria-checked: null` on the one switch and
+`"false" → "true"` on the other. Declared, the real click flips it.
 
 ## 2026-11-26
 

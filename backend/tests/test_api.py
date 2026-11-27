@@ -89,7 +89,7 @@ def test_hide_archived_endpoint(client):
     # default: archived children visible
     node = client.get("/api/node/root").json()
     assert len(node["children"]) == 2
-    r = client.put("/api/hide-archived", json={"active": True})
+    r = client.put("/api/preferences/hide_archived", json={"active": True})
     assert r.status_code == 200
     # hidden from the payload, still counted
     node = client.get("/api/node/root").json()
@@ -103,6 +103,16 @@ def test_hide_archived_endpoint(client):
     # and the delete still reaches the hidden child
     r = client.post("/api/node/root/delete-archived")
     assert r.json()["deleted"] == 1
+
+
+def test_capture_todo_preference_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    r = client.put("/api/preferences/capture_todo", json={"active": True})
+    assert r.status_code == 200
+    assert client.get("/api/state").json()["capture_todo"] is True
+    # an unknown preference is refused loudly
+    r = client.put("/api/preferences/nonsense", json={"active": True})
+    assert r.status_code == 404
 
     # "—" removes the line: the file de-taskifies
     client.patch("/api/node/n", json={"status": None})
@@ -158,9 +168,13 @@ def test_preview_diff(client):
     plan = client.post(
         "/api/node/root/preview-diff", json={"prose": "- renamed\n"}
     ).json()
-    assert plan == {"renames": [["kid", "renamed"]], "deletions": []}
+    assert plan == {
+        "renames": [["kid", "renamed"]],
+        "deletions": [],
+        "insertions": [],
+    }
     plan = client.post("/api/node/root/preview-diff", json={"prose": ""}).json()
-    assert plan == {"renames": [], "deletions": ["kid"]}
+    assert plan == {"renames": [], "deletions": ["kid"], "insertions": []}
 
 
 def test_move_to_root_endpoint(client):

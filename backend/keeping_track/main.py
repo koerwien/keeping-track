@@ -37,8 +37,12 @@ class MoveBody(BaseModel):
     parent: str | None = None
 
 
-class HideArchivedBody(BaseModel):
+class PreferenceBody(BaseModel):
     active: bool
+
+
+# the per-forest toggles the API may flip
+PREFERENCE_KEYS = ("hide_archived", "capture_todo")
 
 
 class StateBody(BaseModel):
@@ -224,9 +228,11 @@ def create_app(
         preference — the delete-archived confirm's source."""
         return store.archived_children(stem)
 
-    @app.put("/api/hide-archived")
-    async def put_hide_archived(body: HideArchivedBody):
-        store.set_hide_archived(body.active)
+    @app.put("/api/preferences/{key}")
+    async def put_preference(key: str, body: PreferenceBody):
+        if key not in PREFERENCE_KEYS:
+            raise HTTPException(status_code=404, detail="unknown preference")
+        store.set_preference(key, body.active)
         # the payloads change shape: every view re-renders
         await broadcast({"type": "changed", "stems": []})
         return {"active": body.active}

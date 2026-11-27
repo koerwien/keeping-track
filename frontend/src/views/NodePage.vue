@@ -5,6 +5,7 @@ import NodeCard from '../NodeCard.vue'
 
 const props = defineProps({
   node: { type: Object, required: true },
+  captureTodo: { type: Boolean, default: false },
   dragging: { type: String, default: null },
   dragOver: { type: String, default: null },
 })
@@ -228,10 +229,10 @@ watch(
             <input
               v-model="capture"
               placeholder="+ new child …"
-              @keydown.enter.exact.prevent="emit('submit-capture')"
-              @keydown.enter.shift.prevent="emit('submit-capture', 'todo')"
+              @keydown.enter.exact.prevent="emit('submit-capture', captureTodo ? 'todo' : undefined)"
+              @keydown.enter.shift.prevent="emit('submit-capture', captureTodo ? undefined : 'todo')"
             />
-            <span class="hint">⏎ add child · ⇧⏎ add todo</span>
+            <span class="hint">{{ captureTodo ? '⏎ add todo · ⇧⏎ add child' : '⏎ add child · ⇧⏎ add todo' }}</span>
           </div>
         </div>
       </div>

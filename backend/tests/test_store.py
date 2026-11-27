@@ -667,11 +667,22 @@ def test_diff_dash_lines(store):
     store.capture("root", "kid")
     store.resolve("root_kid")  # renames only apply to materialized children
     plan = store.diff_dash_lines("root", "- kid\n", "- renamed\n")
-    assert plan == {"renames": [["kid", "renamed"]], "deletions": []}
+    assert plan == {
+        "renames": [["kid", "renamed"]],
+        "deletions": [],
+        "insertions": [],
+    }
     plan = store.diff_dash_lines("root", "- kid\n", "")
-    assert plan == {"renames": [], "deletions": ["kid"]}
+    assert plan == {"renames": [], "deletions": ["kid"], "insertions": []}
     plan = store.diff_dash_lines("root", "- a\n- b\n", "- b\n- a\n")
-    assert plan == {"renames": [], "deletions": []}  # a pure reorder
+    assert plan == {
+        "renames": [],
+        "deletions": [],
+        "insertions": [],
+    }  # a pure reorder
+    # a genuinely new line is an insertion; a moved one is not
+    plan = store.diff_dash_lines("root", "- a\n- b\n", "- b\n- new\n- a\n")
+    assert plan == {"renames": [], "deletions": [], "insertions": ["new"]}
 
 
 # --- home ---
@@ -793,7 +804,7 @@ def test_hide_archived_filters_children_dots_and_counts(store):
     store.capture("root", "todo kid", "todo")
     store.capture("root_todo kid", "archived grand", "archived")
     store.capture("root_todo kid", "done grand", "done")
-    store.set_hide_archived(True)
+    store.set_preference("hide_archived", True)
     node = store.read_node("root")
     # the archived child is gone from the cards, but the count survives
     assert [c["name"] for c in node["children"]] == ["todo kid"]
@@ -810,17 +821,82 @@ def test_hide_archived_filters_children_dots_and_counts(store):
 
 def test_hide_archived_persists_per_forest(store):
     store.capture(None, "root")
-    store.set_hide_archived(True)
+    store.set_preference("hide_archived", True)
     assert store.get_state()["hide_archived"] is True
     # the whole-file write preserves the other keys
     assert "current" in store._read_state()
+
+
+def test_capture_todo_preference(store):
+    store.capture(None, "root")
+    # off by default: capturing creates the unwritten child
+    assert store.get_state()["capture_todo"] is False
+    store.set_preference("capture_todo", True)
+    assert store.get_state()["capture_todo"] is True
+    # the sibling preference is untouched
+    assert store.get_state()["hide_archived"] is False
+
+
+def test_prose_save_materializes_new_dash_lines_as_todo(store):
+    store.capture(None, "root")
+    store.set_preference("capture_todo", True)
+    # a hand-typed dash line: the save materializes it as a task
+    store.write_prose("root", "- typed task\n")
+    assert store.read_raw("root_typed task") == "status: todo\n\n"
+    node = store.read_node("root")
+    assert node["children"][0]["status"] == "todo"
+    assert node["children"][0]["exists"]
+
+
+def test_prose_save_keeps_ghosts_without_the_preference(store):
+    store.capture(None, "root")
+    # off: a hand-typed dash line stays an unwritten child
+    store.write_prose("root", "- typed note\n")
+    assert not store.exists("root_typed note")
+    node = store.read_node("root")
+    assert node["children"][0]["status"] is None
+
+
+def test_prose_save_keeps_unchanged_children_statuses(store):
+    store.capture(None, "root")
+    store.set_preference("capture_todo", True)
+    store.capture("root", "done kid", "done")
+    store.capture("root", "note kid")
+    # a save that leaves existing lines alone: their children keep
+    # their states — only NEW dash lines materialize
+    store.write_prose("root", "- done kid\n- note kid\n- typed task\n")
+    node = store.read_node("root")
+    statuses = {c["name"]: c["status"] for c in node["children"]}
+    assert statuses == {"done kid": "done", "note kid": None, "typed task": "todo"}
+
+
+def test_prose_save_rename_target_not_materialized(store):
+    store.capture(None, "root")
+    store.set_preference("capture_todo", True)
+    store.capture("root", "old name", "done")
+    # retyping the line: a rename, not an insertion — the child keeps
+    # its file and its status
+    store.write_prose("root", "- new name\n")
+    assert store.read_raw("root_new name") == "status: done\n\n"
+    assert not store.exists("root_old name")
+    node = store.read_node("root")
+    assert node["children"][0]["status"] == "done"
+
+
+def test_prose_save_adopts_existing_file_never_overwrites(store):
+    store.capture(None, "root")
+    store.set_preference("capture_todo", True)
+    store.write_raw("root_task", "precious\n")
+    store.write_prose("root", "- task\n")
+    # the file was there: adopted as-is, never overwritten
+    assert store.read_raw("root_task") == "precious\n"
 
 
 def test_delete_archived_reaches_hidden_children(store):
     store.capture(None, "root")
     store.capture("root", "archived kid", "archived")
     store.capture("root_archived kid", "grand kid", "done")
-    store.set_hide_archived(True)
+    store.set_preference("hide_archived", True)
     # the payload hides the child; the delete still reaches it
     assert store.read_node("root")["children"] == []
     assert store.delete_archived_children("root") == 2
@@ -833,7 +909,7 @@ def test_archived_children_listing_ignores_the_preference(store):
     store.capture(None, "root")
     store.capture("root", "archived kid", "archived")
     store.capture("root_archived kid", "grand kid", "done")
-    store.set_hide_archived(True)
+    store.set_preference("hide_archived", True)
     listed = store.archived_children("root")
     assert [(c["name"], c["size"]) for c in listed] == [("archived kid", 2)]
 

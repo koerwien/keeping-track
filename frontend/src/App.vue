@@ -148,15 +148,20 @@ const onDrop = loud(rawOnDrop)
 
 // --- capture: two-part act, ⏎ = unwritten child, ⇧⏎ = todo ---
 const hideArchived = ref(false) // the current forest's view preference
+const captureTodo = ref(false) // the current forest's capture preference
 
-// --- settings: the hide-archived toggle ---
-const toggleHideArchived = loud(async () => {
-  const { active } = await api.setHideArchived(!hideArchived.value)
-  hideArchived.value = active
-  // the payloads changed shape: whatever is showing re-renders (the
-  // views re-fetch on navigation anyway)
-  await refresh()
-})
+// --- settings: the per-forest toggles, one factory ---
+function preferenceToggle(key, current) {
+  return loud(async () => {
+    const { active } = await api.setPreference(key, !current.value)
+    current.value = active
+    // the payloads changed shape: whatever is showing re-renders (the
+    // views re-fetch on navigation anyway)
+    await refresh()
+  })
+}
+const toggleHideArchived = preferenceToggle('hide_archived', hideArchived)
+const toggleCaptureTodo = preferenceToggle('capture_todo', captureTodo)
 
 const submitCapture = loud(async (status) => {
   const name = capture.value.trim()
@@ -188,6 +193,7 @@ onMounted(async () => {
   connectWs()
   const state = await api.state()
   hideArchived.value = !!state.hide_archived
+  captureTodo.value = !!state.capture_todo
   if (state.last_position) {
     try {
       await openStem(state.last_position)
@@ -230,10 +236,12 @@ onBeforeUnmount(() => {
       :nodes-dir="nodesDir"
       :forests="forests"
       :hide-archived="hideArchived"
+      :capture-todo="captureTodo"
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
       @toggle-hide-archived="toggleHideArchived"
+      @toggle-capture-todo="toggleCaptureTodo"
       @remove-forest="removeForest"
       @open-dir="openDir"
     />
@@ -242,6 +250,7 @@ onBeforeUnmount(() => {
       v-else-if="node"
       v-model:capture="capture"
       :node="node"
+      :capture-todo="captureTodo"
       :dragging="dragging"
       :drag-over="dragOver"
       @home="goHome"

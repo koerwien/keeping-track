@@ -66,7 +66,7 @@ class Store:
     # --- nodes ---
 
     def read_node(self, stem: str) -> dict:
-        hide = self._hide_archived()
+        hide = self._preference("hide_archived")
         raw = self.read_raw(stem)
         status, prose = forest.split_content(raw)
         path = forest.parse(stem)
@@ -154,6 +154,14 @@ class Store:
             # the line is gone from the prose: the node goes with it
             # (the UI confirms this before the save lands)
             self._delete_subtree_files(forest.child_stem(stem, name))
+        # with the preference on, a hand-typed dash line is a task too:
+        # it materializes as todo — adopted as-is if a file is already
+        # there, never overwritten
+        if self._preference("capture_todo"):
+            for name in plan["insertions"]:
+                cstem = forest.child_stem(stem, name)
+                if not self.exists(cstem):
+                    self.write_raw(cstem, forest.join_content("todo", ""))
         self.write_raw(stem, forest.join_content(status, prose))
 
     def diff_dash_lines(self, stem: str, old_prose: str, new_prose: str) -> dict:
@@ -179,7 +187,13 @@ class Store:
                 for k in range(i1, i2):
                     if old_names[k] not in new_names:
                         deletions.append(old_names[k])
-        return {"renames": renames, "deletions": deletions}
+        # a new dash line: a name the old prose never declared, and not a
+        # rename's target (the renamed child already has its file)
+        renamed = {new for _, new in renames}
+        insertions = [
+            name for name in new_names if name not in old_names and name not in renamed
+        ]
+        return {"renames": renames, "deletions": deletions, "insertions": insertions}
 
     def set_status(self, stem: str, status: str | None) -> None:
         raw = self.read_raw(stem)
@@ -507,7 +521,7 @@ class Store:
         A stable order on purpose: status edits and prose saves touch the
         files, and the view must not reorder itself under the cursor."""
         out = []
-        hide = self._hide_archived()
+        hide = self._preference("hide_archived")
         for path in self.nodes.glob("*.txt"):
             stem = path.stem
             if not forest.is_root(stem):
@@ -634,6 +648,7 @@ class Store:
             "nodes_dir": current,
             "forests": forests,
             "hide_archived": bool(entry.get("hide_archived")),
+            "capture_todo": bool(entry.get("capture_todo")),
         }
 
     def set_state(self, last_position: str | None) -> None:
@@ -647,27 +662,27 @@ class Store:
         state["forests"] = forests
         self._write_state(state)
 
-    def set_hide_archived(self, active: bool) -> None:
-        """Record the view preference for the CURRENT forest — the whole
-        file is written back, so the kt launcher's keys survive."""
+    def set_preference(self, key: str, active: bool) -> None:
+        """Record a per-forest view preference — the whole file is
+        written back, so the kt launcher's keys survive."""
         state = self._read_state()
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
-        entry["hide_archived"] = active
+        entry[key] = active
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)
 
-    def _hide_archived(self) -> bool:
-        """The current forest's view preference: archived children hidden
-        from the bullets and the cards?"""
+    def _preference(self, key: str) -> bool:
+        """A per-forest view preference: the current forest's entry, or
+        off when nothing is recorded."""
         state = self._read_state()
         current = self._current(state)
         entry = next(
             (f for f in state.get("forests", []) if f.get("nodes_dir") == current),
             None,
         )
-        return bool(entry and entry.get("hide_archived"))
+        return bool(entry and entry.get(key))
 
     def set_nodes_dir(self, dir_str: str) -> str:
         """Switch the forest: resolve the path (expanduser; relative paths

@@ -337,13 +337,16 @@ Consequences, accepted:
   No auth, no HTTPS, no deployment.
 - **App state:** `settings.json` at the repo root (outside `nodes/`,
   gitignored): a **forests list** — every nodes folder ever chosen,
-  each entry carrying its own last position and its **hide archived**
-  view preference — plus which one is current, and the `kt` launcher's
+  each entry carrying its own last position and its **view
+  preferences** (hide archived, capture as todo) — plus which one is
+  current, and the `kt` launcher's
   instance token. Switching back to a forest restores its position; a
-  fresh forest starts without one. With the preference on, archived
+  fresh forest starts without one. With hide-archived on, archived
   children are filtered at the source (`read_node` and `roots()`), so
   bullets, cards, and counts agree everywhere; the delete-archived
-  path reads statuses directly and still reaches them.
+  path reads statuses directly and still reaches them. With
+  capture-as-todo on, the capture keys swap: ⏎ creates a todo child,
+  ⇧⏎ an unwritten one.
   Disposable by principle 3, per-machine by being gitignored — "where
   you left off" stays local.
 - **Testing:** pytest against a temporary `nodes/` folder — the
@@ -360,15 +363,19 @@ in these ways:
    **archive done** button is way 1 in bulk: every *direct* done child
    becomes archived, no cascade;
 2. capture: append one `- ` line at the end of the parent — the child
-   stays unwritten (on home, capture also creates the root file);
+   stays unwritten unless asked for a task (⇧⏎, or the capture-as-todo
+   preference) and then materializes with `status: todo` (on home,
+   capture also creates the root file);
 3. delete: remove the node's whole subtree of files + scratch its
    dash line — the **delete archived** button is way 3 in bulk: every
    direct archived child is deleted, each with its subtree (confirmed
    in the UI first);
 4. save the prose block exactly as the user typed it in the
    textarea — following dash-line edits: a changed line renames the
-   child (files cascade), an inserted line stays a ghost, a deleted
-   line deletes its subtree (confirmed in the UI first);
+   child (files cascade), an inserted line stays a ghost unless the
+   capture-as-todo preference is on and then materializes with
+   `status: todo`, a deleted line deletes its subtree (confirmed in
+   the UI first);
 5. move: re-parent a node — the dash lines are rewritten, the file
    cascade renames (⤒ root, drag & drop);
 6. merge: dissolve a node into its parent — the prose block joins the
