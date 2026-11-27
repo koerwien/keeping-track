@@ -49,7 +49,7 @@ the rest keeps its order), so a note merges into the middle of its
 parent's prose exactly where it was declared. An empty note just
 scratches the line, as before. 128 tests passing.
 
-**17. A quieter strip** (`commit pending`)
+**17. A quieter strip** (`75b8810`)
 Two polish passes on the family strip: the caret glyph became a proper
 SVG chevron (currentColor, so it follows the strip's faint ink), and
 the strip's background is the body's base gradient without the stripes
@@ -59,6 +59,16 @@ also gained a generous hover-only margin below the panel (an absolute
 `::after`, no layout shift): moving the mouse below the capture box
 keeps the family open; only past the margin — or back above the hint —
 does it close.
+
+**18. The node menu** (`commit pending`)
+The top-right header buttons (root, merge, rename, del, settings)
+collapsed behind a ⋯ icon — the crumbs get the room back. Hovering the
+icon expands the buttons as a floating panel right below it (a fade,
+`inert` when hidden so nothing hidden takes focus); moving the mouse
+out of the menu closes it, and a node change resets it. The menu is an
+overlay rather than an in-place swap: swapping would compress the
+crumbs on every hover. The same hover model as the family strip, one
+pattern twice.
 
 ## 2026-11-26
 

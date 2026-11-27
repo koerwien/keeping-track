@@ -109,6 +109,44 @@ body {
   margin-top: 4px;
 }
 
+/* the node menu: the top-right buttons collapsed behind a ⋯ icon —
+   hover opens, leaving the menu closes */
+.menu-zone {
+  position: relative;
+}
+
+.btn.dots {
+  display: flex;
+  align-items: center;
+  padding: 5px 8px;
+}
+
+.dots-icon {
+  display: block;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: flex;
+  gap: 7px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 10;
+}
+
+.menu.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .link {
   background: none;
   border: none;

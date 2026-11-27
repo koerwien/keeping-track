@@ -38,6 +38,14 @@ const emit = defineEmits([
 const familyOpen = ref(false)
 const panel = ref(null)
 
+// the node menu: the top-right buttons collapsed behind a ⋯ icon —
+// hover opens, leaving the menu closes
+const menuOpen = ref(false)
+
+function onMenuLeave() {
+  menuOpen.value = false
+}
+
 function onZoneLeave() {
   if (panel.value?.contains(document.activeElement)) return
   familyOpen.value = false
@@ -47,6 +55,7 @@ watch(
   () => props.node.stem,
   () => {
     familyOpen.value = false
+    menuOpen.value = false
   },
 )
 </script>
@@ -64,26 +73,40 @@ watch(
           <button class="link" @click="emit('open', c.stem)">{{ c.name }}</button>
         </template>
       </nav>
-      <div class="actions">
+      <div class="menu-zone" @mouseleave="onMenuLeave">
         <button
-          v-if="node.parent"
-          class="btn"
-          title="move this node to the root level — its subtree follows"
-          @click="emit('move-to-root')"
+          class="btn dots"
+          title="the node actions — hover to open"
+          @mouseenter="menuOpen = true"
+          @click="menuOpen = true"
         >
-          ⤒ root
+          <svg class="dots-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <circle cx="3" cy="8" r="1.7" fill="currentColor" />
+            <circle cx="8" cy="8" r="1.7" fill="currentColor" />
+            <circle cx="13" cy="8" r="1.7" fill="currentColor" />
+          </svg>
         </button>
-        <button
-          v-if="node.parent"
-          class="btn"
-          title="merge into the parent — its text joins the parent, its subnodes follow"
-          @click="emit('merge')"
-        >
-          ⤓ merge
-        </button>
-        <button class="btn" title="rename — cascades through descendant filenames" @click="emit('rename')">✎ rename</button>
-        <button class="btn danger" title="the clean two-file delete" @click="emit('del')">✕ del</button>
-        <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
+        <div class="menu" :class="{ open: menuOpen }" :inert="!menuOpen">
+          <button
+            v-if="node.parent"
+            class="btn"
+            title="move this node to the root level — its subtree follows"
+            @click="emit('move-to-root')"
+          >
+            ⤒ root
+          </button>
+          <button
+            v-if="node.parent"
+            class="btn"
+            title="merge into the parent — its text joins the parent, its subnodes follow"
+            @click="emit('merge')"
+          >
+            ⤓ merge
+          </button>
+          <button class="btn" title="rename — cascades through descendant filenames" @click="emit('rename')">✎ rename</button>
+          <button class="btn danger" title="the clean two-file delete" @click="emit('del')">✕ del</button>
+          <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
+        </div>
       </div>
     </header>
 
