@@ -308,12 +308,12 @@ def bootstrap() -> bool:
         return False
     if not PYTHON.exists() or not PIP.exists():
         print("kt: creating the backend virtualenv…")
-        result = subprocess.run([sys.executable, "-m", "venv", str(VENV)], cwd=BACKEND)
+        result = _run([sys.executable, "-m", "venv", str(VENV)], cwd=BACKEND)
         if result.returncode:
             # Debian/Ubuntu often ship Python without ensurepip
             print("kt: ensurepip unavailable — bootstrapping pip…")
             shutil.rmtree(VENV, ignore_errors=True)
-            result = subprocess.run(
+            result = _run(
                 [sys.executable, "-m", "venv", "--without-pip", str(VENV)], cwd=BACKEND
             )
             if result.returncode:
@@ -326,16 +326,16 @@ def bootstrap() -> bool:
                     )
                 except Exception as exc:
                     return fail(f"could not download get-pip.py: {exc}")
-                if subprocess.run([str(PYTHON), str(get_pip), "--quiet"]).returncode:
+                if _run([str(PYTHON), str(get_pip), "--quiet"]).returncode:
                     return fail("pip bootstrap failed — install python3-venv or pip")
-    check = subprocess.run(
+    check = _run(
         [str(PYTHON), "-c", "import keeping_track"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     if check.returncode:
         print("kt: installing backend dependencies…")
-        if subprocess.run([str(PIP), "install", "-q", "-e", ".[dev]"], cwd=BACKEND).returncode:
+        if _run([str(PIP), "install", "-q", "-e", ".[dev]"], cwd=BACKEND).returncode:
             return fail("backend install failed")
     if not (FRONTEND / "node_modules").is_dir():
         print("kt: installing frontend dependencies…")
@@ -356,10 +356,22 @@ def fail(message: str) -> bool:
     return False
 
 
+def _run(command, **kwargs):
+    """subprocess.run with no console windows on Windows.
+
+    kt may itself run under pythonw.exe with no console; a console child
+    spawned without CREATE_NO_WINDOW would flash a window open and shut.
+    """
+    if WINDOWS:
+        flag = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        kwargs["creationflags"] = kwargs.get("creationflags", 0) | flag
+    return subprocess.run(command, **kwargs)
+
+
 def npm(args: list[str]) -> int:
     command = [shutil.which("npm") or "npm", *args]
     # Windows npm is a .cmd shim and needs a shell to launch
-    return subprocess.run(command, cwd=FRONTEND, shell=WINDOWS).returncode
+    return _run(command, cwd=FRONTEND, shell=WINDOWS).returncode
 
 
 def port_in_use() -> bool:
@@ -372,7 +384,7 @@ def port_in_use() -> bool:
 
 def listener_pids() -> set[int]:
     if WINDOWS:
-        result = subprocess.run(
+        result = _run(
             ["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True, errors="replace"
         )
         pids = set()
@@ -389,7 +401,7 @@ def listener_pids() -> set[int]:
                 pids.add(int(cols[4]))
         return pids
     if shutil.which("lsof"):
-        result = subprocess.run(
+        result = _run(
             ["lsof", "-ti", f":{PORT}", "-sTCP:LISTEN"], capture_output=True, text=True
         )
         return {int(word) for word in result.stdout.split() if word.isdigit()}
@@ -419,7 +431,7 @@ def kill_listeners() -> bool:
     """Kill whatever listens on our port. True only once it is really free."""
     for pid in listener_pids():
         if WINDOWS:
-            subprocess.run(
+            _run(
                 ["taskkill", "/PID", str(pid), "/F"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -480,7 +492,7 @@ def process_start(pid: int) -> float:
     if WINDOWS:
         # PowerShell formats a [double] with the current culture (comma
         # decimals in German), but Unix seconds are an integer.
-        result = subprocess.run(
+        result = _run(
             ["powershell", "-NoProfile", "-Command",
              f"([datetimeoffset]((Get-Process -Id {pid}).StartTime"
              ".ToUniversalTime())).ToUnixTimeSeconds()"],
@@ -500,7 +512,7 @@ def process_start(pid: int) -> float:
             return time.time() - uptime + ticks / os.sysconf("SC_CLK_TCK")
         except (OSError, ValueError, IndexError):
             pass
-    result = subprocess.run(
+    result = _run(
         ["ps", "-p", str(pid), "-o", "etime="],
         capture_output=True,
         text=True,
@@ -698,7 +710,7 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
         try:
             ps1 = tmpdir / "shortcut.ps1"
             ps1.write_text(script, encoding="utf-8")
-            result = subprocess.run(
+            result = _run(
                 [
                     powershell,
                     "-NoProfile",
@@ -810,9 +822,13 @@ def open_url() -> None:
         return
     try:
         options = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        if not WINDOWS:
+        python = sys.executable
+        if WINDOWS:
+            python = _windows_pythonw()
+            options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        else:
             options["start_new_session"] = True
-        subprocess.Popen([sys.executable, "-m", "webbrowser", URL], **options)
+        subprocess.Popen([python, "-m", "webbrowser", URL], **options)
     except Exception:
         pass  # a headless machine can still serve the app
 
