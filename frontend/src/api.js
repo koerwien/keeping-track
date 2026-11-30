@@ -26,6 +26,7 @@ export const api = {
   node: (stem) => request(`/api/node/${enc(stem)}`),
   pinned: () => request('/api/pinned'),
   togglePin: (stem) => request(`/api/node/${enc(stem)}/pin`, { method: 'POST' }),
+  setPinnedOrder: (order) => request('/api/pinned/order', json('POST', { order })),
   resolve: (stem) => request(`/api/node/${enc(stem)}/resolve`, { method: 'POST' }),
   saveProse: (stem, prose) => request(`/api/node/${enc(stem)}`, json('PUT', { prose })),
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),

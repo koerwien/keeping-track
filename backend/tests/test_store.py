@@ -1404,3 +1404,20 @@ def test_pinned_stems_dropped_on_delete(store):
     store.delete("root")
     assert store.pinned() == []
     assert store.get_state()["pinned_stems"] == []
+
+
+def test_pinned_order_reorders_without_adding_or_removing(store):
+    store.capture(None, "a")
+    store.capture(None, "b")
+    store.capture(None, "c")
+    store.toggle_pin("a")
+    store.toggle_pin("b")
+    store.toggle_pin("c")
+    assert store.set_pinned_order(["c", "a", "b"]) == ["c", "a", "b"]
+    assert [p["name"] for p in store.pinned()] == ["c", "a", "b"]
+    with pytest.raises(ValueError):
+        store.set_pinned_order(["a", "b"])
+    with pytest.raises(ValueError):
+        store.set_pinned_order(["a", "a", "b"])
+    with pytest.raises(ValueError):
+        store.set_pinned_order(["a", "b", "c", "d"])

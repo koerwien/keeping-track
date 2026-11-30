@@ -460,3 +460,15 @@ def test_pinned_endpoint(client):
     r = client.post("/api/node/root/pin")
     assert r.json()["pinned"] is False
     assert client.get("/api/pinned").json()["pinned"] == []
+
+
+def test_pinned_order_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "a"})
+    client.post("/api/capture", json={"parent": None, "name": "b"})
+    client.post("/api/node/a/pin")
+    client.post("/api/node/b/pin")
+    r = client.post("/api/pinned/order", json={"order": ["b", "a"]})
+    assert r.status_code == 200
+    assert [p["name"] for p in r.json()["pinned"]] == ["b", "a"]
+    assert [p["name"] for p in client.get("/api/pinned").json()["pinned"]] == ["b", "a"]
+    assert client.post("/api/pinned/order", json={"order": ["a"]}).status_code == 400

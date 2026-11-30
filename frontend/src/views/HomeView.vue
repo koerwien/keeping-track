@@ -1,8 +1,9 @@
 <script setup>
 // home: the roots, the orphans, and the capture input — a view, not a file
 import NodeCard from '../NodeCard.vue'
+import { usePinnedReorder } from '../composables/usePinnedReorder'
 
-defineProps({
+const props = defineProps({
   roots: { type: Array, required: true },
   pinned: { type: Array, default: () => [] },
   orphans: { type: Array, required: true },
@@ -23,7 +24,13 @@ const emit = defineEmits([
   'submit-capture',
   'unpin',
   'go-settings',
+  'reorder-pinned',
 ])
+
+const pinnedReorder = usePinnedReorder(
+  () => props.pinned,
+  (ordered) => emit('reorder-pinned', ordered),
+)
 </script>
 
 <template>
@@ -45,14 +52,18 @@ const emit = defineEmits([
           v-for="p in pinned"
           :key="p.stem"
           :item="p"
-          :dragging="false"
-          :drop-target="false"
-          :draggable="false"
+          :dragging="pinnedReorder.dragging.value === p.stem"
+          :drop-target="pinnedReorder.dragOver.value === p.stem"
+          :draggable="true"
           :unpin="true"
           del-title="delete this note — its whole subtree is removed"
           @open="emit('open', p.stem)"
           @del="emit('unpin', p)"
           @rotate="emit('rotate', p)"
+          @dragstart="pinnedReorder.onDragStart($event, p.stem)"
+          @dragend="pinnedReorder.onDragEnd"
+          @dragover="pinnedReorder.onDragOver($event, p.stem)"
+          @drop="pinnedReorder.onDrop($event, p.stem)"
         />
       </ul>
     </section>

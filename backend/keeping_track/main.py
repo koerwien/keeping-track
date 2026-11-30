@@ -70,6 +70,10 @@ class OrphanBody(BaseModel):
     name: str
 
 
+class PinnedOrderBody(BaseModel):
+    order: list[str]
+
+
 def default_nodes_dir() -> Path:
     env = os.environ.get("KEEPING_TRACK_NODES")
     if env:
@@ -244,6 +248,12 @@ def create_app(
         pinned = store.toggle_pin(stem)
         await broadcast({"type": "changed", "stems": [stem]})
         return {"pinned": pinned}
+
+    @app.post("/api/pinned/order")
+    async def pinned_order(body: PinnedOrderBody):
+        ordered = store.set_pinned_order(body.order)
+        await broadcast({"type": "changed", "stems": []})
+        return {"order": ordered, "pinned": store.pinned()}
 
     @app.post("/api/node/{stem}/archive-done")
     async def archive_done(stem: str):

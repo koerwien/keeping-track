@@ -413,6 +413,19 @@ class Store:
         if kept != pinned:
             self._write_pinned(kept)
 
+    def set_pinned_order(self, order: list[str]) -> list[str]:
+        """Reorder pinned notes without adding/removing any. Matching is
+        canonical and case/accent-insensitive; the order list must contain
+        exactly the current pinned set."""
+        pinned = self._read_pinned()
+        by_key = {self._pinned_key(s): s for s in pinned}
+        keys = [self._pinned_key(s) for s in order]
+        if len(keys) != len(set(keys)) or set(keys) != set(by_key):
+            raise ValueError("pinned order must contain exactly the pinned notes")
+        ordered = [by_key[k] for k in keys]
+        self._write_pinned(ordered)
+        return ordered
+
     # --- capture & delete ---
 
     def capture(

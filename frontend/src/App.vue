@@ -116,6 +116,13 @@ const unpin = loud(async (item) => {
   if (node.value?.stem === item.stem) setNode(await api.node(item.stem))
 })
 
+const reorderPinned = loud(async (ordered) => {
+  const stems = ordered.map((p) => p.stem)
+  pinned.value = ordered // optimistic; reconciled below
+  await api.setPinnedOrder(stems)
+  await refreshHome()
+})
+
 // --- keyboard controls: navigation when nothing is being typed ---
 // (the arrow keys are NodePage's — see the panel keys there)
 useKeyboard({
@@ -273,6 +280,7 @@ onBeforeUnmount(() => {
       @sweep="sweep"
       @promote-orphan="promoteOrphan"
       @unpin="unpin"
+      @reorder-pinned="reorderPinned"
       @submit-capture="submitCapture"
       @go-settings="goSettings"
     />

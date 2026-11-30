@@ -7,6 +7,11 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**59. Pinned notes reorder by dragging**
+Pinned cards are draggable for reorder only; `POST /api/pinned/order`
+stores a permutation of the exact pinned set. No re-parenting from the
+pinned list.
+
 **58. Pinned notes**
 A per-forest local `pinned_stems` list, orthogonal to `status`. `★`
 toggles pin (`P`); home gets a Pinned section; `GET /api/pinned`;
