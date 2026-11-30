@@ -269,7 +269,7 @@ def link() -> None:
 def cleanup() -> None:
     """Remove launcher artifacts from *every* checkout, not just this one.
 
-    `install` uses this before linking a fresh clone: an old shim in PATH
+    `init` uses this before linking a fresh clone: an old shim in PATH
     would otherwise keep shadowing the new one, and a stale PATH/profile
     entry keeps pointing shells at the old checkout.
     """
@@ -581,12 +581,12 @@ def stop() -> bool:
     return True
 
 
-def install_command(command: str) -> int:
+def init_command(command: str) -> int:
     """Clean stale launcher artifacts, relink this clone, then run kt."""
     if not stop():
         return 1
     cleanup()
-    link()  # even `install status` must leave working links behind
+    link()  # even `init status` must leave working links behind
     return main(command)
 
 
@@ -623,7 +623,7 @@ def main(command: str) -> int:
         link()
     else:
         print(
-            "usage: kt [open|start|stop|restart|status|link|install]",
+            "usage: kt [open|start|stop|restart|status|link|init]",
             file=sys.stderr,
         )
         return 1
@@ -632,6 +632,6 @@ def main(command: str) -> int:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if args and args[0] == "install":
-        sys.exit(install_command(args[1] if len(args) > 1 else "open"))
+    if args and args[0] == "init":
+        sys.exit(init_command(args[1] if len(args) > 1 else "open"))
     sys.exit(main(args[0] if args else "open"))

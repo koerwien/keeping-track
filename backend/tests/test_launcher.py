@@ -186,12 +186,12 @@ def test_cleanup_removes_powershell_function(tmp_path, monkeypatch):
     assert "Write-Host done" in text
 
 
-def test_install_cleans_relinks_then_runs_the_launcher(monkeypatch):
+def test_init_cleans_relinks_then_runs_the_launcher(monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(kt, "stop", lambda: calls.append("stop") or True)
     monkeypatch.setattr(kt, "cleanup", lambda: calls.append("cleanup"))
     monkeypatch.setattr(kt, "link", lambda: calls.append("link"))
     monkeypatch.setattr(kt, "main", lambda command: calls.append(command) or 0)
 
-    assert kt.install_command("status") == 0
+    assert kt.init_command("status") == 0
     assert calls == ["stop", "cleanup", "link", "status"]

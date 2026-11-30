@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# init — clean stale kt links from older clones, then run bin/kt
+set -u
+SOURCE="${BASH_SOURCE[0]:-$0}"
+DIR="$(cd "$(dirname "$SOURCE")" && pwd)"
+exec "$DIR/bin/kt" init "$@"
