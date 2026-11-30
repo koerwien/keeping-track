@@ -20,6 +20,11 @@ from pathlib import Path
 from . import forest
 
 
+# the per-forest preferences and their defaults: both on unless the
+# user has turned one off by hand
+PREFERENCE_DEFAULTS = {"hide_archived": True, "capture_todo": True}
+
+
 class Store:
     def __init__(self, nodes_dir: Path, settings_file: Path | None = None):
         self.nodes = Path(nodes_dir)
@@ -654,8 +659,12 @@ class Store:
             "last_position": entry.get("last_position"),
             "nodes_dir": current,
             "forests": forests,
-            "hide_archived": bool(entry.get("hide_archived")),
-            "capture_todo": bool(entry.get("capture_todo")),
+            "hide_archived": bool(
+                entry.get("hide_archived", PREFERENCE_DEFAULTS["hide_archived"])
+            ),
+            "capture_todo": bool(
+                entry.get("capture_todo", PREFERENCE_DEFAULTS["capture_todo"])
+            ),
         }
 
     def set_state(self, last_position: str | None) -> None:
@@ -682,14 +691,16 @@ class Store:
 
     def _preference(self, key: str) -> bool:
         """A per-forest view preference: the current forest's entry, or
-        off when nothing is recorded."""
+        the default when nothing is recorded."""
         state = self._read_state()
         current = self._current(state)
         entry = next(
             (f for f in state.get("forests", []) if f.get("nodes_dir") == current),
             None,
         )
-        return bool(entry and entry.get(key))
+        if entry is None:
+            return PREFERENCE_DEFAULTS[key]
+        return bool(entry.get(key, PREFERENCE_DEFAULTS[key]))
 
     def set_nodes_dir(self, dir_str: str) -> str:
         """Switch the forest: resolve the path (expanduser; relative paths

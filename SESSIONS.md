@@ -7,6 +7,17 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**34. The preferences on by default**
+Both per-forest toggles — hide archived children, new children are
+todo — were off unless switched by hand; now they default on, per
+forest, when nothing is recorded (`PREFERENCE_DEFAULTS`, one home in
+store.py that `_preference` and `get_state` read). A forest the user
+has already toggled keeps its recorded value. The capture default
+ripples into the prose save: hand-typed dash lines materialize as todo
+unless the preference is off — the ghost-path tests now set it off
+explicitly, and the hide default tests assert the payload hides the
+archived child.
+
 **33. The corpus zip**
 Settings gains a backup section: ⤓ zip downloads every note in the
 current forest as `keeping-track-notes-<date>.zip` — a backup copy, or
