@@ -558,6 +558,12 @@ def start() -> bool:
         options["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
             subprocess, "CREATE_NEW_PROCESS_GROUP", 0
         )
+        # the persistent server console starts minimized — but no
+        # CREATE_NO_WINDOW, which flickered child consoles
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= getattr(subprocess, "STARTF_USESHOWWINDOW", 0)
+        startupinfo.wShowWindow = 6  # SW_MINIMIZE
+        options["startupinfo"] = startupinfo
     else:
         options["start_new_session"] = True
     with LOG.open("ab") as log:
