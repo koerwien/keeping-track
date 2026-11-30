@@ -65,5 +65,7 @@ const emit = defineEmits(['update:remote', 'save-remote', 'sync-now'])
       </template>
       <span v-if="message">{{ message }}</span>
     </div>
+
+    <hr class="settings-sep" />
   </div>
 </template>
