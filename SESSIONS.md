@@ -7,6 +7,11 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**57. Windows server console minimizes itself**
+On Windows, `python -m keeping_track` calls `GetConsoleWindow` +
+`ShowWindow(SW_MINIMIZE)` on its own console — no `pythonw.exe`, no
+`CREATE_NO_WINDOW`, no child process, no flicker.
+
 **56. A launch icon on `init`**
 `init` now creates a cross-platform launch icon that runs `kt`: a
 `keeping-track.desktop` on Linux, `keeping-track.lnk` on Windows, or

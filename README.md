@@ -51,7 +51,10 @@ where the platform supports it. It never overwrites an existing
 `keeping-track` icon; `KT_NO_LAUNCH_ICON=1` skips creation; a re-run of
 `init` removes the generated icon before recreating it. `kt` still needs
 Python/Node on `PATH`, and the server still must be started once per
-machine reboot — the icon just does that for you.
+machine reboot — the icon just does that for you. On Windows the
+persistent `python -m keeping_track` console minimizes itself with
+`GetConsoleWindow` + `ShowWindow(SW_MINIMIZE)`; no `pythonw.exe`, no
+`CREATE_NO_WINDOW`, no child processes, so nothing flickers.
 
 Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
 Data lives in `nodes/` — plain text files, created on first use.
