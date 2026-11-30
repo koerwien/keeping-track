@@ -658,7 +658,7 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
             f"$sc.Arguments = ''\n"
             f"$sc.WorkingDirectory = {_ps_quote(str(REPO))}\n"
             f"$sc.IconLocation = {_ps_quote(str(icon) + ',0')}\n"
-            "$sc.WindowStyle = 1\n"
+            "$sc.WindowStyle = 7\n"
             "$sc.Save()\n"
         )
         tmpdir = Path(tempfile.mkdtemp(prefix="kt-shortcut-"))
