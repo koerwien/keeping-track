@@ -1058,8 +1058,6 @@ a.btn {
 
 .top > .pin {
   margin-left: 0; /* sit next to the settings gear, not at the edge */
-  font-size: 32px; /* bigger than the settings gear */
-  padding: 1px 8px;
 }
 
 .pin.active {
@@ -1072,6 +1070,14 @@ a.btn {
 
 .pinned-section .cards li {
   background: #fff8e1; /* pinned notes, not extra roots; lighter */
+  border-color: #d8b870; /* darker than the normal card border */
+}
+
+.pinned-section .cards .row-del {
+  font-size: 24px; /* the unpin star in a pinned card's upper right */
+  padding: 0 4px;
+  right: 3px;
+  top: 1px;
 }
 
 .section-label {
