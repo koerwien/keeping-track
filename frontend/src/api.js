@@ -49,4 +49,7 @@ export const api = {
     request(`/api/node/${enc(stem)}/preview-diff`, json('POST', { prose })),
   state: () => request('/api/state'),
   setState: (last_position) => request('/api/state', json('PUT', { last_position })),
+  syncStatus: () => request('/api/sync/status'),
+  setSyncRemote: (remote) => request('/api/sync/remote', json('POST', { remote })),
+  syncNow: () => request('/api/sync', { method: 'POST' }),
 }

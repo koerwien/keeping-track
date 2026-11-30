@@ -11,6 +11,7 @@ import { useForests } from './composables/useForests'
 import { useTreeActions } from './composables/useTreeActions'
 import { useHome } from './composables/useHome'
 import { useWebsocket } from './composables/useWebsocket'
+import { useSync } from './composables/useSync'
 import { useKeyboard } from './composables/useKeyboard'
 import HomeView from './views/HomeView.vue'
 import SettingsView from './views/SettingsView.vue'
@@ -37,6 +38,17 @@ const {
 
 // --- the current node's prose: debounced save, flushed on navigation ---
 const { dirty, markSaved, onProseInput, flushSave } = useProseSave(node)
+
+// --- per-forest git sync: explicit push, pull on startup ---
+const {
+  status: syncStatus,
+  busy: syncBusy,
+  message: syncMessage,
+  remote: syncRemote,
+  refresh: refreshSync,
+  saveRemote: saveSyncRemote,
+  syncNow,
+} = useSync({ flushSave })
 
 function setNode(data) {
   node.value = data
@@ -109,6 +121,7 @@ async function goSettings() {
   withTransition(async () => {
     view.value = 'settings'
     await refreshForests() // path, list, and each forest's own position
+    await refreshSync() // this forest's remote, branch, and pending commits
   })
 }
 
@@ -255,6 +268,10 @@ onBeforeUnmount(() => {
       :capture-todo="captureTodo"
       :verbose-merge="verboseMerge"
       :child-panel-always-open="childPanelAlwaysOpen"
+      :sync-status="syncStatus"
+      :sync-busy="syncBusy"
+      :sync-message="syncMessage"
+      :sync-remote="syncRemote"
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
@@ -262,6 +279,9 @@ onBeforeUnmount(() => {
       @toggle-capture-todo="toggleCaptureTodo"
       @toggle-verbose-merge="toggleVerboseMerge"
       @toggle-child-panel-always-open="toggleChildPanelAlwaysOpen"
+      @update:sync-remote="syncRemote = $event"
+      @save-sync-remote="saveSyncRemote"
+      @sync-now="syncNow"
       @remove-forest="removeForest"
       @open-dir="openDir"
     />

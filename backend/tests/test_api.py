@@ -1,3 +1,5 @@
+import subprocess
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -130,6 +132,31 @@ def test_zip_endpoint(client):
     # every note, orphans included: roots, children, and the stray
     assert set(z.namelist()) == {"root.txt", "root_kid.txt", "stray.txt"}
     assert z.read("root.txt").decode().endswith("- kid\n")
+
+
+def test_sync_status_remote_and_explicit_sync(client, tmp_path):
+    assert client.get("/api/sync/status").json()["has_remote"] is False
+    remote = tmp_path / "remote.git"
+    subprocess.run(
+        ["git", "init", "--bare", "-b", "main", str(remote)],
+        check=True,
+        capture_output=True,
+    )
+    r = client.post("/api/sync/remote", json={"remote": str(remote)})
+    assert r.status_code == 200
+    assert r.json()["has_remote"] is True
+    assert client.get("/api/state").json()["remote"] == str(remote)
+
+    # no notes yet: the first commit just sets up the repo, and an empty
+    # remote is not an error
+    r = client.post("/api/sync")
+    assert r.status_code == 200
+    assert r.json()["status"] == "synced"
+    assert r.json()["committed"] is True
+    assert client.post("/api/sync").json()["committed"] is False
+
+    # an empty remote forgets the setting — the forest stays a git repo
+    assert client.post("/api/sync/remote", json={"remote": None}).json()["has_remote"] is False
 
 
 def test_capture_todo_preference_endpoint(client):

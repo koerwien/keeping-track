@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**54. A git remote per forest, pushed by hand**
+Each forest can now have its own optional remote, set from settings;
+`settings.json` stays local and is never committed. The notes and a
+`.gitattributes` live in the forest's repo. Sync is explicit: one
+commit for the whole batch, rebase on the remote, then push. The app
+also pulls the current forest on startup, skipping a dirty tree; a
+conflict aborts the rebase and asks for a terminal. No timer-driven
+pushes, no position-only commits.
+
 **53. The child panel can stay open**
 A fourth per-forest preference, `child_panel_always_open` (off by
 default), pins the subnode panel open on every node page: mouse-leave

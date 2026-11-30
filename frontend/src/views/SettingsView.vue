@@ -2,6 +2,7 @@
 // the settings page: the forest's location, every folder ever chosen,
 // and the view preferences
 import InfoTip from '../InfoTip.vue'
+import SyncSettings from '../components/SyncSettings.vue'
 
 defineProps({
   nodesDir: { type: String, required: true },
@@ -10,6 +11,10 @@ defineProps({
   captureTodo: { type: Boolean, default: false },
   verboseMerge: { type: Boolean, default: false },
   childPanelAlwaysOpen: { type: Boolean, default: false },
+  syncStatus: { type: Object, default: null },
+  syncBusy: { type: Boolean, default: false },
+  syncMessage: { type: String, default: '' },
+  syncRemote: { type: String, default: '' },
 })
 const emit = defineEmits([
   'leave',
@@ -21,6 +26,9 @@ const emit = defineEmits([
   'toggle-capture-todo',
   'toggle-verbose-merge',
   'toggle-child-panel-always-open',
+  'update:sync-remote',
+  'save-sync-remote',
+  'sync-now',
 ])
 </script>
 
@@ -162,7 +170,16 @@ const emit = defineEmits([
         <span class="knob"></span>
       </button>
     </div>
-    <hr class="settings-sep" />
+
+    <SyncSettings
+      :status="syncStatus"
+      :busy="syncBusy"
+      :message="syncMessage"
+      :remote="syncRemote"
+      @update:remote="emit('update:sync-remote', $event)"
+      @save-remote="emit('save-sync-remote')"
+      @sync-now="emit('sync-now')"
+    />
 
     <div class="setting-row">
       <span class="setting-text">

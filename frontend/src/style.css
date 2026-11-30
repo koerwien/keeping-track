@@ -737,6 +737,44 @@ a.btn {
   text-overflow: ellipsis;
 }
 
+/* per-forest git sync (settings page) */
+.sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.remote-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--base-bg);
+  color: var(--ink);
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.remote-input:focus-visible {
+  outline: 3px solid var(--ring);
+  border-color: var(--line-strong);
+}
+
+.sync-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.sync-state span + span::before {
+  content: '·';
+  margin-right: 12px;
+}
+
 /* the folder browser modal (backend-driven filesystem walk) */
 .modal-veil {
   position: fixed;

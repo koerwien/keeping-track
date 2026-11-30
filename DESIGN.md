@@ -70,9 +70,10 @@ keeping-track/                      the repo — not part of the data
   **no root file, no tree-wide index, no special node of any kind**.
 - Everything outside `nodes/` is invisible to the app. No ignore
   lists, no exceptions.
-- **`nodes/` is gitignored by choice** — the repo holds the app, not
-  the data. The data lives on disk, unversioned: what is deleted stays
-  deleted.
+- **The app repo holds the app, not the data.** A forest may itself be
+  a git repo with its own optional remote: its notes are versioned
+  *there*, while `settings.json` stays local. History is a backstop,
+  not an undelete — what is deleted stays deleted.
 
 ### 2.2 File contract — one optional line
 
@@ -161,7 +162,7 @@ bootstrap or protect.** `nodes/` may be empty, may hold a dozen roots,
 may contain only orphans — the app starts anyway and renders
 home. The only consistency requirements are the ones the app itself
 creates through capture and delete. There is no repair mechanism —
-`nodes/` is gitignored by choice, so what is deleted stays deleted.
+even a forest with git history keeps deletes permanent in the app.
 That is
 what killing `index.txt` (the guaranteed root) and `updated:` (the
 bookkeeping line) bought.
@@ -283,9 +284,8 @@ Consequences, accepted:
   is the node you're on, so pending prose edits save first.
 - Edits made **outside the app** are only followed, so they can
   strand files; home shows an orphan count and a 🧹 sweep for those.
-- No trash, no undelete, and `nodes/` is gitignored by choice — a
-  delete is permanent. (Put the folder back under git and history is
-  the undo again.)
+- No trash, no undelete: even with git history, a delete is permanent
+  in the app. History is a manual backstop, not an undo button.
 
 ### 3.4 Merge — dissolve into the parent
 
@@ -337,9 +337,9 @@ Consequences, accepted:
   No auth, no HTTPS, no deployment.
 - **App state:** `settings.json` at the repo root (outside `nodes/`,
   gitignored): a **forests list** — every nodes folder ever chosen,
-  each entry carrying its own last position and its **view
+  each entry carrying its own last position, its **view
   preferences** (hide archived, capture as todo, verbose merges, child
-  panel always open) — plus which one is
+  panel always open) and its optional git `remote` — plus which one is
   current, and the `kt` launcher's
   instance token. Switching back to a forest restores its position; a
   fresh forest starts without one. With hide-archived on, archived
@@ -351,7 +351,8 @@ Consequences, accepted:
   panel is pinned open on node pages and ↑ navigates instead of
   collapsing it.
   Disposable by principle 3, per-machine by being gitignored — "where
-  you left off" stays local.
+  you left off" stays local. A forest's remote URL is local too; the
+  forest's own git repo holds only the notes and its `.gitattributes`.
 - **Testing:** pytest against a temporary `nodes/` folder — the
   contract, name derivation, ghost resolution, capture and the
   two-file delete are pure filesystem logic, trivially testable.
@@ -382,22 +383,43 @@ in these ways:
 5. move: re-parent a node — the dash lines are rewritten, the file
    cascade renames (⤒ root, drag & drop);
 6. merge: dissolve a node into its parent — the prose block joins the
-   parent, the file is deleted, the subnodes cascade-rename (§3.4).
+   parent, the file is deleted, the subnodes cascade-rename (§3.4);
+7. git sync (§4.2): stage the forest's `.txt` notes and `.gitattributes`,
+   make **one** commit for the batch, rebase on the remote, and push —
+   only when the user presses *sync now*. Git's own metadata and the
+   local `settings.json` are the only other writes.
 
 Everything else — arbitrary external edits and repairs — is terminal
 work that the app only *follows* (via the watcher), never performs.
+
+### 4.2 Git sync
+
+A forest may have a remote, configured in settings, or none at all.
+Pushing is **explicit**: the sync button first flushes pending prose,
+stages only `*.txt` and `.gitattributes`, and makes one commit for the
+whole batch (`notes: update …`) — a fresh repo's first commit is just
+`notes: repo setup`. No timer, no per-keystroke commits, no
+position-only commits: `last_position` stays in the local
+`settings.json`. Then it rebases local commits on the remote and
+pushes. Remote changes are also pulled once on startup, but a dirty
+forest is skipped until the user syncs. A conflict aborts the rebase,
+keeps the local commit, and reports the problem loudly — resolution is
+a terminal job, never a guess by the app. `.gitattributes` pins
+`*.txt` to LF so Windows checkouts do not manufacture diffs.
 
 ## 5. Non-goals (V1, deliberately absent)
 
 - No tree sidebar, no global tree view — home + one node at a time.
 - No cross-tree queries ("all `doing`"), no fuzzy jump palette.
 - No due dates, tags, priorities, reminders, recurrence.
-- No `dropped` status, no trash, no undelete — a delete is permanent
-  (`nodes/` is gitignored by choice).
+- No `dropped` status, no trash, no undelete — a delete is permanent,
+  even with git history.
 - No Markdown rendering or preview. `.txt` means: write whatever,
   the app renders nothing.
 - No folders, no nesting, no timestamps *in* files (mtime is read
-  for home order, never written). No multi-user, auth, sync, mobile.
+  for home order, never written). No multi-user, auth, or mobile.
+  **Sync is deliberately manual:** push only on an explicit sync,
+  pull on startup; no background commits, no conflict guessing.
 
 ## 6. Deferred ideas (not rejected)
 

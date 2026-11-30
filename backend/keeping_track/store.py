@@ -741,6 +741,9 @@ class Store:
             "last_position": entry.get("last_position"),
             "nodes_dir": current,
             "forests": forests,
+            # the remote is a local setting: the forest's git repo holds the
+            # notes, this gitignored file remembers where to push them
+            "remote": entry.get("remote"),
             **{
                 key: bool(entry.get(key, default))
                 for key, default in PREFERENCE_DEFAULTS.items()
@@ -768,6 +771,32 @@ class Store:
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)
+
+    def get_remote(self) -> str | None:
+        """The current forest's git remote, remembered locally — never
+        stored in the forest's own files."""
+        state = self._read_state()
+        _, entry = self._ensure_entry(state.get("forests", []), self._current(state))
+        return entry.get("remote") or None
+
+    def set_remote(self, remote: str | None) -> str | None:
+        """Remember (or forget) the current forest's remote. The whole
+        state file is rewritten, so the launcher's keys survive."""
+        if remote is not None:
+            remote = remote.strip()
+            if not remote or "\n" in remote or "\r" in remote:
+                raise ValueError("invalid remote")
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        if remote:
+            entry["remote"] = remote
+        else:
+            entry.pop("remote", None)
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+        return remote or None
 
     def _preference(self, key: str) -> bool:
         """A per-forest view preference: the current forest's entry, or

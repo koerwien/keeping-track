@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from watchfiles import awatch
 
-from . import forest
+from . import forest, git_sync
 from .store import Store
 
 STATUS_VOCAB = forest.STATUS_VOCABULARY
@@ -58,6 +58,10 @@ class NodesDirBody(BaseModel):
     dir: str
 
 
+class RemoteBody(BaseModel):
+    remote: str | None = None
+
+
 class RenameBody(BaseModel):
     name: str
 
@@ -96,8 +100,10 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         app.state.watcher_task = asyncio.create_task(watch_loop())
+        app.state.pull_task = asyncio.create_task(startup_pull())
         yield
-        app.state.watcher_task.cancel()
+        for task in (app.state.watcher_task, app.state.pull_task):
+            task.cancel()
 
     app = FastAPI(title="keeping-track", lifespan=lifespan)
     app.state.store = store
@@ -106,6 +112,11 @@ def create_app(
     async def value_error_to_400(_: Request, exc: ValueError) -> JSONResponse:
         """The store raises ValueError for user-input errors; one handler
         turns that into a 400, so no endpoint repeats the try/except."""
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(git_sync.SyncError)
+    async def sync_error_to_400(_: Request, exc: git_sync.SyncError) -> JSONResponse:
+        """Git failures travel to the UI as loud 400s, never silent skips."""
         return JSONResponse(status_code=400, content={"detail": str(exc)})
 
     async def broadcast(message: dict) -> None:
@@ -126,6 +137,16 @@ def create_app(
             })
             if stems:
                 await broadcast({"type": "changed", "stems": stems})
+
+    async def startup_pull() -> None:
+        """Pull the current forest on launch, off the event loop. A pull
+        that brings changes tells the open views to re-read."""
+        try:
+            result = await asyncio.to_thread(git_sync.startup_pull, store)
+        except Exception:
+            return  # a bad remote must not stop the app from starting
+        if result.get("pulled"):
+            await broadcast({"type": "changed", "stems": []})
 
     # --- routes ---
 
@@ -296,6 +317,25 @@ def create_app(
             raise HTTPException(status_code=400, detail="invalid stem")
         store.set_state(lp)
         return store.get_state()
+
+    # --- per-forest git sync (explicit push, pull on startup) ---
+
+    @app.get("/api/sync/status")
+    async def sync_status():
+        return await asyncio.to_thread(git_sync.status, store)
+
+    @app.post("/api/sync/remote")
+    async def set_sync_remote(body: RemoteBody):
+        remote = store.set_remote(body.remote)
+        result = await asyncio.to_thread(git_sync.configure, store)
+        await broadcast({"type": "changed", "stems": []})
+        return {**result, "remote": remote}
+
+    @app.post("/api/sync")
+    async def sync_now():
+        result = await asyncio.to_thread(git_sync.sync, store)
+        await broadcast({"type": "changed", "stems": []})
+        return result
 
     @app.get("/api/zip")
     async def zip_notes():
