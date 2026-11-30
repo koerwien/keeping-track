@@ -7,6 +7,13 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**35. The settings page, titleless where a row speaks**
+The three simple sections dropped their titles — "hide archived
+children", "new children are todo", and "the notes as one zip" are
+self-explanatory on their own line, and the dashed separators carry
+the rhythm. The nodes folder section keeps its title: it is the one
+with real structure — path, chooser, forest list.
+
 **34. The preferences on by default**
 Both per-forest toggles — hide archived children, new children are
 todo — were off unless switched by hand; now they default on, per

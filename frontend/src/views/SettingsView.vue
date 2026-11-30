@@ -70,7 +70,6 @@ const emit = defineEmits([
 
     <hr class="settings-sep" />
 
-    <h2 class="settings-title">archived children</h2>
     <div class="setting-row">
       <span class="setting-text">hide archived children</span>
       <button
@@ -90,7 +89,6 @@ const emit = defineEmits([
     </p>
     <hr class="settings-sep" />
 
-    <h2 class="settings-title">capture</h2>
     <div class="setting-row">
       <span class="setting-text">new children are todo</span>
       <button
@@ -110,7 +108,6 @@ const emit = defineEmits([
     </p>
     <hr class="settings-sep" />
 
-    <h2 class="settings-title">backup</h2>
     <div class="setting-row">
       <span class="setting-text">the notes as one zip</span>
       <a
