@@ -1053,5 +1053,5 @@ a.btn {
 }
 
 .top > .gear {
-  margin-left: auto; /* home only: the gear is a direct flex child there */
+  margin-left: auto; /* a direct flex child: sit at the right edge */
 }

@@ -324,9 +324,9 @@ watch(
           </button>
           <button class="btn" title="rename — cascades through descendant filenames" @click="emit('rename')">✎ rename</button>
           <button class="btn danger" title="the clean two-file delete" @click="emit('del')">✕ del</button>
-          <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
         </div>
       </div>
+      <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
     </header>
 
     <div class="status-row">
