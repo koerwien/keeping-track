@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**32. kt restarts on stale backend code**
+The chipless-archived-card confusion: the frontend bundle is served
+from disk (a reload picks it up), but the backend imports the Python
+source at start — a running server keeps the old code until someone
+restarts it. `kt start` now compares the newest backend source against
+the running process's start time (`find -newermt` on the `ps lstart`)
+and restarts when a source file is newer, so a stale import can't
+outlive its own fix. The kill-and-wait moved into one `kill_listener`
+home — start's two shutdown branches and stop share it.
+
 **31. The archived peek**
 With the global hide on, a node's archived children were invisible —
 un-archiving one meant flipping the preference off and back. The family

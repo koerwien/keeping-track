@@ -109,12 +109,17 @@ start() {
     reported="$(printf '%s' "$home" | sed -n 's/.*"instance": *"\([^"]*\)".*/\1/p')"
     expected="$(settings_instance)"
     if [ "$reported" = "$expected" ]; then
-      echo "keeping-track is already running at $URL"
-      return 0
+      if code_stale; then
+        echo "kt: backend code is newer than the running server — restarting"
+        kill_listener
+      else
+        echo "keeping-track is already running at $URL"
+        return 0
+      fi
+    else
+      echo "kt: stale instance on $URL — shutting it down"
+      kill_listener
     fi
-    echo "kt: stale instance on $URL — shutting it down"
-    lsof -ti :8321 -sTCP:LISTEN | xargs kill
-    for _ in $(seq 1 40); do listening || break; sleep 0.25; done
   fi
   # instance token: minted fresh at every start and remembered here, so
   # the next start can tell this instance from a zombie (reported by
@@ -131,14 +136,30 @@ start() {
   fi
 }
 
+# kill only the app's listener — never plain `lsof -ti :8321`, which
+# would also take down the user's browser connections — and wait for
+# the port to be released, so a following start doesn't mistake the
+# dying process for a live one
+kill_listener() {
+  lsof -ti :8321 -sTCP:LISTEN | xargs kill
+  for _ in $(seq 1 40); do listening || break; sleep 0.25; done
+}
+
+# the server imports the backend source at start; when a source file is
+# newer than the running process, that import is stale and only a
+# restart serves the truth
+code_stale() {
+  local pid started
+  pid="$(lsof -ti :8321 -sTCP:LISTEN 2>/dev/null)"
+  [ -n "$pid" ] || return 1
+  started="$(ps -p "$pid" -o lstart= 2>/dev/null | xargs)"
+  [ -n "$started" ] || return 1
+  [ -n "$(find "$BACKEND/keeping_track" -name '*.py' -newermt "$started" -print -quit)" ]
+}
+
 stop() {
-  # kill ONLY the app's listener — never plain `lsof -ti :8321`,
-  # which would also take down the user's browser connections
   if listening; then
-    lsof -ti :8321 -sTCP:LISTEN | xargs kill
-    # wait for the port to be released, so a following start doesn't
-    # mistake the dying process for a live one
-    for _ in $(seq 1 40); do listening || break; sleep 0.25; done
+    kill_listener
     echo "keeping-track stopped"
   else
     echo "keeping-track is not running"
