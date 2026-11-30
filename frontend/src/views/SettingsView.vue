@@ -76,7 +76,7 @@ const emit = defineEmits([
 
     <div class="setting-row">
       <span class="setting-text">
-        hide archived children
+        Hide archived children
         <InfoTip>
           A view of the current forest: hidden children stay in their
           files, and <b>delete archived</b> on a node page still reaches
@@ -98,7 +98,7 @@ const emit = defineEmits([
 
     <div class="setting-row">
       <span class="setting-text">
-        new children are todo
+        New children are todo
         <InfoTip>
           The capture keys follow this: ⏎ creates the default child,
           ⇧⏎ the other kind. New roots always start without a status.
@@ -119,7 +119,7 @@ const emit = defineEmits([
 
     <div class="setting-row">
       <span class="setting-text">
-        the notes as one zip
+        The notes as one zip
         <InfoTip>
           Every note in the current forest, orphans included — the
           browser downloads it, ready to archive or to attach to an

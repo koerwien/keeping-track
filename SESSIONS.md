@@ -7,6 +7,11 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**37. The captions capitalized**
+The three setting rows read "Hide archived children", "New children
+are todo", and "The notes as one zip" — an uppercase first letter,
+like every sentence on the page.
+
 **36. The explanations behind an info icon**
 The four hint paragraphs are gone: each caption carries a subtle ⓘ
 (`InfoTip.vue`, one home — icon, hover bridge, panel) whose tooltip
