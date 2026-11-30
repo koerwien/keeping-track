@@ -7,6 +7,17 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**50. No more translated output in the launcher**
+A full locale audit found three more language-dependent paths. PowerShell
+printed `TotalSeconds` with German comma decimals, so `code_stale()`
+silently returned False and `kt` kept serving old backend code after a
+pull; it now asks for integer Unix seconds. The `ps lstart` fallback
+mixed localized month names with C-locale `strptime`; it now parses the
+numeric `etime` with `LC_ALL=C`. Auxiliary launcher files (settings,
+shell profiles, shims) now read and write UTF-8 explicitly. Live on the
+German machine, `code_stale()` now sees the freshly pulled source as
+stale. No frontend logic depends on locale.
+
 **49. `kt stop` stopped lying**
 On German Windows `netstat` reports `ABHÖREN`, not `LISTENING`, so the
 launcher found no PID to kill, waited ten seconds, then printed

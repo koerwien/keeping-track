@@ -1,4 +1,6 @@
 import importlib.util
+import os
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,3 +50,44 @@ def test_stop_reports_failure_when_port_stays_busy(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert "keeping-track stopped" not in captured.out
     assert "could not stop" in captured.err
+
+
+def test_elapsed_seconds_is_numeric_and_locale_free():
+    assert kt.elapsed_seconds("00:05") == 5
+    assert kt.elapsed_seconds("01:02:03") == 3723
+    assert kt.elapsed_seconds("1-02:03:04") == 93784
+    assert kt.elapsed_seconds("Di Nov 30 14:01:00 2026") is None
+
+
+def test_windows_process_start_uses_unix_seconds(monkeypatch):
+    commands = []
+
+    class Result:
+        stdout = "1796045345\n"
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        return Result()
+
+    monkeypatch.setattr(kt, "WINDOWS", True)
+    monkeypatch.setattr(kt.subprocess, "run", fake_run)
+
+    assert kt.process_start(3676) == 1796045345
+    command = commands[0][-1]
+    assert "ToUnixTimeSeconds" in command
+    assert "TotalSeconds" not in command  # culture-formatted [double]
+
+
+def test_code_stale_uses_process_start(tmp_path, monkeypatch):
+    package = tmp_path / "keeping_track"
+    package.mkdir()
+    source = package / "server.py"
+    source.write_text("pass", encoding="utf-8")
+    newer = time.time() + 10
+    os.utime(source, (newer, newer))
+
+    monkeypatch.setattr(kt, "BACKEND", tmp_path)
+    monkeypatch.setattr(kt, "listener_pids", lambda: {3676})
+    monkeypatch.setattr(kt, "process_start", lambda pid: time.time())
+
+    assert kt.code_stale() is True

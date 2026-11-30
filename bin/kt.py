@@ -46,7 +46,9 @@ def shim(directory: Path) -> Path:
 
 def is_our_shim(path: Path) -> bool:
     if WINDOWS:
-        return path.is_file() and str(REPO / "bin" / "kt.py") in path.read_text(errors="replace")
+        return path.is_file() and str(REPO / "bin" / "kt.py") in path.read_text(
+            encoding="utf-8", errors="replace"
+        )
     return path.is_symlink() and Path(os.readlink(path)) == REPO / "bin" / "kt"
 
 
@@ -61,7 +63,8 @@ def install_shim(directory: Path, quiet: bool = False) -> None:
         dest.write_text(
             "@echo off\r\n"
             f'python "{REPO / "bin" / "kt.py"}" %*\r\n'
-            "exit /b %ERRORLEVEL%\r\n"
+            "exit /b %ERRORLEVEL%\r\n",
+            encoding="utf-8",
         )
     else:
         dest.symlink_to(REPO / "bin" / "kt")
@@ -89,13 +92,17 @@ def ensure_powershell_function() -> None:
         if not profile.parent.is_dir():
             continue
         try:
-            text = profile.read_text(errors="replace") if profile.exists() else ""
+            text = (
+                profile.read_text(encoding="utf-8", errors="replace")
+                if profile.exists()
+                else ""
+            )
         except OSError:
             continue
         if "function kt " in text:
             continue
         try:
-            with profile.open("a") as f:
+            with profile.open("a", encoding="utf-8") as f:
                 f.write(definition)
         except OSError:
             continue
@@ -132,10 +139,10 @@ def ensure_shell_path() -> None:
         profile = Path.home() / ".zshrc"
     if profile is None or not profile.is_file():
         return
-    text = profile.read_text(errors="replace")
+    text = profile.read_text(encoding="utf-8", errors="replace")
     if "PATH=" in text and ".local/bin" in text:
         return
-    with profile.open("a") as f:
+    with profile.open("a", encoding="utf-8") as f:
         f.write('\n# make the kt launcher available as a bare command\n'
                 'export PATH="$HOME/.local/bin:$PATH"\n')
     print(f"kt: added ~/.local/bin to PATH in {profile} — restart your shell or source it")
@@ -308,7 +315,7 @@ def kill_listeners() -> bool:
 
 def settings() -> dict:
     try:
-        return json.loads(SETTINGS.read_text())
+        return json.loads(SETTINGS.read_text(encoding="utf-8"))
     except Exception:
         return {}
 
@@ -320,6 +327,64 @@ def home() -> dict | None:
     except Exception:
         return None
     return data if isinstance(data, dict) else None
+
+
+def elapsed_seconds(value: str) -> int | None:
+    """Parse `ps -o etime=` — [[DD-]hh:]mm:ss, all numeric, no month names."""
+    value = value.strip()
+    days = 0
+    if "-" in value:
+        head, value = value.split("-", 1)
+        try:
+            days = int(head)
+        except ValueError:
+            return None
+    parts = value.split(":")
+    if len(parts) not in (2, 3):
+        return None
+    try:
+        numbers = [int(part) for part in parts]
+    except ValueError:
+        return None
+    seconds = numbers[-1] + numbers[-2] * 60
+    if len(numbers) == 3:
+        seconds += numbers[0] * 3600
+    return seconds + days * 86400
+
+
+def process_start(pid: int) -> float:
+    """Process start as Unix seconds, without parsing localized text."""
+    if WINDOWS:
+        # PowerShell formats a [double] with the current culture (comma
+        # decimals in German), but Unix seconds are an integer.
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             f"([datetimeoffset]((Get-Process -Id {pid}).StartTime"
+             ".ToUniversalTime())).ToUnixTimeSeconds()"],
+            capture_output=True,
+            text=True,
+            errors="replace",
+        )
+        try:
+            return float(result.stdout.strip())
+        except ValueError:
+            return 0.0
+    proc = Path(f"/proc/{pid}/stat")
+    if proc.is_file():
+        try:
+            ticks = int(proc.read_text().rsplit(") ", 1)[1].split()[19])
+            uptime = float(Path("/proc/uptime").read_text().split()[0])
+            return time.time() - uptime + ticks / os.sysconf("SC_CLK_TCK")
+        except (OSError, ValueError, IndexError):
+            pass
+    result = subprocess.run(
+        ["ps", "-p", str(pid), "-o", "etime="],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "LC_ALL": "C"},
+    )
+    seconds = elapsed_seconds(result.stdout)
+    return time.time() - seconds if seconds is not None else 0.0
 
 
 def code_stale() -> bool:
@@ -336,43 +401,7 @@ def code_stale() -> bool:
             pass
     if not newest:
         return False
-    started = 0.0
-    for pid in pids:
-        if WINDOWS:
-            result = subprocess.run(
-                ["powershell", "-NoProfile", "-Command",
-                 f"(Get-Process -Id {pid}).StartTime.ToUniversalTime()"
-                 ".Subtract([datetime]'1970-01-01').TotalSeconds"],
-                capture_output=True,
-                text=True,
-                errors="replace",
-            )
-            try:
-                started = max(started, float(result.stdout.strip()))
-            except ValueError:
-                pass
-            continue
-        proc = Path(f"/proc/{pid}/stat")
-        if proc.is_file():
-            try:
-                ticks = int(proc.read_text().rsplit(") ", 1)[1].split()[19])
-                uptime = float(Path("/proc/uptime").read_text().split()[0])
-                started = max(
-                    started, time.time() - uptime + ticks / os.sysconf("SC_CLK_TCK")
-                )
-                continue
-            except (OSError, ValueError, IndexError):
-                pass
-        result = subprocess.run(
-            ["ps", "-p", str(pid), "-o", "lstart="], capture_output=True, text=True
-        )
-        value = result.stdout.strip()
-        if not value:
-            continue
-        try:
-            started = max(started, time.mktime(time.strptime(value, "%a %b %d %H:%M:%S %Y")))
-        except ValueError:
-            pass
+    started = max((process_start(pid) for pid in pids), default=0.0)
     return bool(started and newest > started)
 
 
@@ -394,7 +423,7 @@ def start() -> bool:
     instance = uuid.uuid4().hex
     data = settings()
     data["instance"] = instance
-    SETTINGS.write_text(json.dumps(data))
+    SETTINGS.write_text(json.dumps(data), encoding="utf-8")
     env = os.environ.copy()
     env["KT_INSTANCE"] = instance
     options = {
