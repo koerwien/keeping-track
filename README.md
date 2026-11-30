@@ -53,6 +53,13 @@ where the platform supports it. It never overwrites an existing
 Python/Node on `PATH`, and the server still must be started once per
 machine reboot — the icon just does that for you.
 
+On Windows nothing extra stays open: `uvicorn` starts under
+`pythonw.exe`, detached with no console, and the generated `.lnk` runs
+`kt.py` through a hidden `wscript.exe` runner — no Python server
+terminal and no minimized-but-visible window. Typing `kt` in a terminal
+uses *that* terminal; `kt` returns, so you can close it. Re-run `init`
+to rebuild an older icon.
+
 Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
 Data lives in `nodes/` — plain text files, created on first use.
 

@@ -36,6 +36,7 @@ WINDOWS = os.name == "nt"
 VENV = BACKEND / ".venv"
 SCRIPTS = "Scripts" if WINDOWS else "bin"
 PYTHON = VENV / SCRIPTS / ("python.exe" if WINDOWS else "python")
+PYTHONW = VENV / SCRIPTS / ("pythonw.exe" if WINDOWS else "python")
 PIP = VENV / SCRIPTS / ("pip.exe" if WINDOWS else "pip")
 USER_BIN = Path.home() / ".local" / "bin"
 INITIAL_PATH = os.environ.get("PATH", "")  # the caller's PATH, before any edits
@@ -555,14 +556,18 @@ def start() -> bool:
         "stderr": subprocess.STDOUT,
     }
     if WINDOWS:
+        # pythonw has no console; DETACHED_PROCESS keeps no parent console
+        # attached. (CREATE_NO_WINDOW cannot be combined with DETACHED_PROCESS.)
         options["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
             subprocess, "CREATE_NEW_PROCESS_GROUP", 0
         )
+        python = PYTHONW if PYTHONW.exists() else PYTHON
     else:
         options["start_new_session"] = True
+        python = PYTHON
     with LOG.open("ab") as log:
         options["stdout"] = log
-        subprocess.Popen([str(PYTHON), "-m", "keeping_track"], **options)
+        subprocess.Popen([str(python), "-m", "keeping_track"], **options)
     for _ in range(40):
         if port_in_use():
             break
@@ -641,6 +646,20 @@ def _desktop_quote(text: str) -> str:
     ) + '"'
 
 
+def _vbs_string(text: str) -> str:
+    return '"' + text.replace('"', '""') + '"'
+
+
+def _windows_pythonw() -> str:
+    """pythonw.exe runs kt.py with no console at all."""
+    if PYTHONW.exists():
+        return str(PYTHONW)
+    sibling = Path(sys.executable).with_name("pythonw.exe")
+    if sibling.exists():
+        return str(sibling)
+    return shutil.which("pythonw.exe") or shutil.which("pyw.exe") or str(sibling)
+
+
 def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
     if path.exists():
         return False  # never replace somebody else's keeping-track icon
@@ -650,12 +669,26 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
         or shutil.which("powershell")
         or shutil.which("pwsh")
     )
+    # hidden VBScript runner: pythonw.exe + WScript.Shell.Run(..., 0, False),
+    # so no console window appears at all (not even minimized)
+    runner = path.with_suffix(".vbs")
+    if runner.exists():
+        return False
+    kt_py = REPO / "bin" / "kt.py"
+    command = f'"{_windows_pythonw()}" "{kt_py}"'
+    runner.write_text(
+        'Set shell = CreateObject("WScript.Shell")\n'
+        f"shell.CurrentDirectory = {_vbs_string(str(REPO))}\n"
+        f"shell.Run {_vbs_string(command)}, 0, False\n",
+        encoding="utf-8-sig",
+    )
     if powershell:
+        wscript = shutil.which("wscript.exe") or "wscript.exe"
         script = (
             "$ws = New-Object -ComObject WScript.Shell\n"
             f"$sc = $ws.CreateShortcut({_ps_quote(str(path))})\n"
-            f"$sc.TargetPath = {_ps_quote(str(kt))}\n"
-            f"$sc.Arguments = ''\n"
+            f"$sc.TargetPath = {_ps_quote(wscript)}\n"
+            f"$sc.Arguments = {_ps_quote('//B //NoLogo ' + chr(34) + str(runner) + chr(34))}\n"
             f"$sc.WorkingDirectory = {_ps_quote(str(REPO))}\n"
             f"$sc.IconLocation = {_ps_quote(str(icon) + ',0')}\n"
             "$sc.WindowStyle = 7\n"
@@ -682,13 +715,11 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
             shutil.rmtree(tmpdir, ignore_errors=True)
         if result.returncode == 0 and path.exists():
             _record_launch_icon(path)
+            _record_launch_icon(runner)
             return True
         return False
-    fallback = path.with_suffix(".cmd")  # no PowerShell: still launchable
-    if fallback.exists():
-        return False
-    fallback.write_text(f'@echo off\r\n"{kt}" %*\r\n', encoding="utf-8")
-    _record_launch_icon(fallback)
+    # no PowerShell to make a .lnk: a hidden .vbs launcher is still invisible
+    _record_launch_icon(runner)
     return True
 
 

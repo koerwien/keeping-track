@@ -7,6 +7,12 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**57. Windows runs kt with no Python terminal**
+`uvicorn` starts under `pythonw.exe`, detached with no console; the
+generated Windows `.lnk` runs `kt.py` through hidden `wscript.exe`
+(`WScript.Shell.Run(..., 0, False)`), so nothing is left visible or
+merely minimized. Re-run `init` to rebuild an older icon.
+
 **56. A launch icon on `init`**
 `init` now creates a cross-platform launch icon that runs `kt`: a
 `keeping-track.desktop` on Linux, `keeping-track.lnk` on Windows, or
