@@ -1058,8 +1058,8 @@ a.btn {
 
 .top > .pin {
   margin-left: 0; /* sit next to the settings gear, not at the edge */
-  font-size: 24px; /* bigger than the settings gear */
-  padding: 2px 9px;
+  font-size: 32px; /* bigger than the settings gear */
+  padding: 1px 8px;
 }
 
 .pin.active {
@@ -1071,7 +1071,7 @@ a.btn {
 }
 
 .pinned-section .cards li {
-  background: #fff4cc; /* pinned notes, not extra roots */
+  background: #fff8e1; /* pinned notes, not extra roots; lighter */
 }
 
 .section-label {
