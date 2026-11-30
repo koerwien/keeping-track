@@ -325,6 +325,7 @@ def test_move_follows_last_position(store):
 def test_merge_joins_the_parent_prose(store):
     store.capture(None, "root")
     store.capture("root", "kid")
+    store.set_preference("capture_todo", False)
     store.write_prose("root_kid", "hello\n- leaf\n")  # leaf stays a ghost
     parent = store.merge("root_kid")
     assert parent == "root"
@@ -337,6 +338,39 @@ def test_merge_joins_the_parent_prose(store):
     assert "- leaf" in raw
     # the ghost stayed a ghost: it materializes under the parent now
     assert not store.exists("root_leaf")
+
+
+def test_merge_verbose_leaves_a_labeled_block(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.write_prose("root_kid", "hello\nworld\n")
+    store.set_preference("verbose_merge", True)
+    store.merge("root_kid")
+    # the prose sits in its own block: the name, a --- separator, then
+    # the prose, blank lines before and after
+    raw = store.read_raw("root")
+    assert "\nkid:\n---\nhello\nworld\n\n" in raw
+    # the --- line is plain prose, never a dash line: nothing to parse
+    assert store.read_node("root")["children"] == []
+
+
+def test_merge_verbose_off_by_default(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.write_prose("root_kid", "hello\n")
+    store.merge("root_kid")
+    # off by default: the prose joins bare, no label, no separator
+    assert store.read_raw("root") == "hello\n"
+
+
+def test_merge_verbose_empty_note_scratches_the_line(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")  # the ghost materializes, its prose stays empty
+    store.set_preference("verbose_merge", True)
+    store.merge("root_kid")
+    # an empty note has nothing to label: the line is scratched as before
+    assert store.read_raw("root") == ""
 
 
 def test_merge_drops_the_node_status(store):
@@ -534,6 +568,7 @@ def test_write_prose_mid_list_edit(store):
 def test_write_prose_new_line_stays_ghost(store):
     store.capture(None, "root")
     store.capture("root", "a")
+    store.set_preference("capture_todo", False)
     store.write_prose("root", "- a\n- b\n")  # added, nothing removed
     child = store.read_node("root")["children"][1]
     assert child["name"] == "b"
@@ -592,6 +627,7 @@ def test_write_prose_reorder_does_not_rename(store):
 
 def test_write_prose_ghost_edit_stays_ghost(store):
     store.capture(None, "root")
+    store.set_preference("capture_todo", False)
     store.write_prose("root", "- ghost\n")
     store.write_prose("root", "- renamed\n")  # a ghost being renamed: no file to move
     child = store.read_node("root")["children"][0]
@@ -789,13 +825,14 @@ def test_delete_archived_children_with_nothing_archived(store):
 
 # --- the hide-archived view preference ---
 
-def test_hide_archived_default_off(store):
+def test_hide_archived_default_on(store):
     store.capture(None, "root")
     store.capture("root", "archived kid", "archived")
+    # on by default: the archived child hides from the payload
     node = store.read_node("root")
-    assert [c["name"] for c in node["children"]] == ["archived kid"]
+    assert [c["name"] for c in node["children"]] == []
     assert node["n_archived"] == 1
-    assert store.get_state()["hide_archived"] is False
+    assert store.get_state()["hide_archived"] is True
 
 
 def test_hide_archived_filters_children_dots_and_counts(store):
@@ -829,12 +866,12 @@ def test_hide_archived_persists_per_forest(store):
 
 def test_capture_todo_preference(store):
     store.capture(None, "root")
-    # off by default: capturing creates the unwritten child
-    assert store.get_state()["capture_todo"] is False
-    store.set_preference("capture_todo", True)
+    # on by default: capturing creates the todo child
     assert store.get_state()["capture_todo"] is True
+    store.set_preference("capture_todo", False)
+    assert store.get_state()["capture_todo"] is False
     # the sibling preference is untouched
-    assert store.get_state()["hide_archived"] is False
+    assert store.get_state()["hide_archived"] is True
 
 
 def test_prose_save_materializes_new_dash_lines_as_todo(store):
@@ -850,6 +887,7 @@ def test_prose_save_materializes_new_dash_lines_as_todo(store):
 
 def test_prose_save_keeps_ghosts_without_the_preference(store):
     store.capture(None, "root")
+    store.set_preference("capture_todo", False)
     # off: a hand-typed dash line stays an unwritten child
     store.write_prose("root", "- typed note\n")
     assert not store.exists("root_typed note")

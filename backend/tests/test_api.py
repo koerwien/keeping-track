@@ -67,8 +67,9 @@ def test_archive_done_endpoint(client):
     assert r.status_code == 200
     assert r.json()["stems"] == ["root_done kid"]
     node = client.get("/api/node/root").json()
-    statuses = {c["name"]: c["status"] for c in node["children"]}
-    assert statuses == {"done kid": "archived", "todo kid": "todo"}
+    # the archived child hides from the payload (on by default)
+    assert [c["name"] for c in node["children"]] == ["todo kid"]
+    assert node["n_archived"] == 1
 
 
 def test_delete_archived_endpoint(client):
@@ -86,23 +87,49 @@ def test_hide_archived_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     client.post("/api/capture", json={"parent": "root", "name": "archived kid", "status": "archived"})
     client.post("/api/capture", json={"parent": "root", "name": "todo kid", "status": "todo"})
-    # default: archived children visible
-    node = client.get("/api/node/root").json()
-    assert len(node["children"]) == 2
-    r = client.put("/api/preferences/hide_archived", json={"active": True})
-    assert r.status_code == 200
-    # hidden from the payload, still counted
+    # on by default: the archived child hides from the payload
     node = client.get("/api/node/root").json()
     assert [c["name"] for c in node["children"]] == ["todo kid"]
     assert node["n_archived"] == 1
-    # the state carries the preference
     assert client.get("/api/state").json()["hide_archived"] is True
-    # the archived listing ignores the preference
+    # toggled off: archived children visible
+    r = client.put("/api/preferences/hide_archived", json={"active": False})
+    assert r.status_code == 200
+    node = client.get("/api/node/root").json()
+    assert len(node["children"]) == 2
+    # the archived listing ignores the preference either way
     listed = client.get("/api/node/root/archived").json()
     assert [c["name"] for c in listed] == ["archived kid"]
-    # and the delete still reaches the hidden child
+    # full card shape: the family panel's peek renders it, the delete
+    # confirm keeps its size
+    assert listed[0]["status"] == "archived"
+    assert listed[0]["exists"] is True
+    assert listed[0]["size"] == 1
+    assert "hint" in listed[0] and "statuses" in listed[0]
+    # toggled back on: hidden again, and the delete still reaches it
+    client.put("/api/preferences/hide_archived", json={"active": True})
+    node = client.get("/api/node/root").json()
+    assert [c["name"] for c in node["children"]] == ["todo kid"]
     r = client.post("/api/node/root/delete-archived")
     assert r.json()["deleted"] == 1
+
+
+def test_zip_endpoint(client):
+    import io
+    import zipfile
+
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
+    client.post("/api/node/root_kid/resolve")  # the ghost materializes
+    client.post("/api/capture", json={"parent": None, "name": "stray"})  # an orphan
+    r = client.get("/api/zip")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/zip"
+    assert r.headers["content-disposition"].startswith("attachment; filename=")
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    # every note, orphans included: roots, children, and the stray
+    assert set(z.namelist()) == {"root.txt", "root_kid.txt", "stray.txt"}
+    assert z.read("root.txt").decode().endswith("- kid\n")
 
 
 def test_capture_todo_preference_endpoint(client):

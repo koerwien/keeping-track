@@ -5,6 +5,123 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-11-30
+
+**42. The merge item, hidden while the note is empty**
+Merging an empty note makes no sense at all — the change of mind
+reversed 643ab75: the verbose merge again special-cases an empty
+prose (the line is scratched, no label), and the node menu no longer
+offers ⤓ merge until there is prose. The item follows the typing
+live. Off-mode merges are untouched.
+
+**41. Even empty notes leave the labeled block**
+The verbose merge no longer special-cases an empty prose: the caption
+and the --- separator appear for it too, set off by blank lines. Off,
+an empty note still just scratches the line.
+
+**40. The prose box grows with the note**
+`field-sizing: content` sizes the textarea to its lines — short notes
+keep the 180px default, longer ones grow, capped at 60vh so the page
+keeps its shape. Browsers without the property keep the fixed box.
+
+**39. The settings separators, tightened**
+The dashed separators carried 30px/26px margins around each setting
+row; now 20px/16px — the page keeps its rhythm with less air.
+
+**38. The verbose merge**
+A per-forest setting — off by default — makes merging leave the prose
+as its own labeled block: the node's name with a colon, a ---
+separator, then the prose, set off by blank lines. Off, the prose
+joins the parent's bare, as before. The --- line is plain prose (dash
+lines require "- "), so it parses as nothing; an empty note still
+just scratches the line. `PREFERENCE_DEFAULTS` gains the key, the API
+flips it, and the settings page carries the row. The real-browser
+check merges through the UI and inspects the parent's note — the
+first run taught it the merge's confirm dialog (Playwright dismisses
+dialogs by default, silently cancelling the merge).
+
+**37. The captions capitalized**
+The three setting rows read "Hide archived children", "New children
+are todo", and "The notes as one zip" — an uppercase first letter,
+like every sentence on the page.
+
+**36. The explanations behind an info icon**
+The four hint paragraphs are gone: each caption carries a subtle ⓘ
+(`InfoTip.vue`, one home — icon, hover bridge, panel) whose tooltip
+holds the explanation, hover or focus revealing a 340px panel that
+keeps the bold formatting. The wrapper is the hover bridge — the
+pointer reaches the panel across the gap without losing it — and the
+panel's span is display: block: an inline span ignores width and
+max-width, which is why the first render spilled one long line past
+the viewport.
+
+**35. The settings page, titleless where a row speaks**
+The three simple sections dropped their titles — "hide archived
+children", "new children are todo", and "the notes as one zip" are
+self-explanatory on their own line, and the dashed separators carry
+the rhythm. The nodes folder section keeps its title: it is the one
+with real structure — path, chooser, forest list.
+
+**34. The preferences on by default**
+Both per-forest toggles — hide archived children, new children are
+todo — were off unless switched by hand; now they default on, per
+forest, when nothing is recorded (`PREFERENCE_DEFAULTS`, one home in
+store.py that `_preference` and `get_state` read). A forest the user
+has already toggled keeps its recorded value. The capture default
+ripples into the prose save: hand-typed dash lines materialize as todo
+unless the preference is off — the ghost-path tests now set it off
+explicitly, and the hide default tests assert the payload hides the
+archived child.
+
+**33. The corpus zip**
+Settings gains a backup section: ⤓ zip downloads every note in the
+current forest as `keeping-track-notes-<date>.zip` — a backup copy, or
+a corpus to attach to an email. `GET /api/zip`, the bytes built by the
+store's `zip_archive()`: every `*.txt` in the nodes dir, orphans
+included, flat at the zip root — the forest's own shape. Ghosts stay
+out: an unwritten child has no file to back up. The download is a
+plain anchor, no JS — a download is a navigation.
+
+**32. kt restarts on stale backend code**
+The chipless-archived-card confusion: the frontend bundle is served
+from disk (a reload picks it up), but the backend imports the Python
+source at start — a running server keeps the old code until someone
+restarts it. `kt start` now compares the newest backend source against
+the running process's start time (`find -newermt` on the `ps lstart`)
+and restarts when a source file is newer, so a stale import can't
+outlive its own fix. The kill-and-wait moved into one `kill_listener`
+home — start's two shutdown branches and stop share it.
+
+**31. The archived peek**
+With the global hide on, a node's archived children were invisible —
+un-archiving one meant flipping the preference off and back. The family
+panel now shows a quiet disclosure under the cards — "1 archived" —
+when the hide is on and the node has archived children; expanding
+reveals them as full cards (dimmed), so the chip rotate un-archives
+(archived → todo: the card joins the normal list and the row
+disappears), and open, delete, and drag & drop all work as on any
+card. `/api/node/<stem>/archived` — the delete-archived confirm's
+source — now returns the full card shape (one `_child_entry` home for
+both `read_node`'s children and the peek; the confirm ignores the
+extra fields). The card walk went DOM-driven: the wrap bound and
+Enter's stem read from the panel's cards (a `data-stem` per card), so
+arrowing into the peeked cards opens the right child. Verified against
+the real-browser loop: reveal, un-archive, hide-off all green.
+
+**30. The chip-click close, restored**
+Rotating a child's status from the family panel pinned it open: the
+keyboard walk's `tabindex="-1"` cards accept click focus — clicking the
+non-focusable chip span focuses the card's `li` — and the mouse-leave
+guard read any focus inside the panel as typing in progress. The guard
+now holds the panel only for editable focus: "is this element editable"
+moved into `useKeyboard.js` as `isEditable(el)` (one home, with
+`editableTarget` delegating to it), so click-granted card focus closes
+the panel on mouse-leave again while the capture box still holds it
+mid-sentence. Verified against a real-browser loop (headless Chrome
+driving the built app over an isolated fixture forest): hover-open,
+chip click, mouse-leave must close; capture focus must hold. The loop
+lives outside the repo — the frontend has no test harness yet.
+
 ## 2026-11-27
 
 **14. The family, collapsed** (`720be54`)

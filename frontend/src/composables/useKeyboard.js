@@ -2,17 +2,21 @@
 // focused — typing always wins over navigation
 import { onMounted, onBeforeUnmount } from 'vue'
 
+// is typing happening in this element?
+export function isEditable(el) {
+  return (
+    !!el &&
+    (el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' ||
+      el.isContentEditable)
+  )
+}
+
 // is the event aimed at an editable element? the keydown fires on the
 // focused element, so an editable target means typing is happening
 export function editableTarget(e) {
-  const t = e.target
-  return (
-    !!t &&
-    (t.tagName === 'INPUT' ||
-      t.tagName === 'TEXTAREA' ||
-      t.tagName === 'SELECT' ||
-      t.isContentEditable)
-  )
+  return isEditable(e.target)
 }
 
 // Escape maps by view: settings returns, a node goes up — regardless of

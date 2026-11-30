@@ -315,15 +315,73 @@ def home() -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def code_stale() -> bool:
+    """Backend imports source at start, so stale code needs a restart."""
+    pids = listener_pids()
+    if not pids:
+        return False
+    src = BACKEND / "keeping_track"
+    newest = 0.0
+    for path in src.rglob("*.py"):
+        try:
+            newest = max(newest, path.stat().st_mtime)
+        except OSError:
+            pass
+    if not newest:
+        return False
+    started = 0.0
+    for pid in pids:
+        if WINDOWS:
+            result = subprocess.run(
+                ["powershell", "-NoProfile", "-Command",
+                 f"(Get-Process -Id {pid}).StartTime.ToUniversalTime()"
+                 ".Subtract([datetime]'1970-01-01').TotalSeconds"],
+                capture_output=True,
+                text=True,
+                errors="replace",
+            )
+            try:
+                started = max(started, float(result.stdout.strip()))
+            except ValueError:
+                pass
+            continue
+        proc = Path(f"/proc/{pid}/stat")
+        if proc.is_file():
+            try:
+                ticks = int(proc.read_text().rsplit(") ", 1)[1].split()[19])
+                uptime = float(Path("/proc/uptime").read_text().split()[0])
+                started = max(
+                    started, time.time() - uptime + ticks / os.sysconf("SC_CLK_TCK")
+                )
+                continue
+            except (OSError, ValueError, IndexError):
+                pass
+        result = subprocess.run(
+            ["ps", "-p", str(pid), "-o", "lstart="], capture_output=True, text=True
+        )
+        value = result.stdout.strip()
+        if not value:
+            continue
+        try:
+            started = max(started, time.mktime(time.strptime(value, "%a %b %d %H:%M:%S %Y")))
+        except ValueError:
+            pass
+    return bool(started and newest > started)
+
+
 def start() -> bool:
     if port_in_use():
         reported = home()
         if not reported or "nodes_dir" not in reported:
             return fail(f"{URL} is held by something that is not keeping-track")
         if reported.get("instance") == settings().get("instance", ""):
-            print(f"keeping-track is already running at {URL}")
-            return True
-        print("kt: stale instance on that port — shutting it down")
+            if code_stale():
+                print("kt: backend code is newer than the running server — restarting")
+            else:
+                print(f"keeping-track is already running at {URL}")
+                return True
+        else:
+            print("kt: stale instance on that port — shutting it down")
         kill_listeners()
     instance = uuid.uuid4().hex
     data = settings()

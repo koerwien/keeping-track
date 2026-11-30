@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from watchfiles import awatch
@@ -16,6 +17,9 @@ from . import forest
 from .store import Store
 
 STATUS_VOCAB = forest.STATUS_VOCABULARY
+
+# the per-forest toggles the API may flip
+PREFERENCE_KEYS = ("hide_archived", "capture_todo", "verbose_merge")
 
 
 # request bodies — module-level so FastAPI can resolve the annotations
@@ -39,10 +43,6 @@ class MoveBody(BaseModel):
 
 class PreferenceBody(BaseModel):
     active: bool
-
-
-# the per-forest toggles the API may flip
-PREFERENCE_KEYS = ("hide_archived", "capture_todo")
 
 
 class StateBody(BaseModel):
@@ -291,6 +291,18 @@ def create_app(
             raise HTTPException(status_code=400, detail="invalid stem")
         store.set_state(lp)
         return store.get_state()
+
+    @app.get("/api/zip")
+    async def zip_notes():
+        """The whole corpus as one zip download: every note in the
+        current forest — a backup copy, or a corpus to share."""
+        stamp = datetime.now().strftime("%Y-%m-%d")
+        name = f"keeping-track-notes-{stamp}.zip"
+        return Response(
+            content=store.zip_archive(),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
 
     @app.websocket("/api/ws")
     async def websocket_endpoint(ws: WebSocket):

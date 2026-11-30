@@ -10,12 +10,20 @@ dash-line edits, since a changed line is a rename.
 from __future__ import annotations
 
 import difflib
+import io
 import json
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 from . import forest
+
+
+# the per-forest preferences and their defaults: the view toggles on
+# unless the user has turned one off by hand, the verbose merge off
+# unless turned on
+PREFERENCE_DEFAULTS = {"hide_archived": True, "capture_todo": True, "verbose_merge": False}
 
 
 class Store:
@@ -65,6 +73,25 @@ class Store:
 
     # --- nodes ---
 
+    def _child_entry(self, stem: str, name: str, hide: bool) -> dict:
+        """One child's payload entry — the card shape every consumer
+        reads, the family panel's archived peek included."""
+        cstem = forest.child_stem(stem, name)
+        craw = self.read_raw(cstem)
+        cstatus, cprose = forest.split_content(craw)
+        statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
+        return {
+            "name": name,
+            "stem": cstem,
+            "status": cstatus,
+            "exists": craw is not None,  # False → a ghost child
+            "hint": self._hint(cprose),  # subtle content hint
+            # direct children, written or not (ghosts count) — the
+            # visible ones when archived are hidden
+            "n_children": len(forest.child_names(cprose)) - n_hidden,
+            "statuses": statuses,
+        }
+
     def read_node(self, stem: str) -> dict:
         hide = self._preference("hide_archived")
         raw = self.read_raw(stem)
@@ -73,25 +100,12 @@ class Store:
         children = []
         n_archived = 0
         for name in forest.child_names(prose):
-            cstem = forest.child_stem(stem, name)
-            craw = self.read_raw(cstem)
-            cstatus, cprose = forest.split_content(craw)
-            if cstatus == "archived":
+            child = self._child_entry(stem, name, hide)
+            if child["status"] == "archived":
                 n_archived += 1
                 if hide:
                     continue  # the view preference: hidden from bullets and cards
-            statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
-            children.append({
-                "name": name,
-                "stem": cstem,
-                "status": cstatus,
-                "exists": craw is not None,  # False → a ghost child
-                "hint": self._hint(cprose),  # subtle content hint
-                # direct children, written or not (ghosts count) — the
-                # visible ones when archived are hidden
-                "n_children": len(forest.child_names(cprose)) - n_hidden,
-                "statuses": statuses,
-            })
+            children.append(child)
         return {
             "stem": stem,
             "name": path[-1],
@@ -247,21 +261,20 @@ class Store:
 
     def archived_children(self, stem: str) -> list[dict]:
         """Every direct child whose status is archived — regardless of
-        the view preference. The delete-archived confirm's source."""
+        the view preference — in the full card shape, so the family
+        panel's peek renders them and the delete-archived confirm reads
+        its subtree sizes from the same source."""
         raw = self.read_raw(stem)
         if raw is None:
             return []
+        hide = self._preference("hide_archived")
         _, prose = forest.split_content(raw)
         out = []
         for name in forest.child_names(prose):
-            cstem = forest.child_stem(stem, name)
-            cstatus, _ = forest.split_content(self.read_raw(cstem))
-            if cstatus == "archived":
-                out.append({
-                    "name": name,
-                    "stem": cstem,
-                    "size": self.subtree_size(cstem),
-                })
+            child = self._child_entry(stem, name, hide)
+            if child["status"] == "archived":
+                child["size"] = self.subtree_size(child["stem"])
+                out.append(child)
         return out
 
     # --- capture & delete ---
@@ -492,9 +505,13 @@ class Store:
             self._path(forest.child_stem(stem, name))
             self._path(forest.child_stem(parent, final))
         # the prose block takes the dash line's place; an empty note
-        # just scratches the line
+        # just scratches the line. The verbose merge leaves the prose
+        # as its own labeled block: the node's name, a --- separator,
+        # then the prose — set off by blank lines
         prose = prose.rstrip("\n")
         if prose:
+            if self._preference("verbose_merge"):
+                prose = f"\n{forest.own_name(stem)}:\n---\n{prose}\n"
             pprose = forest.replace_dash_line_with_block(
                 pprose, forest.own_name(stem), prose
             )
@@ -647,8 +664,15 @@ class Store:
             "last_position": entry.get("last_position"),
             "nodes_dir": current,
             "forests": forests,
-            "hide_archived": bool(entry.get("hide_archived")),
-            "capture_todo": bool(entry.get("capture_todo")),
+            "hide_archived": bool(
+                entry.get("hide_archived", PREFERENCE_DEFAULTS["hide_archived"])
+            ),
+            "capture_todo": bool(
+                entry.get("capture_todo", PREFERENCE_DEFAULTS["capture_todo"])
+            ),
+            "verbose_merge": bool(
+                entry.get("verbose_merge", PREFERENCE_DEFAULTS["verbose_merge"])
+            ),
         }
 
     def set_state(self, last_position: str | None) -> None:
@@ -675,14 +699,16 @@ class Store:
 
     def _preference(self, key: str) -> bool:
         """A per-forest view preference: the current forest's entry, or
-        off when nothing is recorded."""
+        the default when nothing is recorded."""
         state = self._read_state()
         current = self._current(state)
         entry = next(
             (f for f in state.get("forests", []) if f.get("nodes_dir") == current),
             None,
         )
-        return bool(entry and entry.get(key))
+        if entry is None:
+            return PREFERENCE_DEFAULTS[key]
+        return bool(entry.get(key, PREFERENCE_DEFAULTS[key]))
 
     def set_nodes_dir(self, dir_str: str) -> str:
         """Switch the forest: resolve the path (expanduser; relative paths
@@ -742,3 +768,13 @@ class Store:
             f for f in state.get("forests", []) if f.get("nodes_dir") != path
         ]
         self._write_state(state)
+
+    def zip_archive(self) -> bytes:
+        """The whole corpus as one zip: every note in the current forest,
+        orphans included — a backup copy, or a corpus to share. Flat at
+        the zip root, the stems as names: the forest's own shape."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for path in sorted(self.nodes.glob("*.txt")):
+                z.write(path, path.name)
+        return buf.getvalue()
