@@ -15,6 +15,7 @@ from keeping_track import forest
     "a____b",
     "a_",
     "x",
+    "menu\uf03a x\uf03f",
 ])
 def test_stem_round_trip(stem):
     assert forest.build(forest.parse(stem)) == stem
@@ -49,9 +50,30 @@ def test_parent_child_name():
     assert forest.child_stem(None, "welcome") == "welcome"
     assert forest.child_stem("taxes 2026", "keep_track") == "taxes 2026_keep__track"
     assert forest.own_name("taxes 2026_keep__track") == "keep_track"
+    assert forest.child_stem("docs", "faq?") == "docs_faq\uf03f"
 
 
-@pytest.mark.parametrize("name", ["keep track", "a_b", "a__b", "x"])
+def test_windows_illegal_characters_round_trip():
+    path = ["Top right menu: expand to the left", "Perhaps a tree view of nodes?"]
+    stem = forest.build(path)
+    assert stem == (
+        "Top right menu\uf03a expand to the left"
+        "_Perhaps a tree view of nodes\uf03f"
+    )
+    assert forest.parse(stem) == path
+    assert forest.build(forest.parse(stem)) == stem
+
+
+@pytest.mark.parametrize("listed, canonical", [
+    ("menu: x?", "menu\uf03a x\uf03f"),
+    ("menu\uf03a x\uf03f", "menu\uf03a x\uf03f"),
+    ("keep_track", "keep_track"),
+])
+def test_canonical_stem(listed, canonical):
+    assert forest.canonical_stem(listed) == canonical
+
+
+@pytest.mark.parametrize("name", ["keep track", "a_b", "a__b", "x", "nodes?", "menu: x"])
 def test_valid_names(name):
     assert forest.valid_name(name)
 

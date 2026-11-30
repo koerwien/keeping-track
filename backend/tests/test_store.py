@@ -614,6 +614,71 @@ def test_orphans_and_sweep(store):
     assert (store.nodes / "root_kid.txt").exists()
 
 
+def test_windows_illegal_characters_stay_one_node(store):
+    parent, _ = store.capture(None, "Fokus")
+    child, _ = store.capture(parent, "Perhaps a tree view of nodes?")
+    store.resolve(child)
+
+    stem = forest.build(["Fokus", "Perhaps a tree view of nodes?"])
+    assert child == stem
+    assert (store.nodes / f"{stem}.txt").exists()
+    assert store.read_node(child)["name"] == "Perhaps a tree view of nodes?"
+    assert store.orphans() == []
+
+
+def test_wsl_directory_listing_normalizes_to_windows_stems(store, monkeypatch):
+    root = forest.build(["Root: one?"])
+    parent = forest.build(["Fokus"])
+    child = forest.build(["Fokus", "Perhaps a tree view of nodes?"])
+    (store.nodes / f"{root}.txt").write_text("hello\n", encoding="utf-8")
+    (store.nodes / f"{parent}.txt").write_text(
+        "- Perhaps a tree view of nodes?\n", encoding="utf-8"
+    )
+    (store.nodes / f"{child}.txt").write_text("status: todo\n\n", encoding="utf-8")
+
+    # WSL's drvfs renders NTFS's private-use characters as the original
+    # ASCII in a directory listing, though the same file opens by either
+    # spelling. Model that view without touching the real files.
+    class DrvfsPath:
+        def __init__(self, real):
+            self.real = real
+
+        @property
+        def stem(self):
+            return forest.decode_illegal(self.real.stem)
+
+        @property
+        def name(self):
+            return forest.decode_illegal(self.real.name)
+
+        def read_text(self, *args, **kwargs):
+            return self.real.read_text(*args, **kwargs)
+
+        def rename(self, target):
+            return self.real.rename(target)
+
+        def unlink(self, *args, **kwargs):
+            return self.real.unlink(*args, **kwargs)
+
+    class DrvfsDir:
+        def __init__(self, real):
+            self.real = real
+
+        def glob(self, pattern):
+            return [DrvfsPath(p) for p in self.real.glob(pattern)]
+
+        def __truediv__(self, name):
+            return self.real / name
+
+    monkeypatch.setattr(store, "nodes", DrvfsDir(store.nodes))
+
+    assert store.orphans() == []
+    roots = {r["stem"]: r for r in store.roots()}
+    assert roots[root]["name"] == "Root: one?"
+    assert roots[parent]["name"] == "Fokus"
+    assert store.read_node(child)["name"] == "Perhaps a tree view of nodes?"
+
+
 def test_write_prose_reorder_does_not_rename(store):
     store.capture(None, "root")
     store.capture("root", "a")

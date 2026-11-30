@@ -13,8 +13,35 @@ STATUS_VOCABULARY = ("todo", "doing", "done", "archived")
 
 STATUS_RE = re.compile(r"^status: (\S+)$")
 
+# NTFS cannot store these in a filename; it substitutes the private-use
+# character U+F000 + the original codepoint (':' → U+F03A, '?' → U+F03F).
+# Stems use that same spelling on every platform, so a file created under
+# Linux is still the same node when Windows opens the forest.
+WINDOWS_ILLEGAL = '<>:"|?*'
+_PUA_BASE = 0xF000
+_ENCODED = {char: chr(_PUA_BASE + ord(char)) for char in WINDOWS_ILLEGAL}
+_DECODED = {encoded: char for char, encoded in _ENCODED.items()}
+
 
 # --- names & stems ---
+
+def encode_illegal(name: str) -> str:
+    """Node name → filename-safe spelling. Already-encoded stems pass
+    through, so this is safe to apply at every filesystem boundary."""
+    return "".join(_ENCODED.get(char, char) for char in name)
+
+
+def decode_illegal(name: str) -> str:
+    """Filename-safe spelling → node name, the inverse of encode_illegal."""
+    return "".join(_DECODED.get(char, char) for char in name)
+
+
+def canonical_stem(stem: str) -> str:
+    """Normalize a stem read from the filesystem. WSL's drvfs shows NTFS's
+    private-use characters as the original ASCII, Windows shows the
+    private-use forms; both are encoded to the one internal spelling."""
+    return encode_illegal(stem)
+
 
 def escape(name: str) -> str:
     """Literal underscores doubled: keep_track → keep__track."""
@@ -23,7 +50,7 @@ def escape(name: str) -> str:
 
 def build(path: list[str]) -> str:
     """List of names → filename stem. Exact inverse of parse()."""
-    return "_".join(escape(name) for name in path)
+    return "_".join(escape(encode_illegal(name)) for name in path)
 
 
 def parse(stem: str) -> list[str]:
@@ -41,13 +68,13 @@ def parse(stem: str) -> list[str]:
                 current.append("_")
                 i += 2
                 continue
-            names.append("".join(current))
+            names.append(decode_illegal("".join(current)))
             current = []
             i += 1
             continue
         current.append(stem[i])
         i += 1
-    names.append("".join(current))
+    names.append(decode_illegal("".join(current)))
     return names
 
 
@@ -81,7 +108,9 @@ CONTROLS = re.compile(r"[\x00-\x1f\x7f]")
 def valid_name(name: str) -> bool:
     """A legal node name: non-empty, no path separators (names live in
     filenames, so / and \\ are out), and no control characters — NUL is
-    illegal on every filesystem and the rest don't belong in a name."""
+    illegal on every filesystem and the rest don't belong in a name.
+    Windows-illegal characters are fine: build() encodes them into the
+    filename, so what you type is what you see."""
     return (
         bool(name)
         and not CONTROLS.search(name)

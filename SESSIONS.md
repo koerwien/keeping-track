@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**48. The two orphans were never orphans**
+Dash lines with `?` and `:` created files while the app ran under WSL;
+NTFS stores those characters as private-use U+F03F and U+F03A, so the
+Windows app rebuilt the expected stems from the literal characters and
+could not match its own files. `forest.py` now encodes Windows-illegal
+characters into those same private-use forms and decodes them for
+display, with `canonical_stem()` normalizing WSL's ASCII directory
+listings. Names stay exactly as typed, and both files are reachable on
+Windows and WSL with no deletion.
+
 **47. The native Windows app gets the same reveal**
 The focus fix lived only in the WSL branch, so the Windows app still
 launched `explorer.exe` straight from the daemon and opened behind

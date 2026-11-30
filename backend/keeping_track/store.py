@@ -44,6 +44,7 @@ class Store:
     # --- paths ---
 
     def _path(self, stem: str) -> Path:
+        stem = forest.canonical_stem(stem)
         if not forest.valid_name(stem) or stem in (".", ".."):
             raise ValueError(f"invalid stem: {stem!r}")
         name = f"{stem}.txt"
@@ -95,6 +96,7 @@ class Store:
         }
 
     def read_node(self, stem: str) -> dict:
+        stem = forest.canonical_stem(stem)
         hide = self._preference("hide_archived")
         raw = self.read_raw(stem)
         status, prose = forest.split_content(raw)
@@ -454,7 +456,7 @@ class Store:
         old_path = forest.parse(old_stem)
         new_path = forest.parse(new_stem)
         for p in self.nodes.glob("*.txt"):
-            desc = forest.parse(p.stem)
+            desc = forest.parse(forest.canonical_stem(p.stem))
             if desc[: len(old_path)] == old_path:
                 p.rename(
                     self.nodes
@@ -542,7 +544,7 @@ class Store:
         out = []
         hide = self._preference("hide_archived")
         for path in self.nodes.glob("*.txt"):
-            stem = path.stem
+            stem = forest.canonical_stem(path.stem)
             if not forest.is_root(stem):
                 continue
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
@@ -565,7 +567,7 @@ class Store:
         not derived from any dash line of any reachable node. These only
         arise from edits made outside the app (which it follows, never
         performs)."""
-        files = {p.stem for p in self.nodes.glob("*.txt")}
+        files = {forest.canonical_stem(p.stem) for p in self.nodes.glob("*.txt")}
         reachable: set[str] = set()
         stack = [s for s in files if forest.is_root(s)]
         while stack:
@@ -600,6 +602,7 @@ class Store:
         """Promote an orphan to a root: every underscore in its filename
         doubles, so the raw text becomes one root name. The file's
         content is untouched. A name clash auto-renames, as moves do."""
+        stem = forest.canonical_stem(stem)
         self._path(stem)  # validates the stem
         if stem not in self.orphans():
             raise ValueError(f"not an orphan: {stem!r}")
