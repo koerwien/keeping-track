@@ -338,7 +338,8 @@ Consequences, accepted:
 - **App state:** `settings.json` at the repo root (outside `nodes/`,
   gitignored): a **forests list** — every nodes folder ever chosen,
   each entry carrying its own last position and its **view
-  preferences** (hide archived, capture as todo) — plus which one is
+  preferences** (hide archived, capture as todo, verbose merges, child
+  panel always open) — plus which one is
   current, and the `kt` launcher's
   instance token. Switching back to a forest restores its position; a
   fresh forest starts without one. With hide-archived on, archived
@@ -346,7 +347,9 @@ Consequences, accepted:
   bullets, cards, and counts agree everywhere; the delete-archived
   path reads statuses directly and still reaches them. With
   capture-as-todo on, the capture keys swap: ⏎ creates a todo child,
-  ⇧⏎ an unwritten one.
+  ⇧⏎ an unwritten one. With child-panel-always-open on, the subnode
+  panel is pinned open on node pages and ↑ navigates instead of
+  collapsing it.
   Disposable by principle 3, per-machine by being gitignored — "where
   you left off" stays local.
 - **Testing:** pytest against a temporary `nodes/` folder — the

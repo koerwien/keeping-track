@@ -7,6 +7,12 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**53. The child panel can stay open**
+A fourth per-forest preference, `child_panel_always_open` (off by
+default), pins the subnode panel open on every node page: mouse-leave
+and the close-first ↑ dance no longer apply — ↑ and ArrowUp at the top
+navigate straight up instead.
+
 **52. `init` makes a fresh clone really fresh**
 A root-level `init` / `init.cmd` stops any running server, removes kt
 shims, the user-PATH entry, the PowerShell function and the server log

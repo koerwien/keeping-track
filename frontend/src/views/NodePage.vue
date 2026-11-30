@@ -10,6 +10,7 @@ const props = defineProps({
   node: { type: Object, required: true },
   captureTodo: { type: Boolean, default: false },
   hideArchived: { type: Boolean, default: false },
+  childPanelAlwaysOpen: { type: Boolean, default: false },
   dragging: { type: String, default: null },
   dragOver: { type: String, default: null },
 })
@@ -52,7 +53,9 @@ const canMerge = computed(() => Boolean(props.node.parent && props.node.prose.tr
 // collapses it again — but never while the capture box holds the focus,
 // or typing would yank it away mid-sentence. Click-granted card focus
 // (a chip rotate) does not count: a click inside the panel is not typing.
-const familyOpen = ref(false)
+// With the preference on, none of that applies: it starts open, never
+// collapses, and ↑ navigates instead of closing it first.
+const familyOpen = ref(props.childPanelAlwaysOpen)
 const panel = ref(null)
 
 // the node menu: the top-right buttons collapsed behind a ⋯ icon —
@@ -67,17 +70,23 @@ function onMenuLeave() {
 // (Escape navigates regardless). The close wins over the hover: after
 // it, the strip's mouseenter is ignored until the mouse leaves the
 // zone — Chrome re-fires mouseenter when the layout reflows under a
-// stationary cursor, which would undo the close
+// stationary cursor, which would undo the close. With the always-open
+// preference there is no first click: ↑ navigates straight away.
 const closeLatch = ref(false)
 
-function onUpClick() {
-  if (familyOpen.value) {
+function upFromPanel() {
+  selected.value = -1
+  if (props.childPanelAlwaysOpen) {
+    emit('up')
+  } else {
     familyOpen.value = false
-    selected.value = -1
     closeLatch.value = true
-    return
   }
-  emit('up')
+}
+
+function onUpClick() {
+  if (familyOpen.value) upFromPanel()
+  else emit('up')
 }
 
 function onStripEnter() {
@@ -87,6 +96,7 @@ function onStripEnter() {
 
 function onZoneLeave() {
   closeLatch.value = false // the mouse left: the hover may open again
+  if (props.childPanelAlwaysOpen) return
   // only typing holds the panel open — click-granted card focus (a chip
   // rotate focuses the card's li) must not pin it
   const ae = document.activeElement
@@ -97,9 +107,9 @@ function onZoneLeave() {
 
 // the panel's keys: closed, ArrowDown opens it and ArrowUp navigates;
 // open, ArrowLeft/ArrowRight walk the cards (real focus, wrapping),
-// ArrowUp/ArrowDown move a row up or down (up from the first row
-// closes), Enter navigates to the selection — nothing happens while an
-// editable element has the focus
+// ArrowUp/ArrowDown move a row up or down (up from the first row closes,
+// or navigates when the panel is pinned open), Enter navigates to the
+// selection — nothing happens while an editable element has the focus
 const selected = ref(-1) // the walked card's index, -1 = none
 
 // the panel's cards in DOM order: the walk's home — the visible
@@ -134,28 +144,22 @@ function cardRows() {
 }
 
 // ArrowUp/ArrowDown: a row up or down, keeping the column where the
-// target row has one. Up past the first row closes the panel; at the
-// bottom, ArrowDown stays
+// target row has one. Up past the first row closes the panel — or goes
+// up when it is pinned open; at the bottom, ArrowDown stays
 function moveVertical(dir) {
   const rows = cardRows()
   const flat = rows.flat()
   if (!flat.length) {
-    // no cards at all: up closes the panel, down does nothing
-    if (dir < 0) {
-      familyOpen.value = false
-      selected.value = -1
-      closeLatch.value = true
-    }
+    // no cards at all: up goes up, down does nothing
+    if (dir < 0) upFromPanel()
     return
   }
   const current = document.activeElement
   const pos = flat.indexOf(current)
   if (pos < 0) {
-    // nothing walked yet: Up closes, Down enters the list
+    // nothing walked yet: Up goes up, Down enters the list
     if (dir < 0) {
-      familyOpen.value = false
-      selected.value = -1
-      closeLatch.value = true
+      upFromPanel()
     } else {
       select(0) // down enters the list at the first card
     }
@@ -171,10 +175,8 @@ function moveVertical(dir) {
     }
   })
   if (dir < 0 && rowIdx === 0) {
-    // up past the top: the panel closes
-    familyOpen.value = false
-    selected.value = -1
-    closeLatch.value = true
+    // up past the top: close, or go up when the panel is pinned open
+    upFromPanel()
     return
   }
   if (dir > 0 && rowIdx === rows.length - 1) return // the bottom: stay
@@ -252,12 +254,23 @@ watch(
 watch(
   () => props.node.stem,
   () => {
-    familyOpen.value = false
+    familyOpen.value = props.childPanelAlwaysOpen
     menuOpen.value = false
     selected.value = -1
     closeLatch.value = false
     peekOpen.value = false
     archived.value = []
+  },
+)
+
+watch(
+  () => props.childPanelAlwaysOpen,
+  (always) => {
+    familyOpen.value = always
+    if (!always) {
+      selected.value = -1
+      closeLatch.value = false
+    }
   },
 )
 </script>
@@ -267,7 +280,11 @@ watch(
     <header class="top">
       <div class="actions">
         <button class="btn" title="jump to the home view" @click="emit('home')">⌂ home</button>
-        <button class="btn" title="go to the parent — the panel closes first when it's open" @click="onUpClick">↑ up</button>
+        <button
+          class="btn"
+          :title="childPanelAlwaysOpen ? 'go to the parent' : 'go to the parent — the panel closes first when it’s open'"
+          @click="onUpClick"
+        >↑ up</button>
       </div>
       <nav class="crumbs">
         <template v-for="(c, i) in node.crumbs" :key="c.stem">

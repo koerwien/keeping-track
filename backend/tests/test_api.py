@@ -141,6 +141,13 @@ def test_capture_todo_preference_endpoint(client):
     r = client.put("/api/preferences/nonsense", json={"active": True})
     assert r.status_code == 404
 
+
+def test_child_panel_preference_endpoint(client):
+    assert client.get("/api/state").json()["child_panel_always_open"] is False
+    r = client.put("/api/preferences/child_panel_always_open", json={"active": True})
+    assert r.status_code == 200
+    assert client.get("/api/state").json()["child_panel_always_open"] is True
+
     # "—" removes the line: the file de-taskifies
     client.patch("/api/node/n", json={"status": None})
     node = client.get("/api/node/n").json()

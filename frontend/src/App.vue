@@ -160,6 +160,7 @@ const onDrop = loud(rawOnDrop)
 const hideArchived = ref(false) // the current forest's view preference
 const captureTodo = ref(false) // the current forest's capture preference
 const verboseMerge = ref(false) // the current forest's merge preference
+const childPanelAlwaysOpen = ref(false) // the current forest's panel preference
 
 // --- settings: the per-forest toggles, one factory ---
 function preferenceToggle(key, current) {
@@ -174,6 +175,7 @@ function preferenceToggle(key, current) {
 const toggleHideArchived = preferenceToggle('hide_archived', hideArchived)
 const toggleCaptureTodo = preferenceToggle('capture_todo', captureTodo)
 const toggleVerboseMerge = preferenceToggle('verbose_merge', verboseMerge)
+const toggleChildPanelAlwaysOpen = preferenceToggle('child_panel_always_open', childPanelAlwaysOpen)
 
 const submitCapture = loud(async (status) => {
   const name = capture.value.trim()
@@ -207,6 +209,7 @@ onMounted(async () => {
   hideArchived.value = !!state.hide_archived
   captureTodo.value = !!state.capture_todo
   verboseMerge.value = !!state.verbose_merge
+  childPanelAlwaysOpen.value = !!state.child_panel_always_open
   if (state.last_position) {
     try {
       await openStem(state.last_position)
@@ -251,12 +254,14 @@ onBeforeUnmount(() => {
       :hide-archived="hideArchived"
       :capture-todo="captureTodo"
       :verbose-merge="verboseMerge"
+      :child-panel-always-open="childPanelAlwaysOpen"
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
       @toggle-hide-archived="toggleHideArchived"
       @toggle-capture-todo="toggleCaptureTodo"
       @toggle-verbose-merge="toggleVerboseMerge"
+      @toggle-child-panel-always-open="toggleChildPanelAlwaysOpen"
       @remove-forest="removeForest"
       @open-dir="openDir"
     />
@@ -267,6 +272,7 @@ onBeforeUnmount(() => {
       :node="node"
       :capture-todo="captureTodo"
       :hide-archived="hideArchived"
+      :child-panel-always-open="childPanelAlwaysOpen"
       :dragging="dragging"
       :drag-over="dragOver"
       @home="goHome"

@@ -9,6 +9,7 @@ defineProps({
   hideArchived: { type: Boolean, default: false },
   captureTodo: { type: Boolean, default: false },
   verboseMerge: { type: Boolean, default: false },
+  childPanelAlwaysOpen: { type: Boolean, default: false },
 })
 const emit = defineEmits([
   'leave',
@@ -19,6 +20,7 @@ const emit = defineEmits([
   'toggle-hide-archived',
   'toggle-capture-todo',
   'toggle-verbose-merge',
+  'toggle-child-panel-always-open',
 ])
 </script>
 
@@ -135,6 +137,27 @@ const emit = defineEmits([
         :aria-checked="verboseMerge"
         title="merging leaves the prose as a labeled block — name, --- separator, prose"
         @click="emit('toggle-verbose-merge')"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <hr class="settings-sep" />
+
+    <div class="setting-row">
+      <span class="setting-text">
+        Child panel always open
+        <InfoTip>
+          On a node page the subnodes stay visible instead of collapsing
+          when the mouse leaves — and ↑ goes straight to the parent.
+        </InfoTip>
+      </span>
+      <button
+        class="switch"
+        :class="{ active: childPanelAlwaysOpen }"
+        role="switch"
+        :aria-checked="childPanelAlwaysOpen"
+        :title="childPanelAlwaysOpen ? 'the child panel stays open — use ↑ to go up' : 'the child panel opens on hover and closes when the mouse leaves'"
+        @click="emit('toggle-child-panel-always-open')"
       >
         <span class="knob"></span>
       </button>

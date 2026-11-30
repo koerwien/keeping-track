@@ -19,7 +19,12 @@ from .store import Store
 STATUS_VOCAB = forest.STATUS_VOCABULARY
 
 # the per-forest toggles the API may flip
-PREFERENCE_KEYS = ("hide_archived", "capture_todo", "verbose_merge")
+PREFERENCE_KEYS = (
+    "hide_archived",
+    "capture_todo",
+    "verbose_merge",
+    "child_panel_always_open",
+)
 
 
 # request bodies — module-level so FastAPI can resolve the annotations

@@ -986,6 +986,15 @@ def test_capture_todo_preference(store):
     assert store.get_state()["hide_archived"] is True
 
 
+def test_child_panel_preference_defaults_off_and_persists(store):
+    store.capture(None, "root")
+    assert store.get_state()["child_panel_always_open"] is False
+    store.set_preference("child_panel_always_open", True)
+    assert store.get_state()["child_panel_always_open"] is True
+    # the other preferences ride along in the same whole-file write
+    assert store.get_state()["hide_archived"] is True
+
+
 def test_prose_save_materializes_new_dash_lines_as_todo(store):
     store.capture(None, "root")
     store.set_preference("capture_todo", True)

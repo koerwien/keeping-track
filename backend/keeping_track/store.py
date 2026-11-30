@@ -25,7 +25,12 @@ from . import forest
 # the per-forest preferences and their defaults: the view toggles on
 # unless the user has turned one off by hand, the verbose merge off
 # unless turned on
-PREFERENCE_DEFAULTS = {"hide_archived": True, "capture_todo": True, "verbose_merge": False}
+PREFERENCE_DEFAULTS = {
+    "hide_archived": True,
+    "capture_todo": True,
+    "verbose_merge": False,
+    "child_panel_always_open": False,
+}
 
 
 class Store:
@@ -727,8 +732,8 @@ class Store:
 
     def get_state(self) -> dict:
         """The API's view: the current forest's path and last position,
-        plus the list of every forest ever chosen, and its view
-        preference."""
+        plus the list of every forest ever chosen, and its per-forest
+        preferences."""
         state = self._read_state()
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
@@ -736,15 +741,10 @@ class Store:
             "last_position": entry.get("last_position"),
             "nodes_dir": current,
             "forests": forests,
-            "hide_archived": bool(
-                entry.get("hide_archived", PREFERENCE_DEFAULTS["hide_archived"])
-            ),
-            "capture_todo": bool(
-                entry.get("capture_todo", PREFERENCE_DEFAULTS["capture_todo"])
-            ),
-            "verbose_merge": bool(
-                entry.get("verbose_merge", PREFERENCE_DEFAULTS["verbose_merge"])
-            ),
+            **{
+                key: bool(entry.get(key, default))
+                for key, default in PREFERENCE_DEFAULTS.items()
+            },
         }
 
     def set_state(self, last_position: str | None) -> None:
