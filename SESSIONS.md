@@ -7,6 +7,13 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**58. Pinned notes**
+A per-forest local `pinned_stems` list, orthogonal to `status`. `★`
+toggles pin (`P`); home gets a Pinned section; `GET /api/pinned`;
+`POST /api/node/{stem}/pin`. Stems are canonical and case/accent-
+insensitive; pins remap on rename/move/cascade and drop on delete.
+No note-file format change; settings.json stays local.
+
 **57. Windows server console minimizes itself**
 On Windows, `python -m keeping_track` calls `GetConsoleWindow` +
 `ShowWindow(SW_MINIMIZE)` on its own console — no `pythonw.exe`, no

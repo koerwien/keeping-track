@@ -56,7 +56,7 @@ function setNode(data) {
 }
 
 // --- home data: the roots, the orphans, and their actions ---
-const { roots, orphans, refreshHome, sweep, promoteOrphan } = useHome(nodesDir)
+const { roots, pinned, orphans, refreshHome, sweep, promoteOrphan } = useHome(nodesDir)
 
 // smooth navigation: the browser cross-fades the old and new states
 // (View Transition API; instant where unsupported)
@@ -102,6 +102,14 @@ function goUp() {
   else goHome()
 }
 
+// pinned notes: a separate per-forest jump list, orthogonal to status
+const togglePin = loud(async () => {
+  if (!node.value) return
+  await api.togglePin(node.value.stem)
+  setNode(await api.node(node.value.stem))
+  await refreshHome()
+})
+
 // --- keyboard controls: navigation when nothing is being typed ---
 // (the arrow keys are NodePage's — see the panel keys there)
 useKeyboard({
@@ -109,6 +117,7 @@ useKeyboard({
   node,
   up: goUp,
   back: leaveSettings,
+  pin: togglePin,
 })
 
 // --- the settings page's return path ---
@@ -244,6 +253,7 @@ onBeforeUnmount(() => {
       v-if="view === 'home'"
       v-model:capture="capture"
       :roots="roots"
+      :pinned="pinned"
       :orphans="orphans"
       :dragging="dragging"
       :drag-over="dragOver"
@@ -304,6 +314,7 @@ onBeforeUnmount(() => {
       @del="del"
       @go-settings="goSettings"
       @set-status="setStatus"
+      @toggle-pin="togglePin"
       @archive-done="archiveDone"
       @delete-archived="deleteArchived"
       @prose-input="onProseInput"

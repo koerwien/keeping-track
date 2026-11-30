@@ -201,6 +201,10 @@ def create_app(
     async def get_node(stem: str):
         return store.read_node(stem)
 
+    @app.get("/api/pinned")
+    async def pinned():
+        return {"pinned": store.pinned()}
+
     @app.post("/api/node/{stem}/resolve")
     async def resolve_node(stem: str):
         return store.resolve(stem)
@@ -234,6 +238,12 @@ def create_app(
         store.set_status(stem, body.status)
         await broadcast({"type": "changed", "stems": [stem]})
         return store.read_node(stem)
+
+    @app.post("/api/node/{stem}/pin")
+    async def pin_node(stem: str):
+        pinned = store.toggle_pin(stem)
+        await broadcast({"type": "changed", "stems": [stem]})
+        return {"pinned": pinned}
 
     @app.post("/api/node/{stem}/archive-done")
     async def archive_done(stem: str):

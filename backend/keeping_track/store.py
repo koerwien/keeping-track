@@ -99,7 +99,10 @@ class Store:
     def _child_entry(self, stem: str, name: str, hide: bool) -> dict:
         """One child's payload entry — the card shape every consumer
         reads, the family panel's archived peek included."""
-        cstem = forest.child_stem(stem, name)
+        return self._card_for_stem(forest.child_stem(stem, name), name, hide)
+
+    def _card_for_stem(self, cstem: str, name: str, hide: bool) -> dict:
+        """The one card shape for any materialized node, child or pinned."""
         craw = self.read_raw(cstem)
         cstatus, cprose = forest.split_content(craw)
         statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
@@ -147,6 +150,7 @@ class Store:
             "status": status,
             "prose": prose,
             "children": children,
+            "pinned": self.is_pinned(stem),
             "exists": raw is not None,
             # the true archived count, filter or not — the delete-archived
             # button's signal
@@ -311,6 +315,104 @@ class Store:
                 out.append(child)
         return out
 
+    # --- pinned notes ---
+
+    def _pinned_key(self, stem: str) -> str:
+        return forest.identity(forest.canonical_stem(stem))
+
+    def _pinned_state(self) -> tuple[dict, str, list, dict]:
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        return state, current, forests, entry
+
+    def _read_pinned(self) -> list[str]:
+        _, _, _, entry = self._pinned_state()
+        raw = entry.get("pinned_stems", [])
+        return [s for s in raw if isinstance(s, str)]
+
+    def _write_pinned(self, pinned: list[str]) -> None:
+        state, current, forests, entry = self._pinned_state()
+        entry["pinned_stems"] = pinned
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+
+    def is_pinned(self, stem: str) -> bool:
+        key = self._pinned_key(stem)
+        return any(self._pinned_key(s) == key for s in self._read_pinned())
+
+    def pinned(self) -> list[dict]:
+        """Pinned materialized nodes in pin order; stale entries are dropped."""
+        hide = self._preference("hide_archived")
+        out: list[dict] = []
+        seen: set[str] = set()
+        for stem in self._read_pinned():
+            canonical = forest.canonical_stem(stem)
+            key = self._pinned_key(canonical)
+            if key in seen or not self.exists(canonical):
+                continue
+            seen.add(key)
+            out.append(
+                self._card_for_stem(canonical, forest.parse(canonical)[-1], hide)
+            )
+        return out
+
+    def toggle_pin(self, stem: str) -> bool:
+        """Pin/unpin a materialized node. Returns whether it is pinned."""
+        canonical = forest.canonical_stem(stem)
+        if not forest.valid_name(canonical) or not self.exists(canonical):
+            raise ValueError(f"no such node: {stem!r}")
+        pinned = self._read_pinned()
+        key = self._pinned_key(canonical)
+        kept = [s for s in pinned if self._pinned_key(s) != key]
+        if len(kept) != len(pinned):
+            self._write_pinned(kept)
+            return False
+        self._write_pinned([*pinned, canonical])
+        return True
+
+    def _remap_pinned(self, old_stem: str, new_stem: str) -> None:
+        old_path = forest.parse(forest.canonical_stem(old_stem))
+        new_path = forest.parse(forest.canonical_stem(new_stem))
+        old_key = forest.identity(forest.build(old_path))
+
+        def remap(stem: str) -> str:
+            path = forest.parse(forest.canonical_stem(stem))
+            if (
+                len(path) >= len(old_path)
+                and forest.identity(forest.build(path[: len(old_path)])) == old_key
+            ):
+                return forest.build(new_path + path[len(old_path):])
+            return stem
+
+        pinned = self._read_pinned()
+        remapped = [remap(s) for s in pinned]
+        if remapped != pinned:
+            self._write_pinned(remapped)
+
+    def _unpin_tree(self, stem: str) -> None:
+        path = forest.parse(forest.canonical_stem(stem))
+        key = forest.identity(forest.build(path))
+        kept = []
+        for s in self._read_pinned():
+            sp = forest.parse(forest.canonical_stem(s))
+            if (
+                len(sp) >= len(path)
+                and forest.identity(forest.build(sp[: len(path)])) == key
+            ):
+                continue
+            kept.append(s)
+        if kept != self._read_pinned():
+            self._write_pinned(kept)
+
+    def _unpin_stem(self, stem: str) -> None:
+        key = self._pinned_key(stem)
+        pinned = self._read_pinned()
+        kept = [s for s in pinned if self._pinned_key(s) != key]
+        if kept != pinned:
+            self._write_pinned(kept)
+
     # --- capture & delete ---
 
     def capture(
@@ -369,6 +471,7 @@ class Store:
         return count
 
     def _delete_subtree_files(self, stem: str) -> int:
+        self._unpin_tree(stem)  # a deleted node can't stay pinned
         try:
             raw = self.read_raw(stem)
         except ValueError:
@@ -505,6 +608,7 @@ class Store:
                     self.nodes
                     / f"{forest.build(new_path + desc[len(old_path):])}.txt"
                 )
+        self._remap_pinned(old_stem, new_stem)
 
     def merge(self, stem: str) -> str:
         """Merge a node into its parent: the node's prose — dash lines and
@@ -575,6 +679,7 @@ class Store:
         # the note's own file goes BEFORE the cascade: a child named like
         # the node itself renames onto the node's stem, and the unlink
         # must never take the renamed file with it
+        self._unpin_stem(stem)  # the merged note itself no longer exists
         self._path(stem).unlink(missing_ok=True)
         # the materialized children follow: files cascade to the new lineage
         for old, new in moves:
@@ -744,6 +849,8 @@ class Store:
             # the remote is a local setting: the forest's git repo holds the
             # notes, this gitignored file remembers where to push them
             "remote": entry.get("remote"),
+            # pinned notes are per-forest, local view state — never in notes
+            "pinned_stems": [s for s in entry.get("pinned_stems", []) if isinstance(s, str)],
             **{
                 key: bool(entry.get(key, default))
                 for key, default in PREFERENCE_DEFAULTS.items()

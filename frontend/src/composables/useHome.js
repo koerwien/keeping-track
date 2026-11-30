@@ -6,12 +6,14 @@ import { loud } from '../loud'
 // external edits), and the two orphan actions
 export function useHome(nodesDir) {
   const roots = ref([]) // home list
+  const pinned = ref([]) // pinned notes, in pin order
   const orphans = ref([]) // unreferenced files (external-edit leftovers)
 
   async function refreshHome() {
     const home = await api.home()
     roots.value = home.roots
     nodesDir.value = home.nodes_dir
+    pinned.value = (await api.pinned()).pinned
     orphans.value = (await api.orphans()).orphans
   }
 
@@ -34,5 +36,5 @@ export function useHome(nodesDir) {
     await refreshHome()
   })
 
-  return { roots, orphans, refreshHome, sweep, promoteOrphan }
+  return { roots, pinned, orphans, refreshHome, sweep, promoteOrphan }
 }

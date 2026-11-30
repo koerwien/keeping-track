@@ -25,6 +25,7 @@ const emit = defineEmits([
   'del',
   'go-settings',
   'set-status',
+  'toggle-pin',
   'prose-input',
   'prose-blur',
   'del-child',
@@ -326,6 +327,13 @@ watch(
           <button class="btn danger" title="the clean two-file delete" @click="emit('del')">✕ del</button>
         </div>
       </div>
+      <button
+        class="btn gear pin"
+        :class="{ active: node.pinned }"
+        :aria-pressed="node.pinned"
+        :title="node.pinned ? 'unpin this note' : 'pin this note for quick access (P)'"
+        @click="emit('toggle-pin')"
+      >{{ node.pinned ? '★' : '☆' }}</button>
       <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
     </header>
 

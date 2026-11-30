@@ -339,7 +339,9 @@ Consequences, accepted:
   gitignored): a **forests list** — every nodes folder ever chosen,
   each entry carrying its own last position, its **view
   preferences** (hide archived, capture as todo, verbose merges, child
-  panel always open) and its optional git `remote` — plus which one is
+  panel always open), a local **`pinned_stems`** jump list (orthogonal
+  to `status`, remapped on rename/move/cascade, dropped on delete), and
+  its optional git `remote` — plus which one is
   current, and the `kt` launcher's
   instance token. Switching back to a forest restores its position; a
   fresh forest starts without one. With hide-archived on, archived
@@ -353,6 +355,7 @@ Consequences, accepted:
   Disposable by principle 3, per-machine by being gitignored — "where
   you left off" stays local. A forest's remote URL is local too; the
   forest's own git repo holds only the notes and its `.gitattributes`.
+  Pinned notes are local view state, not note content.
 - **Testing:** pytest against a temporary `nodes/` folder — the
   contract, name derivation, ghost resolution, capture and the
   two-file delete are pure filesystem logic, trivially testable.

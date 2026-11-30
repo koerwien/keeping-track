@@ -1365,3 +1365,42 @@ def test_invalid_stem_rejected(store):
         store.exists("a/b")
     with pytest.raises(ValueError):
         store.exists("..")
+
+
+def test_pinned_notes_toggle_pin_order_and_identity(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    assert store.get_state()["pinned_stems"] == []
+    assert store.read_node("root_kid")["pinned"] is False
+
+    assert store.toggle_pin("root_kid") is True
+    assert store.read_node("root_kid")["pinned"] is True
+    assert [c["name"] for c in store.pinned()] == ["kid"]
+    assert store.is_pinned("ROOT_KID") is True  # case-insensitive identity
+
+    assert store.toggle_pin("root_kid") is False
+    assert store.pinned() == []
+
+
+def test_pinned_stems_follow_rename_cascade(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.toggle_pin("root_kid")
+
+    store.rename("root_kid", "child")
+    assert store.pinned()[0]["stem"] == "root_child"
+
+    store.rename("root", "Renamed")
+    assert store.pinned()[0]["stem"] == "Renamed_child"
+
+
+def test_pinned_stems_dropped_on_delete(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.toggle_pin("root_kid")
+    store.delete("root")
+    assert store.pinned() == []
+    assert store.get_state()["pinned_stems"] == []

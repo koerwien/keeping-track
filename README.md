@@ -16,6 +16,9 @@ disk. A forest may be its own git repo with an optional remote, but
 
 Status: **V1 implemented** — the model lives in [DESIGN.md](DESIGN.md).
 
+Pinned notes are a per-forest local jump list (`★` / `P`), shown first
+on home; pinning is separate from `status` and doesn’t change note files.
+
 ## From clone to running app
 
     git clone <repo-url> keeping-track

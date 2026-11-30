@@ -444,3 +444,19 @@ def test_capture_with_status(client):
     # an unknown status is refused loudly
     r = client.post("/api/capture", json={"parent": "root", "name": "x", "status": "someday"})
     assert r.status_code == 400
+
+
+def test_pinned_endpoint(client):
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    assert client.get("/api/pinned").json()["pinned"] == []
+
+    r = client.post("/api/node/root/pin")
+    assert r.status_code == 200
+    assert r.json()["pinned"] is True
+    assert client.get("/api/pinned").json()["pinned"][0]["stem"] == "root"
+    assert client.get("/api/node/root").json()["pinned"] is True
+    assert "root" in client.get("/api/state").json()["pinned_stems"]
+
+    r = client.post("/api/node/root/pin")
+    assert r.json()["pinned"] is False
+    assert client.get("/api/pinned").json()["pinned"] == []

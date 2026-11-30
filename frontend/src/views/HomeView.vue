@@ -4,6 +4,7 @@ import NodeCard from '../NodeCard.vue'
 
 defineProps({
   roots: { type: Array, required: true },
+  pinned: { type: Array, default: () => [] },
   orphans: { type: Array, required: true },
   dragging: { type: String, default: null },
   dragOver: { type: String, default: null },
@@ -36,6 +37,23 @@ const emit = defineEmits([
         ⚙
       </button>
     </header>
+    <section v-if="pinned.length" class="pinned-section" aria-label="pinned notes">
+      <h2 class="section-label">★ pinned</h2>
+      <ul class="cards">
+        <NodeCard
+          v-for="p in pinned"
+          :key="p.stem"
+          :item="p"
+          :dragging="false"
+          :drop-target="false"
+          del-title="delete this note — its whole subtree is removed"
+          @open="emit('open', p.stem)"
+          @del="emit('del-root', p)"
+          @rotate="emit('rotate', p)"
+        />
+      </ul>
+    </section>
+
     <ul class="cards">
       <NodeCard
         v-for="r in roots"

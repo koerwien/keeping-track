@@ -1055,3 +1055,22 @@ a.btn {
 .top > .gear {
   margin-left: auto; /* a direct flex child: sit at the right edge */
 }
+
+.top > .pin {
+  margin-left: 0; /* sit next to the settings gear, not at the edge */
+}
+
+.pin.active {
+  color: var(--accent, #6fb389);
+}
+
+.pinned-section {
+  margin-bottom: 18px;
+}
+
+.section-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--faint);
+  margin: 0 0 8px;
+}

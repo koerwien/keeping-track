@@ -24,7 +24,7 @@ export function editableTarget(e) {
 // NodePage, where the panel state is; this composable must not handle
 // them too — both window listeners fire on one keypress, so a second
 // handler would act on every key twice
-export function useKeyboard({ view, node, up, back }) {
+export function useKeyboard({ view, node, up, back, pin }) {
   function onKey(e) {
     if (editableTarget(e)) return
     // modified keys are not navigation
@@ -33,6 +33,9 @@ export function useKeyboard({ view, node, up, back }) {
       e.preventDefault()
       if (view.value === 'settings') back()
       else if (view.value === 'node' && node.value) up()
+    } else if ((e.key === 'p' || e.key === 'P') && view.value === 'node' && node.value) {
+      e.preventDefault()
+      pin?.()
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey))
