@@ -504,14 +504,14 @@ class Store:
         for name, final in moves:
             self._path(forest.child_stem(stem, name))
             self._path(forest.child_stem(parent, final))
-        # the prose block takes the dash line's place; an empty note
-        # just scratches the line. The verbose merge leaves the prose
-        # as its own labeled block: the node's name, a --- separator,
-        # then the prose — set off by blank lines
+        # the prose block takes the dash line's place. The verbose merge
+        # leaves the prose as its own labeled block: the node's name, a
+        # --- separator, then the prose — set off by blank lines, even
+        # when the prose is empty
         prose = prose.rstrip("\n")
+        if self._preference("verbose_merge"):
+            prose = f"\n{forest.own_name(stem)}:\n---\n{prose}\n"
         if prose:
-            if self._preference("verbose_merge"):
-                prose = f"\n{forest.own_name(stem)}:\n---\n{prose}\n"
             pprose = forest.replace_dash_line_with_block(
                 pprose, forest.own_name(stem), prose
             )

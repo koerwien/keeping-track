@@ -363,14 +363,16 @@ def test_merge_verbose_off_by_default(store):
     assert store.read_raw("root") == "hello\n"
 
 
-def test_merge_verbose_empty_note_scratches_the_line(store):
+def test_merge_verbose_empty_note_leaves_the_block(store):
     store.capture(None, "root")
     store.capture("root", "kid")
     store.resolve("root_kid")  # the ghost materializes, its prose stays empty
     store.set_preference("verbose_merge", True)
     store.merge("root_kid")
-    # an empty note has nothing to label: the line is scratched as before
-    assert store.read_raw("root") == ""
+    # even an empty note leaves the labeled block: caption and separator
+    assert "\nkid:\n---\n" in store.read_raw("root")
+    # and the dash line is gone from the parent's prose
+    assert "- kid" not in store.read_raw("root")
 
 
 def test_merge_drops_the_node_status(store):

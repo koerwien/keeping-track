@@ -7,6 +7,11 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**41. Even empty notes leave the labeled block**
+The verbose merge no longer special-cases an empty prose: the caption
+and the --- separator appear for it too, set off by blank lines. Off,
+an empty note still just scratches the line.
+
 **40. The prose box grows with the note**
 `field-sizing: content` sizes the textarea to its lines — short notes
 keep the 180px default, longer ones grow, capped at 60vh so the page
