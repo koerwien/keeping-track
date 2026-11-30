@@ -1061,6 +1061,65 @@ def test_remove_forest_refuses_the_forest_in_use(store):
     assert ends == ["forest-a"]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="WSL UNC translation is a POSIX concern")
+def test_resolve_dir_translates_windows_spellings(store):
+    unc = "\\\\wsl.localhost\\Ubuntu\\home\\martin\\notes"
+    assert store.resolve_dir(unc) == Path("/home/martin/notes")
+    assert store.resolve_dir("//wsl.localhost/Ubuntu/home/martin/notes") == Path(
+        "/home/martin/notes"
+    )
+    assert store.resolve_dir("C:\\Users\\Martin\\notes") == Path(
+        "/mnt/c/Users/Martin/notes"
+    )
+
+
+@pytest.mark.skipif(os.name == "nt", reason="WSL UNC translation is a POSIX concern")
+def test_wsl_unc_entry_is_adopted_when_chosen(store):
+    import json
+
+    target = store.settings_file.parent / "wsl-nodes"
+    unc = "\\\\wsl.localhost\\Ubuntu\\" + str(target).lstrip("/")
+    store.settings_file.write_text(
+        json.dumps(
+            {
+                "current": str(store.nodes),
+                "forests": [
+                    {"nodes_dir": str(store.nodes), "last_position": None},
+                    {"nodes_dir": unc, "last_position": "saved-there"},
+                ],
+            }
+        )
+    )
+    assert store.set_nodes_dir(unc) == str(target)
+    state = store.get_state()
+    # the same folder, not a second entry — and its position came along
+    assert len(state["forests"]) == 2
+    chosen = next(f for f in state["forests"] if f["nodes_dir"] == str(target))
+    assert chosen["last_position"] == "saved-there"
+    assert state["last_position"] == "saved-there"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="WSL UNC translation is a POSIX concern")
+def test_remove_forest_accepts_the_unc_spelling(store):
+    import json
+
+    target = store.settings_file.parent / "wsl-nodes"
+    unc = "\\\\wsl.localhost\\Ubuntu\\" + str(target).lstrip("/")
+    store.settings_file.write_text(
+        json.dumps(
+            {
+                "current": str(store.nodes),
+                "forests": [
+                    {"nodes_dir": str(store.nodes), "last_position": None},
+                    {"nodes_dir": unc, "last_position": None},
+                ],
+            }
+        )
+    )
+    store.remove_forest(unc)
+    assert [f["nodes_dir"] for f in store.get_state()["forests"]] == [str(store.nodes)]
+
+
 def test_invalid_stem_rejected(store):
     with pytest.raises(ValueError):
         store.exists("a/b")

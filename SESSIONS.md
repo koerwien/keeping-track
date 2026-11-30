@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**43. WSL paths stopped growing a new entry on every click**
+A `\\wsl.localhost\Ubuntu\…` path in `settings.json` names the same
+folder as its POSIX `/home/…` spelling under WSL. The resolver took it
+for a relative path, so selecting it appended a bogus entry and
+open/delete missed the one on screen. `resolve_dir` now translates
+Windows spellings on POSIX; every forest-list lookup goes through one
+`_dir_key`, so choosing an entry adopts it with its saved position and
+open/delete find it by path rather than by spelling.
+
 **42. The merge item, hidden while the note is empty**
 Merging an empty note makes no sense at all — the change of mind
 reversed 643ab75: the verbose merge again special-cases an empty

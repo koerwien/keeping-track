@@ -641,17 +641,26 @@ class Store:
         nodes dir when nothing is recorded yet."""
         return state.get("current") or str(self.nodes)
 
+    def _dir_key(self, dir_str: str) -> str:
+        """The identity of a forest path. Settings files travel between
+        WSL and Windows, so the same folder can be spelled two ways; both
+        spellings must address one list entry."""
+        return str(self.resolve_dir(dir_str))
+
     def _ensure_entry(
         self, forests: list[dict], current: str
     ) -> tuple[list[dict], dict]:
         """The forests list with an entry for the current forest — added
         on first sight, persisted only if the caller writes the state —
-        and that entry."""
-        entry = next((f for f in forests if f.get("nodes_dir") == current), None)
-        if entry is None:
-            entry = {"nodes_dir": current, "last_position": None}
-            forests = forests + [entry]
-        return forests, entry
+        and that entry. An entry remembered under another spelling of the
+        same path is adopted, not duplicated."""
+        key = self._dir_key(current)
+        for i, f in enumerate(forests):
+            if f.get("nodes_dir") and self._dir_key(f["nodes_dir"]) == key:
+                entry = dict(f, nodes_dir=current)
+                return forests[:i] + [entry] + forests[i + 1 :], entry
+        entry = {"nodes_dir": current, "last_position": None}
+        return forests + [entry], entry
 
     def get_state(self) -> dict:
         """The API's view: the current forest's path and last position,
@@ -701,9 +710,13 @@ class Store:
         """A per-forest view preference: the current forest's entry, or
         the default when nothing is recorded."""
         state = self._read_state()
-        current = self._current(state)
+        current = self._dir_key(self._current(state))
         entry = next(
-            (f for f in state.get("forests", []) if f.get("nodes_dir") == current),
+            (
+                f
+                for f in state.get("forests", [])
+                if f.get("nodes_dir") and self._dir_key(f["nodes_dir"]) == current
+            ),
             None,
         )
         if entry is None:
@@ -727,11 +740,38 @@ class Store:
         self._write_state(state)
         return current
 
+    def _plain_dir(self, dir_str: str) -> str:
+        """One spelling per folder, even when settings.json has travelled
+        between WSL and Windows. On POSIX, WSL's UNC view of a Linux path
+        (\\\\wsl.localhost\\Ubuntu\\home\\…) is /home/…; a Windows drive
+        path is /mnt/<letter>/… . Windows paths need no translation."""
+        if sys.platform.startswith("win"):
+            return dir_str
+        text = dir_str.strip()
+        slashed = text.replace("\\", "/")
+        parts = [part for part in slashed.split("/") if part]
+        marker = parts[0] if parts else ""
+        if (
+            text.startswith(("\\\\", "//", "\\wsl", "/wsl"))
+            and marker in ("wsl.localhost", "wsl$")
+            and len(parts) > 1
+        ):
+            return "/" + "/".join(parts[2:])  # drop \\wsl.localhost\distro
+        if (
+            len(text) >= 3
+            and text[0].isalpha()
+            and text[1] == ":"
+            and text[2] in "\\/"
+        ):
+            rest = text[3:].replace("\\", "/")
+            return f"/mnt/{text[0].lower()}/{rest}"
+        return dir_str
+
     def resolve_dir(self, dir_str: str) -> Path:
         """Resolve a directory the way every forest does: ~ expands,
         relative paths anchor at the repo root (the settings file's
-        parent)."""
-        path = Path(dir_str).expanduser()
+        parent), and Windows spellings mean the same folder under WSL."""
+        path = Path(self._plain_dir(dir_str)).expanduser()
         if not path.is_absolute():
             return (self.settings_file.parent / path).resolve()
         return path.resolve()
@@ -756,16 +796,18 @@ class Store:
         """Forget a forest: drop its entry from the list. The files on
         disk stay untouched — the list only remembers. The forest in use
         cannot be forgotten; switch to another one first."""
-        path = str(self.resolve_dir(dir_str))
+        path = self._dir_key(dir_str)
         state = self._read_state()
         current = self._current(state)
-        if path == current:
+        if path == self._dir_key(current):
             raise ValueError(
                 "the forest in use cannot be forgotten — switch to another one first"
             )
         state["current"] = current
         state["forests"] = [
-            f for f in state.get("forests", []) if f.get("nodes_dir") != path
+            f
+            for f in state.get("forests", [])
+            if not f.get("nodes_dir") or self._dir_key(f["nodes_dir"]) != path
         ]
         self._write_state(state)
 
