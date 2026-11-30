@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 
 // reorder pinned cards by dragging — reorder only, never re-parent
+export const PINNED_MIME = 'application/x-keeping-track-pinned'
+
 export function usePinnedReorder(pinned, emit) {
   const dragging = ref(null) // stem being dragged
   const dragOver = ref(null) // stem hovered as drop target
@@ -8,7 +10,8 @@ export function usePinnedReorder(pinned, emit) {
   function onDragStart(event, stem) {
     dragging.value = stem
     event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', stem)
+    // a custom type: plain-text stems are NOT dropped onto roots (no re-parenting)
+    event.dataTransfer.setData(PINNED_MIME, stem)
   }
 
   function onDragOver(_event, stem) {
@@ -22,7 +25,8 @@ export function usePinnedReorder(pinned, emit) {
 
   function onDrop(event, targetStem) {
     event.preventDefault()
-    const source = dragging.value || event.dataTransfer.getData('text/plain')
+    event.stopPropagation()
+    const source = dragging.value || event.dataTransfer.getData(PINNED_MIME)
     onDragEnd()
     if (!source || source === targetStem) return
 
