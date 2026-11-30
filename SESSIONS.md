@@ -7,6 +7,14 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**45. The revealed folder comes forward**
+Launching `explorer.exe` directly from the detached backend opened the
+folder behind whatever had focus. On WSL, the reveal now goes through
+`powershell.exe` `Start-Process`, with `AppActivate` on the folder's
+name as a second nudge, and a Windows-native cwd so no UNC warning
+appears. A live check after `/api/open-dir` found "nodes - Datei-
+Explorer" in the foreground.
+
 **44. A chosen path keeps its spelling; open works without xdg-open**
 Adopting a forest by location also rewrote its `nodes_dir` to the
 resolved POSIX path, so a `\\wsl.localhost` entry turned into `/home/…`

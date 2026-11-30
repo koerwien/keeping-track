@@ -1156,6 +1156,35 @@ def test_open_dir_uses_explorer_when_xdg_open_is_missing(store, monkeypatch):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="WSL Explorer fallback is a POSIX concern")
+def test_open_dir_activates_the_explorer_window(store, monkeypatch):
+    import keeping_track.store as store_module
+
+    calls = []
+
+    def which(name):
+        if name == "explorer.exe":
+            return "/mnt/c/windows/explorer.exe"
+        if name == "powershell.exe":
+            return "/mnt/c/windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+        return None
+
+    monkeypatch.setattr(store_module.shutil, "which", which)
+    monkeypatch.setattr(
+        store_module.subprocess, "Popen", lambda cmd, **kw: calls.append((cmd, kw))
+    )
+    windows = str(store.nodes).replace("/", "\\").lstrip("\\")
+    unc = "\\\\wsl.localhost\\Ubuntu\\" + windows
+
+    assert store.open_dir(unc) == str(store.nodes)
+    cmd, options = calls[0]
+    assert cmd[0].endswith("powershell.exe")
+    assert "Start-Process explorer.exe" in cmd[-1]
+    assert unc in cmd[-1]
+    assert "AppActivate" in cmd[-1]
+    assert options["cwd"] == "/mnt/c/windows"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="WSL Explorer fallback is a POSIX concern")
 def test_open_dir_maps_a_posix_choice_to_explorer(store, monkeypatch):
     import keeping_track.store as store_module
 

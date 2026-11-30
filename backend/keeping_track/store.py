@@ -819,14 +819,39 @@ class Store:
             opener = ["open", str(path)]
         elif sys.platform.startswith("win"):
             opener = ["explorer", self._windows_dir(dir_str)]
-        else:
+        elif shutil.which("explorer.exe"):
             explorer = shutil.which("explorer.exe")
-            if explorer:
-                # WSL: Explorer understands the Windows view of the folder,
-                # and xdg-open is often absent or cannot reveal a folder
-                opener = [explorer, self._windows_dir(dir_str)]
-            else:
-                opener = ["xdg-open", str(path)]
+            powershell = shutil.which("powershell.exe")
+            if powershell:
+                # A direct explorer.exe from a detached daemon opens in the
+                # background; Start-Process activates the window, and
+                # AppActivate makes sure it comes forward.
+                target = self._windows_dir(dir_str).replace("'", "''")
+                script = (
+                    f"$p = '{target}'; "
+                    "Start-Process explorer.exe -ArgumentList ('\"' + $p + '\"'); "
+                    "Start-Sleep -Milliseconds 400; "
+                    "$ws = New-Object -ComObject WScript.Shell; "
+                    "$null = $ws.AppActivate((Split-Path $p -Leaf))"
+                )
+                subprocess.Popen(
+                    [
+                        powershell,
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-Command",
+                        script,
+                    ],
+                    cwd=str(Path(explorer).parent),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+                return str(path)
+            opener = [explorer, self._windows_dir(dir_str)]
+        else:
+            opener = ["xdg-open", str(path)]
         subprocess.Popen(opener)
         return str(path)
 
