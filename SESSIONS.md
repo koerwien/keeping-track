@@ -7,6 +7,11 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**40. The prose box grows with the note**
+`field-sizing: content` sizes the textarea to its lines — short notes
+keep the 180px default, longer ones grow, capped at 60vh so the page
+keeps its shape. Browsers without the property keep the fixed box.
+
 **39. The settings separators, tightened**
 The dashed separators carried 30px/26px margins around each setting
 row; now 20px/16px — the page keeps its rhythm with less air.

@@ -502,6 +502,8 @@ a.btn {
 .prose {
   width: 100%;
   min-height: 180px;
+  max-height: 60vh; /* the page keeps its shape: the prose never dominates */
+  field-sizing: content; /* the box grows with the note, within the bounds */
   border: 1.5px solid var(--line);
   border-radius: 16px;
   background: var(--panel);
