@@ -14,6 +14,19 @@
 # when stale.
 set -u
 
+INITIAL_PATH="$PATH"  # the PATH of the shell that ran us, before our export
+
+# link() installs kt into ~/.local/bin; Linux shells often omit that
+# directory from PATH, so make it visible to the launcher and its children
+case "$(uname -s)" in
+  Linux)
+    case ":$PATH:" in
+      *":$HOME/.local/bin:"*) ;;
+      *) export PATH="$HOME/.local/bin:$PATH" ;;
+    esac
+    ;;
+esac
+
 # resolve through symlinks, so the install location doesn't matter
 SOURCE="${BASH_SOURCE[0]:-$0}"
 while [ -L "$SOURCE" ]; do
@@ -28,6 +41,21 @@ URL="http://127.0.0.1:8321"
 LOG="/tmp/kt-server.log"
 
 listening() { [ -n "$(lsof -ti :8321 -sTCP:LISTEN 2>/dev/null)" ]; }
+
+# the browser opener is platform-specific: open (macOS), xdg-open (Linux),
+# wslview (WSL); if none is installed, let Python make the attempt
+open_url() {
+  [ -z "${KT_NO_OPEN:-}" ] || return 0
+  if command -v open >/dev/null 2>&1; then
+    open "$URL"
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$URL"
+  elif command -v wslview >/dev/null 2>&1; then
+    wslview "$URL"
+  else
+    python3 -m webbrowser "$URL" >/dev/null 2>&1 || true
+  fi
+}
 
 # the instance token lives in settings.json, next to the app state the
 # backend owns; python3 (a bootstrap requirement) reads and updates the
@@ -65,9 +93,24 @@ bootstrap() {
     return 1
   fi
   # backend: virtualenv + dependencies
-  if [ ! -x "$BACKEND/.venv/bin/python" ]; then
+  if [ ! -x "$BACKEND/.venv/bin/python" ] || [ ! -x "$BACKEND/.venv/bin/pip" ]; then
     echo "kt: creating the backend virtualenv…"
-    (cd "$BACKEND" && python3 -m venv .venv) || return 1
+    rm -rf "$BACKEND/.venv"
+    if ! (cd "$BACKEND" && python3 -m venv .venv); then
+      # Debian/Ubuntu often ship Python without ensurepip; bootstrap pip
+      # from PyPA rather than requiring a system python3-venv package
+      echo "kt: ensurepip unavailable — bootstrapping pip…"
+      rm -rf "$BACKEND/.venv"
+      (cd "$BACKEND" && python3 -m venv --without-pip .venv) || return 1
+      get_pip="$(mktemp)"
+      if ! python3 -c 'import urllib.request,sys; urllib.request.urlretrieve("https://bootstrap.pypa.io/get-pip.py", sys.argv[1])' "$get_pip" ||
+         ! "$BACKEND/.venv/bin/python" "$get_pip" --quiet; then
+        echo "kt: pip bootstrap failed — install python3-venv or pip first" >&2
+        rm -f "$get_pip"
+        return 1
+      fi
+      rm -f "$get_pip"
+    fi
   fi
   if ! "$BACKEND/.venv/bin/python" -c 'import keeping_track' >/dev/null 2>&1; then
     echo "kt: installing backend dependencies…"
@@ -145,16 +188,60 @@ stop() {
   fi
 }
 
+# an export inside this script only reaches its own children; on Linux,
+# put it in the shell's startup file so bare `kt` works in new terminals
+ensure_shell_path() {
+  case "$(uname -s)" in Linux) ;; *) return 0 ;; esac
+  case "${SHELL:-}" in
+    */bash) profile="$HOME/.bashrc" ;;
+    */zsh)  profile="$HOME/.zshrc" ;;
+    *) return 0 ;;
+  esac
+  [ -f "$profile" ] || return 0
+  grep -q 'PATH=.*\.local/bin' "$profile" && return 0
+  if printf '\n# make the kt launcher available as a bare command\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$profile"; then
+    echo "kt: added ~/.local/bin to PATH in $profile — restart your shell or run 'source $profile'"
+  else
+    echo "kt: could not update $profile; add ~/.local/bin to PATH yourself" >&2
+  fi
+}
+
+# a child cannot change its parent's PATH; if ~/.local/bin wasn't on it,
+# also link into a writable directory that was, so bare kt works right
+# away in the terminal that ran bin/kt for the first time
+link_on_path() {
+  case ":$INITIAL_PATH:" in *":$HOME/.local/bin:"*) return 0 ;; esac
+  while IFS= read -r dir; do
+    [ -n "$dir" ] || continue
+    case "$dir" in "$HOME"/*) ;; *) continue ;; esac
+    [ -d "$dir" ] && [ -w "$dir" ] || continue
+    case "$dir" in "$HOME/.local/bin"|"$REPO/bin") continue ;; esac
+    if [ -L "$dir/kt" ] && [ "$(readlink "$dir/kt")" = "$REPO/bin/kt" ]; then
+      return 0  # already on PATH and pointing here
+    fi
+    [ -e "$dir/kt" ] && continue  # never replace a different kt
+    if ln -sf "$REPO/bin/kt" "$dir/kt"; then
+      echo "linked: $dir/kt -> $REPO/bin/kt (already on PATH)"
+      return 0
+    fi
+  done <<EOF
+$(printf '%s' "$INITIAL_PATH" | tr ':' '\n')
+EOF
+}
+
 link() {
+  ensure_shell_path
   # put the command in the user's own directory, pointing back here —
   # the script follows symlinks, so the install location doesn't matter
   dest="$HOME/.local/bin/kt"
   if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$REPO/bin/kt" ]; then
-    return 0  # already pointing here
+    :  # already pointing here
+  else
+    mkdir -p "$(dirname "$dest")"
+    ln -sf "$REPO/bin/kt" "$dest"
+    echo "linked: $dest -> $REPO/bin/kt"
   fi
-  mkdir -p "$(dirname "$dest")"
-  ln -sf "$REPO/bin/kt" "$dest"
-  echo "linked: $dest -> $REPO/bin/kt"
+  link_on_path
 }
 
 case "${1:-open}" in
@@ -162,7 +249,7 @@ case "${1:-open}" in
     link
     bootstrap || exit 1
     start || exit 1
-    if [ -z "${KT_NO_OPEN:-}" ]; then open "$URL"; fi
+    open_url
     ;;
   stop)
     stop

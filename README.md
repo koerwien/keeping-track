@@ -32,6 +32,16 @@ is already done.
 Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
 Data lives in `nodes/` — plain text files, created on first use.
 
+On Linux/WSL systems whose Python lacks `ensurepip`, `kt` bootstraps pip
+into the virtualenv from PyPA. Without a browser opener (`xdg-open` or
+`wslview`), it still starts the server — open the URL yourself, or use
+`KT_NO_OPEN=1 kt` to skip the browser attempt. On Linux, `kt` adds
+`~/.local/bin` to PATH for itself and adds the same export once to your
+shell startup file (`~/.bashrc` for bash, `~/.zshrc` for zsh). If that
+directory wasn't on PATH already, it also links into a writable
+directory that was, so bare `kt` works in the current terminal without
+a restart.
+
 The link into your own directory — `~/.local/bin/kt`, pointing at the
 repo's `bin/kt` — is ensured on every run: created if missing,
 refreshed if the repo moves, silent when already correct. `kt link`
