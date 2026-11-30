@@ -1180,6 +1180,9 @@ def test_open_dir_activates_the_explorer_window(store, monkeypatch):
     assert cmd[0].endswith("powershell.exe")
     assert "Start-Process explorer.exe" in cmd[-1]
     assert unc in cmd[-1]
+    assert "Shell.Application" in cmd[-1]
+    assert "keybd_event" in cmd[-1]
+    assert "SetForegroundWindow" in cmd[-1]
     assert "AppActivate" in cmd[-1]
     assert options["cwd"] == "/mnt/c/windows"
 

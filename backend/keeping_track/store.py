@@ -827,13 +827,41 @@ class Store:
                 # background; Start-Process activates the window, and
                 # AppActivate makes sure it comes forward.
                 target = self._windows_dir(dir_str).replace("'", "''")
-                script = (
-                    f"$p = '{target}'; "
-                    "Start-Process explorer.exe -ArgumentList ('\"' + $p + '\"'); "
-                    "Start-Sleep -Milliseconds 400; "
-                    "$ws = New-Object -ComObject WScript.Shell; "
-                    "$null = $ws.AppActivate((Split-Path $p -Leaf))"
+                slashed = target.replace("\\", "/")
+                url = (
+                    "file:" + slashed
+                    if slashed.startswith("//")
+                    else "file:///" + slashed.lstrip("/")
                 )
+                script = f"""
+$p = '{target}';
+Start-Process explorer.exe -ArgumentList ('"' + $p + '"');
+Start-Sleep -Milliseconds 600;
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class KtFocus {{
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+}}
+"@
+$leaf = Split-Path $p -Leaf;
+$url = '{url}';
+$sh = New-Object -ComObject Shell.Application;
+$wins = @($sh.Windows() | Where-Object {{ $_.LocationURL -like ($url + '*') -or $_.LocationName -eq $leaf }});
+if ($wins.Count) {{
+  $h = [IntPtr]$wins[-1].HWND;
+  [KtFocus]::ShowWindow($h, 9) | Out-Null;
+  # a background process may not steal focus until it sees a key event
+  [KtFocus]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero);
+  [KtFocus]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero);
+  [KtFocus]::SetForegroundWindow($h) | Out-Null;
+}} else {{
+  $ws = New-Object -ComObject WScript.Shell;
+  $null = $ws.AppActivate($leaf);
+}}
+"""
                 subprocess.Popen(
                     [
                         powershell,

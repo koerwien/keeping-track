@@ -7,6 +7,14 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**46. Focus, even when the browser holds it**
+`AppActivate` alone worked from a shell but not from a detached call
+while Firefox held focus — Windows guards foreground changes. The
+reveal now finds the exact Explorer window by its folder URL, sends a
+brief synthetic Alt key so the background process may set foreground,
+then activates that window. Verified with Firefox foreground before
+the request and "nodes - Datei-Explorer" after it.
+
 **45. The revealed folder comes forward**
 Launching `explorer.exe` directly from the detached backend opened the
 folder behind whatever had focus. On WSL, the reveal now goes through
