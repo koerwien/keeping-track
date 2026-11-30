@@ -44,9 +44,9 @@ const emit = defineEmits([
 const doneCount = computed(() => props.node.children.filter((c) => c.status === 'done').length)
 const archivedCount = computed(() => props.node.n_archived)
 
-// the merge dissolves the node into its parent — a leaf note can be
-// merged too; it just scratches its dash line, with no text to add
-const canMerge = computed(() => Boolean(props.node.parent))
+// the merge dissolves the node into its parent — an empty note has
+// nothing to merge, so the menu item stays hidden until there is prose
+const canMerge = computed(() => Boolean(props.node.parent && props.node.prose.trim()))
 
 // the family panel: collapsed until the strip is hovered, clicked, or
 // dragged over — mouseenter never fires mid-drag, so dragenter opens it
