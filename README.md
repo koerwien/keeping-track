@@ -19,11 +19,13 @@ Status: **V1 implemented** — the model lives in [DESIGN.md](DESIGN.md).
 
     git clone <repo-url> keeping-track
     cd keeping-track
-    bin/kt
+    bin/kt                  # macOS / Linux / WSL / Git Bash
+    bin\kt.cmd              # Windows CMD / PowerShell
 
-That's it. `bin/kt` takes care of the rest: it links the command into
-your own directory (`~/.local/bin/kt`, pointing at the repo's
-`bin/kt` — so `kt` works from anywhere), creates the backend
+That's it. `bin/kt.py` is the cross-platform launcher; `bin/kt` and
+`bin/kt.cmd` are thin shims around it. It links the command into your
+own directory (`~/.local/bin/kt` on Unix, `%USERPROFILE%\.local\bin\kt.cmd`
+on Windows — so bare `kt` works from anywhere), creates the backend
 virtualenv and installs the Python dependencies, installs the frontend
 dependencies, builds the SPA when stale, starts the server, and opens
 http://127.0.0.1:8321 in your browser. Every later `kt` skips whatever
@@ -42,10 +44,20 @@ directory wasn't on PATH already, it also links into a writable
 directory that was, so bare `kt` works in the current terminal without
 a restart.
 
-The link into your own directory — `~/.local/bin/kt`, pointing at the
-repo's `bin/kt` — is ensured on every run: created if missing,
-refreshed if the repo moves, silent when already correct. `kt link`
-(re)creates it explicitly.
+On Windows the launcher adds `%USERPROFILE%\.local\bin` to your user
+PATH through the registry and also drops a `kt.cmd` into a writable
+directory that is already on PATH, so bare `kt` works in the current
+CMD/PowerShell window and in new ones. PowerShell also gets a `kt`
+function in its profile, so bare `kt` there calls Python directly and
+avoids `cmd.exe` — no UNC-directory warning when your prompt sits in a
+`\\wsl.localhost` path. In CMD that warning is Windows itself refusing a
+UNC current directory; it is harmless. Port checks use `netstat` and
+`taskkill`; no Unix tools are needed.
+
+The link into your own directory — `~/.local/bin/kt` or
+`%USERPROFILE%\.local\bin\kt.cmd`, pointing at the repo's launcher —
+is ensured on every run: created if missing, refreshed if the repo
+moves, silent when already correct. `kt link` (re)creates it explicitly.
 
     kt          # install anything missing, build if stale, start, open
     kt stop     # stop (kills only the app's listener)
@@ -62,9 +74,10 @@ not killed: taking the port by force is what `kt stop` is for.
 
 ## Manual setup (for development)
 
-The convenient way — `bin/kt` links itself into your own directory
-(`~/.local/bin/kt` → this repo's `bin/kt`) on first run, then a single
-command works from anywhere:
+The convenient way — the launcher links itself into your own directory
+(`~/.local/bin/kt` → this repo's `bin/kt`, or `%USERPROFILE%\.local\bin\kt.cmd`
+→ `bin\kt.py` on Windows) on first run, then a single command works from
+anywhere:
 
     kt          # start if needed, then open the app in the browser
     kt stop     # stop (kills only the app's listener)
@@ -80,6 +93,9 @@ Backend (Python 3.10+):
     .venv/bin/pip install -e '.[dev]'
     .venv/bin/pytest                    # tests — pure filesystem logic
     .venv/bin/python -m keeping_track   # http://127.0.0.1:8321
+
+On Windows use `.venv\Scripts\pip`, `.venv\Scripts\pytest` and
+`.venv\Scripts\python` in those commands.
 
 Frontend (Node 18+):
 
