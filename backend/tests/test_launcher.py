@@ -91,3 +91,107 @@ def test_code_stale_uses_process_start(tmp_path, monkeypatch):
     monkeypatch.setattr(kt, "process_start", lambda pid: time.time())
 
     assert kt.code_stale() is True
+
+
+def test_without_user_bin_removes_only_our_path_entry(tmp_path, monkeypatch):
+    user_bin = tmp_path / ".local" / "bin"
+    monkeypatch.setattr(kt, "USER_BIN", user_bin)
+    monkeypatch.setattr(kt, "WINDOWS", True)
+
+    value = f"C:\\Tools;{user_bin};C:\\Other"
+    assert kt.without_user_bin(value) == "C:\\Tools;C:\\Other"
+
+
+def test_cleanup_removes_stale_symlinks(tmp_path, monkeypatch):
+    monkeypatch.setattr(kt.Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(kt, "WINDOWS", False)
+    user_bin = tmp_path / ".local" / "bin"
+    user_bin.mkdir(parents=True)
+    old_dir = tmp_path / "oldpath"
+    old_dir.mkdir()
+    stale = user_bin / "kt"
+    stale.symlink_to(tmp_path / "oldclone" / "bin" / "kt")
+    other = old_dir / "kt"
+    other.symlink_to(tmp_path / "otherclone" / "bin" / "kt")
+    unrelated = old_dir / "unrelated"
+    unrelated.write_text("x", encoding="utf-8")
+
+    monkeypatch.setattr(kt, "USER_BIN", user_bin)
+    monkeypatch.setattr(kt, "INITIAL_PATH", str(old_dir))
+    kt.cleanup()
+
+    assert not stale.exists()
+    assert not other.exists()
+    assert unrelated.exists()
+    assert not user_bin.exists()
+
+
+def test_cleanup_removes_stale_windows_shims_and_log(tmp_path, monkeypatch):
+    monkeypatch.setattr(kt.Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(kt, "WINDOWS", True)
+    user_bin = tmp_path / ".local" / "bin"
+    user_bin.mkdir(parents=True)
+    old_dir = tmp_path / "oldpath"
+    old_dir.mkdir()
+    stale = user_bin / "kt.cmd"
+    stale.write_text(
+        '@echo off\npython "C:\\old\\bin\\kt.py" %*\nexit /b %ERRORLEVEL%\n',
+        encoding="utf-8",
+    )
+    other = old_dir / "kt.cmd"
+    other.write_text(
+        '@echo off\npy -3 "\\\\wsl.localhost\\Ubuntu\\home\\martin\\'
+        'projects\\keeping-track\\bin\\kt.py" %*\nexit /b %ERRORLEVEL%\n',
+        encoding="utf-8",
+    )
+    unrelated = old_dir / "unrelated.cmd"
+    unrelated.write_text("@echo off\n", encoding="utf-8")
+    log = tmp_path / "kt-server.log"
+    log.write_text("old log", encoding="utf-8")
+
+    monkeypatch.setattr(kt, "USER_BIN", user_bin)
+    monkeypatch.setattr(kt, "INITIAL_PATH", str(old_dir))
+    monkeypatch.setattr(kt, "remove_path_entry", lambda: None)
+    monkeypatch.setattr(kt, "remove_powershell_function", lambda: None)
+    monkeypatch.setattr(kt.tempfile, "gettempdir", lambda: str(tmp_path))
+    kt.cleanup()
+
+    assert not stale.exists()
+    assert not other.exists()
+    assert unrelated.exists()
+    assert not user_bin.exists()
+    assert not log.exists()
+
+
+def test_cleanup_removes_powershell_function(tmp_path, monkeypatch):
+    monkeypatch.setattr(kt.Path, "home", classmethod(lambda cls: tmp_path))
+    profile = (
+        tmp_path / "Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1"
+    )
+    profile.parent.mkdir(parents=True)
+    profile.write_text(
+        "# other setting\n"
+        "\n# make the kt launcher available as a bare command in PowerShell\n"
+        'function kt { & "python" "C:\\old\\bin\\kt.py" @args }\n'
+        "Write-Host done\n",
+        encoding="utf-8",
+    )
+
+    kt.remove_powershell_function()
+    text = profile.read_text(encoding="utf-8")
+
+    assert "function kt" not in text
+    assert "# make the kt launcher" not in text
+    assert "# other setting" in text
+    assert "Write-Host done" in text
+
+
+def test_install_cleans_relinks_then_runs_the_launcher(monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(kt, "stop", lambda: calls.append("stop") or True)
+    monkeypatch.setattr(kt, "cleanup", lambda: calls.append("cleanup"))
+    monkeypatch.setattr(kt, "link", lambda: calls.append("link"))
+    monkeypatch.setattr(kt, "main", lambda command: calls.append(command) or 0)
+
+    assert kt.install_command("status") == 0
+    assert calls == ["stop", "cleanup", "link", "status"]

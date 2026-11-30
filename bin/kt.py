@@ -52,6 +52,29 @@ def is_our_shim(path: Path) -> bool:
     return path.is_symlink() and Path(os.readlink(path)) == REPO / "bin" / "kt"
 
 
+def is_kt_shim(path: Path) -> bool:
+    """Any shim this launcher ever created, whatever checkout it points to.
+
+    Cleanup must recognize stale links from an older clone as well as our
+    own, otherwise a fresh clone keeps being shadowed by the old one.
+    """
+    if WINDOWS:
+        if not path.is_file():
+            return False
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+        return text.startswith("@echo off") and "kt.py" in text and "%*" in text
+    if not path.is_symlink():
+        return False
+    try:
+        target = Path(os.readlink(path))
+    except OSError:
+        return False
+    return target.name == "kt" and target.parent.name == "bin"
+
+
 def install_shim(directory: Path, quiet: bool = False) -> None:
     dest = shim(directory)
     if is_our_shim(dest):
@@ -148,6 +171,70 @@ def ensure_shell_path() -> None:
     print(f"kt: added ~/.local/bin to PATH in {profile} — restart your shell or source it")
 
 
+def without_user_bin(value: str) -> str:
+    """A PATH with the launcher's own bin directory removed."""
+    sep = ";" if WINDOWS else os.pathsep
+    return sep.join(
+        part for part in value.split(sep) if part and not same_dir(part, USER_BIN)
+    )
+
+
+def remove_path_entry() -> None:
+    """Undo the user-PATH entry added by ensure_shell_path."""
+    if not WINDOWS:
+        return
+    try:
+        import winreg
+    except ImportError:
+        return
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_WRITE
+        ) as key:
+            try:
+                value, kind = winreg.QueryValueEx(key, "Path")
+            except FileNotFoundError:
+                return
+            updated = without_user_bin(value)
+            if updated != value:
+                winreg.SetValueEx(key, "Path", 0, kind or winreg.REG_EXPAND_SZ, updated)
+                print(f"kt: removed {USER_BIN} from the user PATH")
+    except OSError:
+        pass
+
+
+def remove_powershell_function() -> None:
+    """Undo the PowerShell `kt` function added by ensure_powershell_function."""
+    marker = "# make the kt launcher available as a bare command in PowerShell"
+    for profile in (
+        Path.home() / "Documents" / "WindowsPowerShell" / "Microsoft.PowerShell_profile.ps1",
+        Path.home() / "Documents" / "PowerShell" / "Microsoft.PowerShell_profile.ps1",
+    ):
+        if not profile.is_file():
+            continue
+        try:
+            text = profile.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        kept: list[str] = []
+        for line in text.splitlines(keepends=True):
+            stripped = line.strip()
+            if stripped.startswith("function kt {") and "kt.py" in stripped and "@args" in stripped:
+                if kept and marker in kept[-1]:
+                    kept.pop()
+                continue
+            if marker in stripped:
+                continue
+            kept.append(line)
+        updated = "".join(kept)
+        if updated != text:
+            try:
+                profile.write_text(updated, encoding="utf-8")
+                print(f"kt: removed the kt function from {profile}")
+            except OSError:
+                pass
+
+
 def link_on_path() -> None:
     """A child cannot change its parent's PATH; link into one it already has."""
     if any(same_dir(part, USER_BIN) for part in INITIAL_PATH.split(os.pathsep)):
@@ -177,6 +264,39 @@ def link() -> None:
     ensure_shell_path()
     install_shim(USER_BIN)
     link_on_path()
+
+
+def cleanup() -> None:
+    """Remove launcher artifacts from *every* checkout, not just this one.
+
+    `install` uses this before linking a fresh clone: an old shim in PATH
+    would otherwise keep shadowing the new one, and a stale PATH/profile
+    entry keeps pointing shells at the old checkout.
+    """
+    print("kt: cleaning up launcher links from previous installs")
+    directories = {USER_BIN}
+    home = Path.home()
+    for raw in INITIAL_PATH.split(os.pathsep):
+        if not raw:
+            continue
+        directory = Path(os.path.expandvars(raw))
+        if directory == home or home in directory.parents:
+            directories.add(directory)
+    for directory in directories:
+        dest = shim(directory)
+        if is_kt_shim(dest):
+            dest.unlink()
+            print(f"kt: removed {dest}")
+    if USER_BIN.is_dir() and not any(USER_BIN.iterdir()):
+        USER_BIN.rmdir()
+        print(f"kt: removed empty {USER_BIN}")
+    if WINDOWS:
+        remove_path_entry()
+        remove_powershell_function()
+        log = Path(tempfile.gettempdir()) / "kt-server.log"
+        if log.exists():
+            log.unlink()
+            print(f"kt: removed {log}")
 
 
 def bootstrap() -> bool:
@@ -461,6 +581,15 @@ def stop() -> bool:
     return True
 
 
+def install_command(command: str) -> int:
+    """Clean stale launcher artifacts, relink this clone, then run kt."""
+    if not stop():
+        return 1
+    cleanup()
+    link()  # even `install status` must leave working links behind
+    return main(command)
+
+
 def open_url() -> None:
     if os.environ.get("KT_NO_OPEN"):
         return
@@ -493,10 +622,16 @@ def main(command: str) -> int:
     elif command == "link":
         link()
     else:
-        print("usage: kt [open|start|stop|restart|status|link]", file=sys.stderr)
+        print(
+            "usage: kt [open|start|stop|restart|status|link|install]",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "open"))
+    args = sys.argv[1:]
+    if args and args[0] == "install":
+        sys.exit(install_command(args[1] if len(args) > 1 else "open"))
+    sys.exit(main(args[0] if args else "open"))

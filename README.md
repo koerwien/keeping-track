@@ -31,6 +31,17 @@ dependencies, builds the SPA when stale, starts the server, and opens
 http://127.0.0.1:8321 in your browser. Every later `kt` skips whatever
 is already done.
 
+If this clone replaces an older checkout, run `install` first instead:
+
+    install                 # Windows CMD / PowerShell
+    ./install               # macOS / Linux / WSL / Git Bash
+
+It stops any running server, removes `kt` shims, the user-PATH entry, the
+PowerShell function and the log left by *every* previous checkout, then
+relinks this clone and runs `bin/kt`. Plain `kt` never overwrites a shim
+that points somewhere else, so `install` is what makes a fresh clone
+really fresh. Arguments pass through, e.g. `install status`.
+
 Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
 Data lives in `nodes/` — plain text files, created on first use.
 
@@ -56,9 +67,11 @@ UNC current directory; it is harmless. Port checks use `netstat` and
 
 The link into your own directory — `~/.local/bin/kt` or
 `%USERPROFILE%\.local\bin\kt.cmd`, pointing at the repo's launcher —
-is ensured on every run: created if missing, refreshed if the repo
-moves, silent when already correct. `kt link` (re)creates it explicitly.
+is ensured on every run: created if missing, silent when already correct.
+`kt link` (re)creates it explicitly; a shim pointing at another checkout
+is left alone, which is why `install` exists.
 
+    install     # clean older installs, relink, then run the launcher
     kt          # install anything missing, build if stale, start, open
     kt stop     # stop (kills only the app's listener)
     kt restart

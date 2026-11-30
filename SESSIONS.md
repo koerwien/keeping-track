@@ -7,6 +7,13 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**52. `install` makes a fresh clone really fresh**
+A root-level `install` / `install.cmd` stops any running server, removes
+kt shims, the user-PATH entry, the PowerShell function and the server log
+left by *every* previous checkout, then relinks this clone and runs the
+launcher. Without it a stale shim silently shadows a fresh clone, and
+`link()` will not overwrite a shim that points somewhere else.
+
 **51. One name, whatever its case or accent**
 Names now have one identity: NFC-normalized and case-folded, so `Foo`
 and `foo` (and `café` in either accent spelling) are the same node on
