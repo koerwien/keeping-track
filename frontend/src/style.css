@@ -116,7 +116,7 @@ a.btn {
 }
 
 /* the node menu: the top-right buttons collapsed behind a ⋯ icon —
-   hover opens, leaving the menu closes */
+   hover opens beside the dots, leaving the menu closes */
 .menu-zone {
   position: relative;
 }
@@ -133,8 +133,9 @@ a.btn {
 
 .menu {
   position: absolute;
-  top: 100%;
-  right: 0;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
   display: flex;
   gap: 7px;
   padding: 8px;
@@ -146,6 +147,17 @@ a.btn {
   pointer-events: none;
   transition: opacity 0.15s ease;
   z-index: 10;
+}
+
+/* the gap to the dots is still part of the menu for the mouse, so the
+   hover bridge never breaks while moving from the button to the panel */
+.menu::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 8px;
+  height: 100%;
 }
 
 .menu.open {
