@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**51. One name, whatever its case or accent**
+Names now have one identity: NFC-normalized and case-folded, so `Foo`
+and `foo` (and `café` in either accent spelling) are the same node on
+every filesystem. The stored stem keeps the spelling the user typed; a
+case-only rename corrects that spelling instead of creating a clash.
+Directory listings are deduplicated by identity, dash-line matching
+ignores case, and the Explorer window match uses an ordinal prefix
+instead of a PowerShell wildcard.
+
 **50. No more translated output in the launcher**
 A full locale audit found three more language-dependent paths. PowerShell
 printed `TotalSeconds` with German comma decimals, so `code_stale()`

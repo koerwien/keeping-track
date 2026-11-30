@@ -8,6 +8,7 @@ Parsing and building are exact inverses (DESIGN.md §2.1).
 from __future__ import annotations
 
 import re
+import unicodedata
 
 STATUS_VOCABULARY = ("todo", "doing", "done", "archived")
 
@@ -39,8 +40,16 @@ def decode_illegal(name: str) -> str:
 def canonical_stem(stem: str) -> str:
     """Normalize a stem read from the filesystem. WSL's drvfs shows NTFS's
     private-use characters as the original ASCII, Windows shows the
-    private-use forms; both are encoded to the one internal spelling."""
-    return encode_illegal(stem)
+    private-use forms; both are encoded to the one internal spelling.
+    NFC also folds macOS/HFS+ decomposed names back to composed ones."""
+    return encode_illegal(unicodedata.normalize("NFC", stem))
+
+
+def identity(stem: str) -> str:
+    """The case- and normalization-insensitive key of a stem. Names are
+    one node regardless of capitalisation or accent spelling; the stored
+    stem keeps whatever spelling the user typed."""
+    return canonical_stem(stem).casefold()
 
 
 def escape(name: str) -> str:
@@ -50,7 +59,7 @@ def escape(name: str) -> str:
 
 def build(path: list[str]) -> str:
     """List of names → filename stem. Exact inverse of parse()."""
-    return "_".join(escape(encode_illegal(name)) for name in path)
+    return "_".join(escape(canonical_stem(name)) for name in path)
 
 
 def parse(stem: str) -> list[str]:
@@ -59,6 +68,7 @@ def parse(stem: str) -> list[str]:
     Scanning left to right: `__` is a literal underscore, a single `_`
     separates two names.
     """
+    stem = unicodedata.normalize("NFC", stem)
     names: list[str] = []
     current: list[str] = []
     i = 0
@@ -176,7 +186,7 @@ def scratch_dash_line(prose: str, name: str) -> str:
     for line in prose.split("\n"):
         if not removed:
             stripped = line.lstrip()
-            if stripped.startswith("- ") and stripped[2:].strip() == name:
+            if stripped.startswith("- ") and identity(stripped[2:].strip()) == identity(name):
                 removed = True
                 continue
         out.append(line)
@@ -193,7 +203,7 @@ def replace_dash_line_with_block(prose: str, name: str, block: str) -> str:
     for line in prose.split("\n"):
         if not replaced:
             stripped = line.lstrip()
-            if stripped.startswith("- ") and stripped[2:].strip() == name:
+            if stripped.startswith("- ") and identity(stripped[2:].strip()) == identity(name):
                 replaced = True
                 out.append(block)
                 continue
@@ -207,7 +217,7 @@ def replace_dash_line(prose: str, old: str, new: str) -> str:
     out: list[str] = []
     for line in prose.split("\n"):
         stripped = line.lstrip()
-        if stripped.startswith("- ") and stripped[2:].strip() == old:
+        if stripped.startswith("- ") and identity(stripped[2:].strip()) == identity(old):
             indent = line[: len(line) - len(stripped)]
             out.append(f"{indent}- {new}")
         else:

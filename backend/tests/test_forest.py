@@ -73,6 +73,23 @@ def test_canonical_stem(listed, canonical):
     assert forest.canonical_stem(listed) == canonical
 
 
+def test_nfc_normalization_is_one_name():
+    assert forest.build(["cafe\u0301"]) == "café"
+    assert forest.parse("cafe\u0301") == ["café"]
+    assert forest.identity("CAFÉ") == forest.identity("cafe\u0301")
+
+
+def test_identity_ignores_case():
+    assert forest.identity("Foo") == forest.identity("foo")
+    assert forest.identity("Root_Foo") == forest.identity("root_foo")
+
+
+def test_dash_line_helpers_match_ignoring_case():
+    prose = "- Alpha\n- beta\n"
+    assert forest.scratch_dash_line(prose, "ALPHA") == "- beta\n"
+    assert forest.replace_dash_line(prose, "BETA", "gamma") == "- Alpha\n- gamma\n"
+
+
 @pytest.mark.parametrize("name", ["keep track", "a_b", "a__b", "x", "nodes?", "menu: x"])
 def test_valid_names(name):
     assert forest.valid_name(name)

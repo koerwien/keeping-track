@@ -626,6 +626,50 @@ def test_windows_illegal_characters_stay_one_node(store):
     assert store.orphans() == []
 
 
+def test_names_are_case_insensitive_on_any_filesystem(store):
+    stem, created = store.capture(None, "Foo")
+    assert created
+    assert (store.nodes / "Foo.txt").exists()
+    assert store.exists("foo")
+    store.write_raw("foo", "hello\n")
+    assert (store.nodes / "Foo.txt").read_text() == "hello\n"
+    assert [root["name"] for root in store.roots()] == ["Foo"]
+
+
+def test_case_only_rename_changes_spelling(store):
+    stem, _ = store.capture(None, "Foo")
+    store.write_raw(stem, "body\n")
+
+    assert store.rename(stem, "foo") == "foo"
+    assert not (store.nodes / "Foo.txt").exists()
+    assert (store.nodes / "foo.txt").read_text() == "body\n"
+
+
+def test_case_conflicting_name_is_rejected(store):
+    store.capture(None, "Foo")
+    other, _ = store.capture(None, "Bar")
+    with pytest.raises(ValueError, match="already exists"):
+        store.rename(other, "foo")
+
+
+def test_nfd_filename_is_the_same_node(store):
+    (store.nodes / "cafe\u0301.txt").write_text("hi\n", encoding="utf-8")
+
+    assert store.exists("café")
+    assert store.read_raw("café") == "hi\n"
+    assert [root["name"] for root in store.roots()] == ["café"]
+    assert store.orphans() == []
+
+
+def test_child_capture_ignores_case_duplicates(store):
+    parent, _ = store.capture(None, "root")
+    store.capture(parent, "Foo")
+    store.capture(parent, "foo")
+
+    assert store.read_raw(parent).count("- Foo") == 1
+    assert len(store.read_node(parent)["children"]) == 1
+
+
 def test_wsl_directory_listing_normalizes_to_windows_stems(store, monkeypatch):
     root = forest.build(["Root: one?"])
     parent = forest.build(["Fokus"])
@@ -656,6 +700,9 @@ def test_wsl_directory_listing_normalizes_to_windows_stems(store, monkeypatch):
 
         def rename(self, target):
             return self.real.rename(target)
+
+        def exists(self):
+            return self.real.exists()
 
         def unlink(self, *args, **kwargs):
             return self.real.unlink(*args, **kwargs)
@@ -1248,6 +1295,7 @@ def test_open_dir_activates_the_explorer_window(store, monkeypatch):
     assert "Shell.Application" in cmd[-1]
     assert "keybd_event" in cmd[-1]
     assert "SetForegroundWindow" in cmd[-1]
+    assert "OrdinalIgnoreCase" in cmd[-1]  # no wildcard meanings in the path
     assert "AppActivate" in cmd[-1]
     assert options["cwd"] == "/mnt/c/windows"
 
@@ -1282,6 +1330,7 @@ def test_open_dir_activates_the_window_on_windows(store, monkeypatch):
     assert cmd[0].endswith("powershell.exe")
     assert "C:\\Users\\Martin\\notes" in cmd[-1]
     assert "SetForegroundWindow" in cmd[-1]
+    assert "OrdinalIgnoreCase" in cmd[-1]
     assert options["cwd"] == "C:\\Windows"
 
 

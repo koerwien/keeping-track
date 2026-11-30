@@ -58,7 +58,22 @@ class Store:
             or len(name.encode("utf-8", "surrogatepass")) > 255
         ):
             raise ValueError(f"filename too long: {stem!r}")
+        # Names are case-insensitive on every filesystem, not only on NTFS
+        # and HFS+: an existing file with the same identity is the file we
+        # want, whatever case (or accent spelling) it was created with.
+        key = forest.identity(stem)
+        for path in self.nodes.glob("*.txt"):
+            if forest.identity(path.stem) == key:
+                return path
         return self.nodes / name
+
+    def _other_exists(self, stem: str, except_stem: str | None = None) -> bool:
+        """Is some *other* node already using this name? A case-only
+        spelling change is the same node, not a clash."""
+        path = self._path(stem)
+        if except_stem is not None and path == self._path(except_stem):
+            return False
+        return path.exists()
 
     def exists(self, stem: str) -> bool:
         return self._path(stem).exists()
@@ -103,7 +118,12 @@ class Store:
         path = forest.parse(stem)
         children = []
         n_archived = 0
+        seen: set[str] = set()
         for name in forest.child_names(prose):
+            key = forest.identity(forest.child_stem(stem, name))
+            if key in seen:
+                continue  # a name is one node, whatever case it was typed in
+            seen.add(key)
             child = self._child_entry(stem, name, hide)
             if child["status"] == "archived":
                 n_archived += 1
@@ -224,7 +244,12 @@ class Store:
         statuses and how many were hidden."""
         statuses = []
         n_hidden = 0
+        seen: set[str] = set()
         for name in forest.child_names(prose):
+            key = forest.identity(forest.child_stem(stem, name))
+            if key in seen:
+                continue
+            seen.add(key)
             craw = self.read_raw(forest.child_stem(stem, name))
             cstatus, _ = forest.split_content(craw)
             if hide and cstatus == "archived":
@@ -308,6 +333,13 @@ class Store:
             # materializes with no status, same rule as resolve
             self.write_raw(parent, "")
         pstatus, prose = forest.split_content(self.read_raw(parent))
+        if any(
+            existing != name
+            and forest.identity(forest.child_stem(parent, existing))
+            == forest.identity(stem)
+            for existing in forest.child_names(prose)
+        ):
+            return stem, False  # Foo and foo are one child
         if prose and not prose.endswith("\n"):
             prose += "\n"
         prose += f"- {name}\n"
@@ -382,14 +414,16 @@ class Store:
             # a node can never move under itself or one of its own descendants
             p = new_parent
             while p is not None:
-                if p == stem:
+                if forest.identity(p) == forest.identity(stem):
                     raise ValueError("a node cannot move into its own subtree")
                 p = forest.parent_stem(p)
-        if new_stem == stem:
-            return new_stem  # already there
+        if forest.identity(new_stem) == forest.identity(stem):
+            if new_stem == stem:
+                return new_stem  # already there
+            # case-only move: fall through and rename the spelling
         final_name = name
         i = 2
-        while self.exists(new_stem):
+        while self._other_exists(new_stem, stem):
             final_name = f"{name} {i}"
             new_stem = (
                 final_name if new_parent is None
@@ -434,9 +468,12 @@ class Store:
             raise ValueError(f"invalid name: {new_name!r}")
         path = forest.parse(stem)
         new_stem = forest.build(path[:-1] + [new_name])
-        if new_stem == stem:
-            return new_stem
-        if self.exists(new_stem):
+        if forest.identity(new_stem) == forest.identity(stem):
+            if new_stem == stem:
+                return new_stem
+            # a case-only (or accent-spelling-only) change is the same node:
+            # let it through so the displayed spelling can be corrected
+        elif self._other_exists(new_stem):
             raise ValueError(f"a node named {new_name!r} already exists here")
         if not self.exists(stem):
             raise ValueError(f"no such node: {stem!r}")
@@ -455,9 +492,10 @@ class Store:
         self._path(old_stem).rename(self._path(new_stem))
         old_path = forest.parse(old_stem)
         new_path = forest.parse(new_stem)
+        old_key = forest.identity(forest.build(old_path))
         for p in self.nodes.glob("*.txt"):
             desc = forest.parse(forest.canonical_stem(p.stem))
-            if desc[: len(old_path)] == old_path:
+            if forest.identity(forest.build(desc[: len(old_path)])) == old_key:
                 p.rename(
                     self.nodes
                     / f"{forest.build(new_path + desc[len(old_path):])}.txt"
@@ -483,21 +521,28 @@ class Store:
         # the children join the parent: a name clash auto-renames, the
         # dash line in the merged prose following. The node's own name is
         # freed — its dash line is the one being replaced.
-        taken = set(forest.child_names(pprose))
-        taken.discard(forest.own_name(stem))
+        taken = {
+            forest.identity(forest.child_stem(parent, name))
+            for name in forest.child_names(pprose)
+        }
+        taken.discard(forest.identity(stem))
         moves: list[tuple[str, str]] = []
         for name in forest.child_names(prose):
             final = name
             i = 2
-            while final in taken or (
-                # the node's own stem is not a clash: the unlink below
-                # frees it, so a child of the same name takes it over
-                forest.child_stem(parent, final) != stem
-                and self.exists(forest.child_stem(parent, final))
+            while (
+                forest.identity(forest.child_stem(parent, final)) in taken
+                or (
+                    # the node's own stem is not a clash: the unlink below
+                    # frees it, so a child of the same name takes it over
+                    forest.identity(forest.child_stem(parent, final))
+                    != forest.identity(stem)
+                    and self.exists(forest.child_stem(parent, final))
+                )
             ):
                 final = f"{name} {i}"
                 i += 1
-            taken.add(final)
+            taken.add(forest.identity(forest.child_stem(parent, final)))
             if final != name:
                 prose = forest.replace_dash_line(prose, name, final)
             moves.append((name, final))
@@ -543,10 +588,15 @@ class Store:
         files, and the view must not reorder itself under the cursor."""
         out = []
         hide = self._preference("hide_archived")
+        seen: set[str] = set()
         for path in self.nodes.glob("*.txt"):
             stem = forest.canonical_stem(path.stem)
+            key = forest.identity(stem)
+            if key in seen:
+                continue
             if not forest.is_root(stem):
                 continue
+            seen.add(key)
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
             statuses, n_hidden = self._visible_statuses(stem, prose, hide)
             out.append({
@@ -556,7 +606,10 @@ class Store:
                 "hint": self._hint(prose),
                 # direct children, written or not — the visible ones when
                 # archived are hidden
-                "n_children": len(forest.child_names(prose)) - n_hidden,
+                "n_children": len({
+                    forest.identity(forest.child_stem(stem, name))
+                    for name in forest.child_names(prose)
+                }) - n_hidden,
                 "statuses": statuses,
             })
         out.sort(key=lambda r: r["name"].lower())
@@ -567,23 +620,27 @@ class Store:
         not derived from any dash line of any reachable node. These only
         arise from edits made outside the app (which it follows, never
         performs)."""
-        files = {forest.canonical_stem(p.stem) for p in self.nodes.glob("*.txt")}
+        by_key: dict[str, str] = {}
+        for path in self.nodes.glob("*.txt"):
+            stem = forest.canonical_stem(path.stem)
+            by_key.setdefault(forest.identity(stem), stem)
         reachable: set[str] = set()
-        stack = [s for s in files if forest.is_root(s)]
+        stack = [stem for stem in by_key.values() if forest.is_root(stem)]
         while stack:
             stem = stack.pop()
-            if stem in reachable:
+            key = forest.identity(stem)
+            if key in reachable:
                 continue
-            reachable.add(stem)
+            reachable.add(key)
             raw = self.read_raw(stem)
             if raw is None:
                 continue
             _, prose = forest.split_content(raw)
             for name in forest.child_names(prose):
-                child = forest.child_stem(stem, name)
-                if child in files and child not in reachable:
-                    stack.append(child)
-        return sorted(files - reachable)
+                child = forest.identity(forest.child_stem(stem, name))
+                if child in by_key and child not in reachable:
+                    stack.append(by_key[child])
+        return sorted(stem for key, stem in by_key.items() if key not in reachable)
 
     def sweep(self) -> int:
         """Delete every orphan file. Returns the number removed."""
@@ -608,7 +665,7 @@ class Store:
             raise ValueError(f"not an orphan: {stem!r}")
         final_name = stem
         i = 2
-        while self.exists(forest.escape(final_name)):
+        while self._other_exists(forest.escape(final_name), stem):
             final_name = f"{stem} {i}"
             i += 1
         new_stem = forest.escape(final_name)
@@ -869,7 +926,7 @@ public class KtFocus {{
 $leaf = Split-Path $p -Leaf;
 $url = '{url}';
 $sh = New-Object -ComObject Shell.Application;
-$wins = @($sh.Windows() | Where-Object {{ $_.LocationURL -like ($url + '*') -or $_.LocationName -eq $leaf }});
+$wins = @($sh.Windows() | Where-Object {{ ($_.LocationURL -and $_.LocationURL.StartsWith($url, [System.StringComparison]::OrdinalIgnoreCase)) -or $_.LocationName -eq $leaf }});
 if ($wins.Count) {{
   $h = [IntPtr]$wins[-1].HWND;
   [KtFocus]::ShowWindow($h, 9) | Out-Null;
