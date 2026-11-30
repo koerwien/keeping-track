@@ -40,7 +40,6 @@ const emit = defineEmits([
     </header>
     <section v-if="pinned.length" class="pinned-section" aria-label="pinned notes">
       <h2 class="section-label">★ pinned ({{ pinned.length }})</h2>
-      <p class="pinned-note">shortcuts — not extra roots; order is manual</p>
       <ul class="cards">
         <NodeCard
           v-for="p in pinned"
