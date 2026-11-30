@@ -6,6 +6,8 @@ defineProps({
   item: { type: Object, required: true },
   dragging: { type: Boolean, default: false },
   dropTarget: { type: Boolean, default: false },
+  draggable: { type: Boolean, default: true },
+  unpin: { type: Boolean, default: false },
   delTitle: {
     type: String,
     default: 'delete this node — its whole subtree is removed',
@@ -26,7 +28,7 @@ const emit = defineEmits([
   <li
     tabindex="-1"
     :data-stem="item.stem"
-    :draggable="item.exists !== false"
+    :draggable="draggable && item.exists !== false"
     :class="{ 'is-ghost': item.exists === false, dragging, 'drop-target': dropTarget }"
     @dragstart="emit('dragstart', $event, item.stem)"
     @dragend="emit('dragend')"
@@ -34,9 +36,11 @@ const emit = defineEmits([
     @drop="emit('drop', $event, item)"
     @click="emit('open', item.stem)"
   >
-    <button class="row-del" :title="delTitle" @click.stop="emit('del', item)">
-      ✕
-    </button>
+    <button
+      class="row-del"
+      :title="unpin ? 'unpin this note — nothing is deleted' : delTitle"
+      @click.stop="emit('del', item)"
+    >{{ unpin ? '☆' : '✕' }}</button>
     <div class="card-name" :class="{ ghost: item.exists === false }">{{ item.name }}</div>
     <div v-if="item.hint" class="card-hint">{{ item.hint }}</div>
     <div class="card-foot">

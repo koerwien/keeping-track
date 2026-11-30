@@ -21,6 +21,7 @@ const emit = defineEmits([
   'sweep',
   'promote-orphan',
   'submit-capture',
+  'unpin',
   'go-settings',
 ])
 </script>
@@ -38,7 +39,8 @@ const emit = defineEmits([
       </button>
     </header>
     <section v-if="pinned.length" class="pinned-section" aria-label="pinned notes">
-      <h2 class="section-label">★ pinned</h2>
+      <h2 class="section-label">★ pinned ({{ pinned.length }})</h2>
+      <p class="pinned-note">shortcuts — not extra roots; order is manual</p>
       <ul class="cards">
         <NodeCard
           v-for="p in pinned"
@@ -46,14 +48,17 @@ const emit = defineEmits([
           :item="p"
           :dragging="false"
           :drop-target="false"
+          :draggable="false"
+          :unpin="true"
           del-title="delete this note — its whole subtree is removed"
           @open="emit('open', p.stem)"
-          @del="emit('del-root', p)"
+          @del="emit('unpin', p)"
           @rotate="emit('rotate', p)"
         />
       </ul>
     </section>
 
+    <h2 class="section-label">⌂ roots</h2>
     <ul class="cards">
       <NodeCard
         v-for="r in roots"

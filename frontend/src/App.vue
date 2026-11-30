@@ -110,6 +110,12 @@ const togglePin = loud(async () => {
   await refreshHome()
 })
 
+const unpin = loud(async (item) => {
+  await api.togglePin(item.stem) // pinned cards unpin; nothing is deleted
+  await refreshHome()
+  if (node.value?.stem === item.stem) setNode(await api.node(item.stem))
+})
+
 // --- keyboard controls: navigation when nothing is being typed ---
 // (the arrow keys are NodePage's — see the panel keys there)
 useKeyboard({
@@ -266,6 +272,7 @@ onBeforeUnmount(() => {
       @drop="onDrop"
       @sweep="sweep"
       @promote-orphan="promoteOrphan"
+      @unpin="unpin"
       @submit-capture="submitCapture"
       @go-settings="goSettings"
     />
