@@ -7,6 +7,10 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**39. The settings separators, tightened**
+The dashed separators carried 30px/26px margins around each setting
+row; now 20px/16px — the page keeps its rhythm with less air.
+
 **38. The verbose merge**
 A per-forest setting — off by default — makes merging leave the prose
 as its own labeled block: the node's name with a colon, a ---

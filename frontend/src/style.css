@@ -885,7 +885,7 @@ a.btn {
 .settings-sep {
   border: none;
   border-top: 2px dashed var(--line);
-  margin: 30px 0 26px;
+  margin: 20px 0 16px;
 }
 
 /* the settings page's toggle switch */
