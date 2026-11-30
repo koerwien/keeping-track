@@ -7,6 +7,13 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**47. The native Windows app gets the same reveal**
+The focus fix lived only in the WSL branch, so the Windows app still
+launched `explorer.exe` straight from the daemon and opened behind
+Firefox. Explorer lookup and PowerShell activation moved into one
+`_reveal_in_explorer` home used on both platforms, with a fallback to
+the Windows directory when PATH omits either executable.
+
 **46. Focus, even when the browser holds it**
 `AppActivate` alone worked from a shell but not from a detached call
 while Firefox held focus — Windows guards foreground changes. The

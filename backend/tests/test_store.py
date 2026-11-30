@@ -1187,6 +1187,39 @@ def test_open_dir_activates_the_explorer_window(store, monkeypatch):
     assert options["cwd"] == "/mnt/c/windows"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows branch tested with a simulated platform")
+def test_open_dir_activates_the_window_on_windows(store, monkeypatch):
+    import keeping_track.store as store_module
+
+    from pathlib import PureWindowsPath
+
+    calls = []
+    monkeypatch.setattr(store_module.sys, "platform", "win32")
+    monkeypatch.setattr(store_module, "Path", PureWindowsPath)
+    monkeypatch.setattr(store, "resolve_dir", lambda dir_str: store.nodes)
+    monkeypatch.setattr(
+        store_module.shutil,
+        "which",
+        lambda name: (
+            "C:\\Windows\\explorer.exe"
+            if name == "explorer.exe"
+            else "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+            if name == "powershell.exe"
+            else None
+        ),
+    )
+    monkeypatch.setattr(
+        store_module.subprocess, "Popen", lambda cmd, **kw: calls.append((cmd, kw))
+    )
+
+    assert store.open_dir("C:\\Users\\Martin\\notes") == str(store.nodes)
+    cmd, options = calls[0]
+    assert cmd[0].endswith("powershell.exe")
+    assert "C:\\Users\\Martin\\notes" in cmd[-1]
+    assert "SetForegroundWindow" in cmd[-1]
+    assert options["cwd"] == "C:\\Windows"
+
+
 @pytest.mark.skipif(os.name == "nt", reason="WSL Explorer fallback is a POSIX concern")
 def test_open_dir_maps_a_posix_choice_to_explorer(store, monkeypatch):
     import keeping_track.store as store_module
