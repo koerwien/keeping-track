@@ -159,6 +159,7 @@ const onDrop = loud(rawOnDrop)
 // --- capture: two-part act, ⏎ = unwritten child, ⇧⏎ = todo ---
 const hideArchived = ref(false) // the current forest's view preference
 const captureTodo = ref(false) // the current forest's capture preference
+const verboseMerge = ref(false) // the current forest's merge preference
 
 // --- settings: the per-forest toggles, one factory ---
 function preferenceToggle(key, current) {
@@ -172,6 +173,7 @@ function preferenceToggle(key, current) {
 }
 const toggleHideArchived = preferenceToggle('hide_archived', hideArchived)
 const toggleCaptureTodo = preferenceToggle('capture_todo', captureTodo)
+const toggleVerboseMerge = preferenceToggle('verbose_merge', verboseMerge)
 
 const submitCapture = loud(async (status) => {
   const name = capture.value.trim()
@@ -204,6 +206,7 @@ onMounted(async () => {
   const state = await api.state()
   hideArchived.value = !!state.hide_archived
   captureTodo.value = !!state.capture_todo
+  verboseMerge.value = !!state.verbose_merge
   if (state.last_position) {
     try {
       await openStem(state.last_position)
@@ -247,11 +250,13 @@ onBeforeUnmount(() => {
       :forests="forests"
       :hide-archived="hideArchived"
       :capture-todo="captureTodo"
+      :verbose-merge="verboseMerge"
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
       @toggle-hide-archived="toggleHideArchived"
       @toggle-capture-todo="toggleCaptureTodo"
+      @toggle-verbose-merge="toggleVerboseMerge"
       @remove-forest="removeForest"
       @open-dir="openDir"
     />

@@ -340,6 +340,39 @@ def test_merge_joins_the_parent_prose(store):
     assert not store.exists("root_leaf")
 
 
+def test_merge_verbose_leaves_a_labeled_block(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.write_prose("root_kid", "hello\nworld\n")
+    store.set_preference("verbose_merge", True)
+    store.merge("root_kid")
+    # the prose sits in its own block: the name, a --- separator, then
+    # the prose, blank lines before and after
+    raw = store.read_raw("root")
+    assert "\nkid:\n---\nhello\nworld\n\n" in raw
+    # the --- line is plain prose, never a dash line: nothing to parse
+    assert store.read_node("root")["children"] == []
+
+
+def test_merge_verbose_off_by_default(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.write_prose("root_kid", "hello\n")
+    store.merge("root_kid")
+    # off by default: the prose joins bare, no label, no separator
+    assert store.read_raw("root") == "hello\n"
+
+
+def test_merge_verbose_empty_note_scratches_the_line(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")  # the ghost materializes, its prose stays empty
+    store.set_preference("verbose_merge", True)
+    store.merge("root_kid")
+    # an empty note has nothing to label: the line is scratched as before
+    assert store.read_raw("root") == ""
+
+
 def test_merge_drops_the_node_status(store):
     store.capture(None, "root")
     store.capture("root", "kid")

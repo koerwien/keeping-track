@@ -20,9 +20,10 @@ from pathlib import Path
 from . import forest
 
 
-# the per-forest preferences and their defaults: both on unless the
-# user has turned one off by hand
-PREFERENCE_DEFAULTS = {"hide_archived": True, "capture_todo": True}
+# the per-forest preferences and their defaults: the view toggles on
+# unless the user has turned one off by hand, the verbose merge off
+# unless turned on
+PREFERENCE_DEFAULTS = {"hide_archived": True, "capture_todo": True, "verbose_merge": False}
 
 
 class Store:
@@ -504,9 +505,13 @@ class Store:
             self._path(forest.child_stem(stem, name))
             self._path(forest.child_stem(parent, final))
         # the prose block takes the dash line's place; an empty note
-        # just scratches the line
+        # just scratches the line. The verbose merge leaves the prose
+        # as its own labeled block: the node's name, a --- separator,
+        # then the prose — set off by blank lines
         prose = prose.rstrip("\n")
         if prose:
+            if self._preference("verbose_merge"):
+                prose = f"\n{forest.own_name(stem)}:\n---\n{prose}\n"
             pprose = forest.replace_dash_line_with_block(
                 pprose, forest.own_name(stem), prose
             )
@@ -664,6 +669,9 @@ class Store:
             ),
             "capture_todo": bool(
                 entry.get("capture_todo", PREFERENCE_DEFAULTS["capture_todo"])
+            ),
+            "verbose_merge": bool(
+                entry.get("verbose_merge", PREFERENCE_DEFAULTS["verbose_merge"])
             ),
         }
 

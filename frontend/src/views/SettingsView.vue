@@ -8,6 +8,7 @@ defineProps({
   forests: { type: Array, required: true },
   hideArchived: { type: Boolean, default: false },
   captureTodo: { type: Boolean, default: false },
+  verboseMerge: { type: Boolean, default: false },
 })
 const emit = defineEmits([
   'leave',
@@ -17,6 +18,7 @@ const emit = defineEmits([
   'open-dir',
   'toggle-hide-archived',
   'toggle-capture-todo',
+  'toggle-verbose-merge',
 ])
 </script>
 
@@ -111,6 +113,28 @@ const emit = defineEmits([
         :aria-checked="captureTodo"
         :title="captureTodo ? 'capturing creates a todo child — ⇧⏎ for an unwritten note' : 'capturing creates an unwritten child — ⇧⏎ for a todo'"
         @click="emit('toggle-capture-todo')"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <hr class="settings-sep" />
+
+    <div class="setting-row">
+      <span class="setting-text">
+        Merges leave a labeled block
+        <InfoTip>
+          Merging a node into its parent leaves the prose as its own
+          block: the node's name, a --- separator, then the prose — set
+          off by blank lines. Off, the prose just joins the parent's.
+        </InfoTip>
+      </span>
+      <button
+        class="switch"
+        :class="{ active: verboseMerge }"
+        role="switch"
+        :aria-checked="verboseMerge"
+        title="merging leaves the prose as a labeled block — name, --- separator, prose"
+        @click="emit('toggle-verbose-merge')"
       >
         <span class="knob"></span>
       </button>

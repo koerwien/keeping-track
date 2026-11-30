@@ -18,6 +18,9 @@ from .store import Store
 
 STATUS_VOCAB = forest.STATUS_VOCABULARY
 
+# the per-forest toggles the API may flip
+PREFERENCE_KEYS = ("hide_archived", "capture_todo", "verbose_merge")
+
 
 # request bodies — module-level so FastAPI can resolve the annotations
 class ProseBody(BaseModel):
@@ -40,10 +43,6 @@ class MoveBody(BaseModel):
 
 class PreferenceBody(BaseModel):
     active: bool
-
-
-# the per-forest toggles the API may flip
-PREFERENCE_KEYS = ("hide_archived", "capture_todo")
 
 
 class StateBody(BaseModel):

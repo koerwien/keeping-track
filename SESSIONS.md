@@ -7,6 +7,18 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**38. The verbose merge**
+A per-forest setting — off by default — makes merging leave the prose
+as its own labeled block: the node's name with a colon, a ---
+separator, then the prose, set off by blank lines. Off, the prose
+joins the parent's bare, as before. The --- line is plain prose (dash
+lines require "- "), so it parses as nothing; an empty note still
+just scratches the line. `PREFERENCE_DEFAULTS` gains the key, the API
+flips it, and the settings page carries the row. The real-browser
+check merges through the UI and inspects the parent's note — the
+first run taught it the merge's confirm dialog (Playwright dismisses
+dialogs by default, silently cancelling the merge).
+
 **37. The captions capitalized**
 The three setting rows read "Hide archived children", "New children
 are todo", and "The notes as one zip" — an uppercase first letter,
