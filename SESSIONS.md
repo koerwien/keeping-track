@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**36. The explanations behind an info icon**
+The four hint paragraphs are gone: each caption carries a subtle ⓘ
+(`InfoTip.vue`, one home — icon, hover bridge, panel) whose tooltip
+holds the explanation, hover or focus revealing a 340px panel that
+keeps the bold formatting. The wrapper is the hover bridge — the
+pointer reaches the panel across the gap without losing it — and the
+panel's span is display: block: an inline span ignores width and
+max-width, which is why the first render spilled one long line past
+the viewport.
+
 **35. The settings page, titleless where a row speaks**
 The three simple sections dropped their titles — "hide archived
 children", "new children are todo", and "the notes as one zip" are

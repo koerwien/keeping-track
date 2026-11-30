@@ -1,6 +1,8 @@
 <script setup>
 // the settings page: the forest's location, every folder ever chosen,
 // and the view preferences
+import InfoTip from '../InfoTip.vue'
+
 defineProps({
   nodesDir: { type: String, required: true },
   forests: { type: Array, required: true },
@@ -26,7 +28,14 @@ const emit = defineEmits([
       </div>
       <span class="brand">settings</span>
     </header>
-    <h2 class="settings-title">nodes folder</h2>
+    <h2 class="settings-title">
+      nodes folder
+      <InfoTip>
+        Every folder you have ever chosen, each remembering its own last
+        position — pick one to switch. <b>choose</b> walks the real
+        filesystem for anything new.
+      </InfoTip>
+    </h2>
     <div class="nodes-dir">
       <span class="path-text" :title="nodesDir">{{ nodesDir }}</span>
       <button class="btn" title="walk the filesystem and choose a folder" @click="emit('browse')">
@@ -62,16 +71,18 @@ const emit = defineEmits([
         </div>
       </li>
     </ul>
-    <p class="settings-hint">
-      Every folder you have ever chosen, each remembering its own last
-      position — pick one to switch. <b>choose</b> walks the real
-      filesystem for anything new.
-    </p>
 
     <hr class="settings-sep" />
 
     <div class="setting-row">
-      <span class="setting-text">hide archived children</span>
+      <span class="setting-text">
+        hide archived children
+        <InfoTip>
+          A view of the current forest: hidden children stay in their
+          files, and <b>delete archived</b> on a node page still reaches
+          them.
+        </InfoTip>
+      </span>
       <button
         class="switch"
         :class="{ active: hideArchived }"
@@ -83,14 +94,16 @@ const emit = defineEmits([
         <span class="knob"></span>
       </button>
     </div>
-    <p class="settings-hint">
-      A view of the current forest: hidden children stay in their files,
-      and <b>delete archived</b> on a node page still reaches them.
-    </p>
     <hr class="settings-sep" />
 
     <div class="setting-row">
-      <span class="setting-text">new children are todo</span>
+      <span class="setting-text">
+        new children are todo
+        <InfoTip>
+          The capture keys follow this: ⏎ creates the default child,
+          ⇧⏎ the other kind. New roots always start without a status.
+        </InfoTip>
+      </span>
       <button
         class="switch"
         :class="{ active: captureTodo }"
@@ -102,14 +115,17 @@ const emit = defineEmits([
         <span class="knob"></span>
       </button>
     </div>
-    <p class="settings-hint">
-      The capture keys follow this: ⏎ creates the default child, ⇧⏎ the
-      other kind. New roots always start without a status.
-    </p>
     <hr class="settings-sep" />
 
     <div class="setting-row">
-      <span class="setting-text">the notes as one zip</span>
+      <span class="setting-text">
+        the notes as one zip
+        <InfoTip>
+          Every note in the current forest, orphans included — the
+          browser downloads it, ready to archive or to attach to an
+          email.
+        </InfoTip>
+      </span>
       <a
         class="btn"
         href="/api/zip"
@@ -117,9 +133,5 @@ const emit = defineEmits([
         title="every note in this forest as one zip — a backup copy, or a corpus to share"
       >⤓ zip</a>
     </div>
-    <p class="settings-hint">
-      Every note in the current forest, orphans included — the browser
-      downloads it, ready to archive or to attach to an email.
-    </p>
   </div>
 </template>

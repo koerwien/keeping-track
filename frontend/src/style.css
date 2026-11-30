@@ -888,12 +888,6 @@ a.btn {
   margin: 30px 0 26px;
 }
 
-.settings-hint {
-  color: var(--faint);
-  font-size: 13px;
-  margin: 12px 2px;
-}
-
 /* the settings page's toggle switch */
 .setting-row {
   display: flex;
@@ -906,6 +900,60 @@ a.btn {
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
+}
+
+/* the info icon: the explanation hides behind it — hover or focus
+   reveals a small panel; the wrapper is the hover bridge, so the
+   pointer reaches the panel across the gap */
+.info {
+  position: relative;
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-left: 6px;
+  color: var(--faint);
+  cursor: help;
+}
+
+.info:hover,
+.info:focus {
+  color: var(--ink);
+  outline: none;
+}
+
+.info-icon {
+  display: block;
+}
+
+.info .tip-wrap {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: -10px;
+  width: max-content; /* not the icon's width: the shrink-to-fit would wrap every word */
+  padding-top: 8px;
+  z-index: 30;
+}
+
+.info:hover .tip-wrap,
+.info:focus .tip-wrap {
+  display: block;
+}
+
+.info .tip {
+  display: block; /* inline spans ignore width and max-width */
+  width: max-content;
+  max-width: 340px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lift);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: default;
 }
 
 .switch {
