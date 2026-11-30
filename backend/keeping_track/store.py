@@ -65,6 +65,25 @@ class Store:
 
     # --- nodes ---
 
+    def _child_entry(self, stem: str, name: str, hide: bool) -> dict:
+        """One child's payload entry — the card shape every consumer
+        reads, the family panel's archived peek included."""
+        cstem = forest.child_stem(stem, name)
+        craw = self.read_raw(cstem)
+        cstatus, cprose = forest.split_content(craw)
+        statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
+        return {
+            "name": name,
+            "stem": cstem,
+            "status": cstatus,
+            "exists": craw is not None,  # False → a ghost child
+            "hint": self._hint(cprose),  # subtle content hint
+            # direct children, written or not (ghosts count) — the
+            # visible ones when archived are hidden
+            "n_children": len(forest.child_names(cprose)) - n_hidden,
+            "statuses": statuses,
+        }
+
     def read_node(self, stem: str) -> dict:
         hide = self._preference("hide_archived")
         raw = self.read_raw(stem)
@@ -73,25 +92,12 @@ class Store:
         children = []
         n_archived = 0
         for name in forest.child_names(prose):
-            cstem = forest.child_stem(stem, name)
-            craw = self.read_raw(cstem)
-            cstatus, cprose = forest.split_content(craw)
-            if cstatus == "archived":
+            child = self._child_entry(stem, name, hide)
+            if child["status"] == "archived":
                 n_archived += 1
                 if hide:
                     continue  # the view preference: hidden from bullets and cards
-            statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
-            children.append({
-                "name": name,
-                "stem": cstem,
-                "status": cstatus,
-                "exists": craw is not None,  # False → a ghost child
-                "hint": self._hint(cprose),  # subtle content hint
-                # direct children, written or not (ghosts count) — the
-                # visible ones when archived are hidden
-                "n_children": len(forest.child_names(cprose)) - n_hidden,
-                "statuses": statuses,
-            })
+            children.append(child)
         return {
             "stem": stem,
             "name": path[-1],
@@ -247,21 +253,20 @@ class Store:
 
     def archived_children(self, stem: str) -> list[dict]:
         """Every direct child whose status is archived — regardless of
-        the view preference. The delete-archived confirm's source."""
+        the view preference — in the full card shape, so the family
+        panel's peek renders them and the delete-archived confirm reads
+        its subtree sizes from the same source."""
         raw = self.read_raw(stem)
         if raw is None:
             return []
+        hide = self._preference("hide_archived")
         _, prose = forest.split_content(raw)
         out = []
         for name in forest.child_names(prose):
-            cstem = forest.child_stem(stem, name)
-            cstatus, _ = forest.split_content(self.read_raw(cstem))
-            if cstatus == "archived":
-                out.append({
-                    "name": name,
-                    "stem": cstem,
-                    "size": self.subtree_size(cstem),
-                })
+            child = self._child_entry(stem, name, hide)
+            if child["status"] == "archived":
+                child["size"] = self.subtree_size(child["stem"])
+                out.append(child)
         return out
 
     # --- capture & delete ---

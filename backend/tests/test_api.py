@@ -100,6 +100,12 @@ def test_hide_archived_endpoint(client):
     # the archived listing ignores the preference
     listed = client.get("/api/node/root/archived").json()
     assert [c["name"] for c in listed] == ["archived kid"]
+    # full card shape: the family panel's peek renders it, the delete
+    # confirm keeps its size
+    assert listed[0]["status"] == "archived"
+    assert listed[0]["exists"] is True
+    assert listed[0]["size"] == 1
+    assert "hint" in listed[0] and "statuses" in listed[0]
     # and the delete still reaches the hidden child
     r = client.post("/api/node/root/delete-archived")
     assert r.json()["deleted"] == 1

@@ -7,6 +7,22 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**31. The archived peek**
+With the global hide on, a node's archived children were invisible —
+un-archiving one meant flipping the preference off and back. The family
+panel now shows a quiet disclosure under the cards — "1 archived" —
+when the hide is on and the node has archived children; expanding
+reveals them as full cards (dimmed), so the chip rotate un-archives
+(archived → todo: the card joins the normal list and the row
+disappears), and open, delete, and drag & drop all work as on any
+card. `/api/node/<stem>/archived` — the delete-archived confirm's
+source — now returns the full card shape (one `_child_entry` home for
+both `read_node`'s children and the peek; the confirm ignores the
+extra fields). The card walk went DOM-driven: the wrap bound and
+Enter's stem read from the panel's cards (a `data-stem` per card), so
+arrowing into the peeked cards opens the right child. Verified against
+the real-browser loop: reveal, un-archive, hide-off all green.
+
 **30. The chip-click close, restored**
 Rotating a child's status from the family panel pinned it open: the
 keyboard walk's `tabindex="-1"` cards accept click focus — clicking the

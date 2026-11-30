@@ -2,11 +2,14 @@
 // the node page: the crumbs, the status, the prose, and the subnodes
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import NodeCard from '../NodeCard.vue'
+import { api } from '../api'
+import { loud } from '../loud'
 import { editableTarget, isEditable } from '../composables/useKeyboard'
 
 const props = defineProps({
   node: { type: Object, required: true },
   captureTodo: { type: Boolean, default: false },
+  hideArchived: { type: Boolean, default: false },
   dragging: { type: String, default: null },
   dragOver: { type: String, default: null },
 })
@@ -95,11 +98,17 @@ function onZoneLeave() {
 // editable element has the focus
 const selected = ref(-1) // the walked card's index, -1 = none
 
+// the panel's cards in DOM order: the walk's home — the visible
+// children, plus the peeked archived ones while the peek is open
+function cardList() {
+  return [...(panel.value?.querySelectorAll('.cards > li') ?? [])]
+}
+
 // select a card by index: real focus on it, and the walked index
 // follows — the one home for every selection act
 function select(i) {
-  const cards = panel.value?.querySelectorAll('.cards > li')
-  if (!cards?.length) return
+  const cards = cardList()
+  if (!cards.length) return
   selected.value = i
   cards[i]?.focus()
 }
@@ -107,7 +116,7 @@ function select(i) {
 // the cards grouped into their visual rows: a wrapped grid, so a row is
 // a run of cards sharing an offsetTop
 function cardRows() {
-  const cards = [...(panel.value?.querySelectorAll('.cards > li') ?? [])]
+  const cards = cardList()
   const rows = []
   let top = null
   for (const card of cards) {
@@ -191,26 +200,50 @@ function onPanelKey(e) {
     moveVertical(e.key === 'ArrowDown' ? 1 : -1)
     return
   }
-  const kids = props.node.children
-  if (!kids.length) return
+  const cards = cardList()
+  if (!cards.length) return
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault()
     const dir = e.key === 'ArrowRight' ? 1 : -1
     if (selected.value < 0) {
-      select(0) // both keys start the walk at the first child
+      select(0) // both keys start the walk at the first card
     } else {
-      select((selected.value + dir + kids.length) % kids.length)
+      select((selected.value + dir + cards.length) % cards.length)
     }
     return
   }
   if (e.key === 'Enter' && selected.value >= 0) {
     e.preventDefault()
-    emit('open', kids[selected.value].stem)
+    const stem = cards[selected.value]?.dataset.stem
+    if (stem) emit('open', stem)
   }
 }
 
 onMounted(() => window.addEventListener('keydown', onPanelKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onPanelKey))
+
+// the archived peek: the global hide stays on — when the node has
+// archived children, a quiet disclosure under the cards reveals them as
+// full cards, so the chip rotate un-archives and every card act works
+const peekOpen = ref(false)
+const archived = ref([])
+const showPeek = computed(() => props.hideArchived && props.node.n_archived > 0)
+
+const loadArchived = loud(async () => {
+  archived.value = await api.archived(props.node.stem)
+})
+
+function togglePeek() {
+  peekOpen.value = !peekOpen.value
+  if (peekOpen.value) loadArchived() // fresh on every open
+}
+
+watch(
+  () => props.node.n_archived,
+  () => {
+    if (peekOpen.value) loadArchived() // an un-archive re-lists the peek
+  },
+)
 
 watch(
   () => props.node.stem,
@@ -219,6 +252,8 @@ watch(
     menuOpen.value = false
     selected.value = -1
     closeLatch.value = false
+    peekOpen.value = false
+    archived.value = []
   },
 )
 </script>
@@ -379,6 +414,39 @@ watch(
               @rotate="emit('rotate', c)"
             />
           </ul>
+
+          <div v-if="showPeek" class="peek" :class="{ open: peekOpen }">
+            <button class="peek-row" @click="togglePeek">
+              <svg class="peek-caret" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path
+                  d="M3.5 6 L8 10.5 L12.5 6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              {{ node.n_archived }} archived
+            </button>
+            <ul v-if="peekOpen && archived.length" class="cards archived">
+              <NodeCard
+                v-for="c in archived"
+                :key="c.stem"
+                :item="c"
+                :dragging="dragging === c.stem"
+                :drop-target="dragOver === c.stem"
+                del-title="delete this subnode — its whole subtree is removed"
+                @dragstart="emit('dragstart', $event, c.stem)"
+                @dragend="emit('dragend')"
+                @dragover="emit('dragover', c.stem)"
+                @drop="emit('drop', $event, c)"
+                @open="emit('open', c.stem)"
+                @del="emit('del-child', c)"
+                @rotate="emit('rotate', c)"
+              />
+            </ul>
+          </div>
 
           <div class="capture">
             <input

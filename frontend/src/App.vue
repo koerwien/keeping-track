@@ -261,6 +261,7 @@ onBeforeUnmount(() => {
       v-model:capture="capture"
       :node="node"
       :capture-todo="captureTodo"
+      :hide-archived="hideArchived"
       :dragging="dragging"
       :drag-over="dragOver"
       @home="goHome"
