@@ -7,6 +7,19 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**56. A launch icon on `init`**
+`init` now creates a cross-platform launch icon that runs `kt`: a
+`keeping-track.desktop` on Linux, `keeping-track.lnk` on Windows, or
+`keeping-track.app` on macOS, using the bundled favicon where the
+platform supports it. It never overwrites an existing `keeping-track`
+icon, honors `KT_NO_LAUNCH_ICON=1`, and `init` cleanup removes the
+generated icon before recreating it. A real `.ico` is bundled for
+Windows.
+
+**55. v0.4.0**
+The launcher, locale/naming fixes, per-forest child-panel preference,
+and explicit git sync ship together. Tagged `v0.4.0`.
+
 **54. A git remote per forest, pushed by hand**
 Each forest can now have its own optional remote, set from settings;
 `settings.json` stays local and is never committed. The notes and a

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import signal
 import socket
@@ -287,6 +288,7 @@ def cleanup() -> None:
         if is_kt_shim(dest):
             dest.unlink()
             print(f"kt: removed {dest}")
+    _remove_launch_icons()  # the generated launch icon belongs to the clone
     if USER_BIN.is_dir() and not any(USER_BIN.iterdir()):
         USER_BIN.rmdir()
         print(f"kt: removed empty {USER_BIN}")
@@ -581,12 +583,194 @@ def stop() -> bool:
     return True
 
 
+# the launcher's own OS launch icons, so `init` can clean them up again
+_LAUNCH_MARKER = "X-keeping-track-launcher=true"
+
+
+def _launch_manifest() -> Path:
+    return USER_BIN / ".keeping-track-launch-icons"
+
+
+def _record_launch_icon(path: Path) -> None:
+    manifest = _launch_manifest()
+    try:
+        existing = (
+            manifest.read_text(encoding="utf-8").splitlines()
+            if manifest.exists()
+            else []
+        )
+        resolved = str(path.resolve())
+        entries = [line for line in existing if line and line != resolved]
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text("\n".join([*entries, resolved]) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _remove_launch_icons() -> None:
+    manifest = _launch_manifest()
+    if not manifest.exists():
+        return
+    try:
+        paths = [
+            Path(line)
+            for line in manifest.read_text(encoding="utf-8").splitlines()
+            if line
+        ]
+    except OSError:
+        return
+    for path in paths:
+        try:
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
+            print(f"kt: removed {path}")
+        except OSError:
+            pass
+    manifest.unlink(missing_ok=True)
+
+
+def _ps_quote(text: str) -> str:
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _desktop_quote(text: str) -> str:
+    return '"' + (
+        text.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%")
+    ) + '"'
+
+
+def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
+    if path.exists():
+        return False  # never replace somebody else's keeping-track icon
+    path.parent.mkdir(parents=True, exist_ok=True)
+    powershell = (
+        shutil.which("powershell.exe")
+        or shutil.which("powershell")
+        or shutil.which("pwsh")
+    )
+    if powershell:
+        script = (
+            "$ws = New-Object -ComObject WScript.Shell\n"
+            f"$sc = $ws.CreateShortcut({_ps_quote(str(path))})\n"
+            f"$sc.TargetPath = {_ps_quote(str(kt))}\n"
+            f"$sc.Arguments = ''\n"
+            f"$sc.WorkingDirectory = {_ps_quote(str(REPO))}\n"
+            f"$sc.IconLocation = {_ps_quote(str(icon) + ',0')}\n"
+            "$sc.WindowStyle = 1\n"
+            "$sc.Save()\n"
+        )
+        tmpdir = Path(tempfile.mkdtemp(prefix="kt-shortcut-"))
+        try:
+            ps1 = tmpdir / "shortcut.ps1"
+            ps1.write_text(script, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    powershell,
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(ps1),
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+        if result.returncode == 0 and path.exists():
+            _record_launch_icon(path)
+            return True
+        return False
+    fallback = path.with_suffix(".cmd")  # no PowerShell: still launchable
+    if fallback.exists():
+        return False
+    fallback.write_text(f'@echo off\r\n"{kt}" %*\r\n', encoding="utf-8")
+    _record_launch_icon(fallback)
+    return True
+
+
+def _create_macos_app(path: Path, kt: Path) -> bool:
+    if path.exists():
+        return False
+    macos = path / "Contents" / "MacOS"
+    macos.mkdir(parents=True, exist_ok=True)
+    script = macos / "keeping-track"
+    script.write_text(
+        "#!/bin/sh\n"
+        f"# {_LAUNCH_MARKER}\n"
+        f"KT={shlex.quote(str(kt))}\n"
+        'exec "$KT" "$@"\n',
+        encoding="utf-8",
+    )
+    os.chmod(script, 0o755)
+    (path / "Contents" / "Info.plist").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<plist version="1.0"><dict>\n'
+        "<key>CFBundleExecutable</key><string>keeping-track</string>\n"
+        "<key>CFBundleIdentifier</key><string>local.keeping-track</string>\n"
+        "<key>CFBundleName</key><string>keeping-track</string>\n"
+        "<key>CFBundlePackageType</key><string>APPL</string>\n"
+        "</dict></plist>\n",
+        encoding="utf-8",
+    )
+    _record_launch_icon(path)
+    return True
+
+
+def _create_desktop_file(path: Path, kt: Path, icon: Path) -> bool:
+    if path.exists():
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=keeping-track\n"
+        "Comment=Start keeping-track and open it in your browser\n"
+        f"Exec={_desktop_quote(str(kt))}\n"
+        f"Icon={icon}\n"
+        "Terminal=false\n"
+        "Categories=Utility;\n"
+        f"{_LAUNCH_MARKER}\n",
+        encoding="utf-8",
+    )
+    os.chmod(path, 0o755)
+    _record_launch_icon(path)
+    return True
+
+
+def create_launch_icon() -> None:
+    """A cross-platform launch icon that runs kt. Never overwrites an
+    existing 'keeping-track' icon; skipped with KT_NO_LAUNCH_ICON."""
+    if os.environ.get("KT_NO_LAUNCH_ICON"):
+        return
+    kt = shim(USER_BIN)
+    if not (kt.exists() or kt.is_symlink()):
+        install_shim(USER_BIN, quiet=True)
+    icon = REPO / "frontend" / "public" / ("favicon.ico" if WINDOWS else "favicon.svg")
+    try:
+        home = Path.home()
+        if sys.platform == "darwin":
+            created = _create_macos_app(home / "Applications" / "keeping-track.app", kt)
+        elif WINDOWS:
+            created = _create_windows_shortcut(home / "Desktop" / "keeping-track.lnk", kt, icon)
+        else:
+            created = _create_desktop_file(home / "Desktop" / "keeping-track.desktop", kt, icon)
+        if created:
+            print(f"kt: launch icon created ({kt})")
+    except OSError as exc:
+        print(f"kt: could not create a launch icon: {exc}", file=sys.stderr)
+
+
 def init_command(command: str) -> int:
     """Clean stale launcher artifacts, relink this clone, then run kt."""
     if not stop():
         return 1
     cleanup()
     link()  # even `init status` must leave working links behind
+    create_launch_icon()
     return main(command)
 
 

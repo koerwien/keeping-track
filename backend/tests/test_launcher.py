@@ -191,7 +191,8 @@ def test_init_cleans_relinks_then_runs_the_launcher(monkeypatch):
     monkeypatch.setattr(kt, "stop", lambda: calls.append("stop") or True)
     monkeypatch.setattr(kt, "cleanup", lambda: calls.append("cleanup"))
     monkeypatch.setattr(kt, "link", lambda: calls.append("link"))
+    monkeypatch.setattr(kt, "create_launch_icon", lambda: calls.append("icon"))
     monkeypatch.setattr(kt, "main", lambda command: calls.append(command) or 0)
 
     assert kt.init_command("status") == 0
-    assert calls == ["stop", "cleanup", "link", "status"]
+    assert calls == ["stop", "cleanup", "link", "icon", "status"]

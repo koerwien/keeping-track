@@ -11,7 +11,8 @@ filename; stems without an unescaped `_` are roots, and there may be
 any number of them. No folders, no indexes, no formats beyond that. The app is just a lens over it.
 
 The repo holds the app; `nodes/` is gitignored — the data lives on
-disk, unversioned.
+disk. A forest may be its own git repo with an optional remote, but
+`settings.json` stays local.
 
 Status: **V1 implemented** — the model lives in [DESIGN.md](DESIGN.md).
 
@@ -38,9 +39,19 @@ If this clone replaces an older checkout, run `init` first instead:
 
 It stops any running server, removes `kt` shims, the user-PATH entry, the
 PowerShell function and the log left by *every* previous checkout, then
-relinks this clone and runs `bin/kt`. Plain `kt` never overwrites a shim
-that points somewhere else, so `init` is what makes a fresh clone really
-fresh. Arguments pass through, e.g. `init status`.
+relinks this clone, creates a **launch icon**, and runs `bin/kt`. Plain
+`kt` never overwrites a shim that points somewhere else, so `init` is
+what makes a fresh clone really fresh. Arguments pass through, e.g.
+`init status`.
+
+The launch icon runs `kt` (start + open browser): a
+`keeping-track.desktop` on your Linux desktop, a `keeping-track.lnk` on
+Windows, or a `keeping-track.app` on macOS. The bundled favicon is used
+where the platform supports it. It never overwrites an existing
+`keeping-track` icon; `KT_NO_LAUNCH_ICON=1` skips creation; a re-run of
+`init` removes the generated icon before recreating it. `kt` still needs
+Python/Node on `PATH`, and the server still must be started once per
+machine reboot — the icon just does that for you.
 
 Prerequisites: Python 3.10+ and Node 18+ (with npm), both on PATH.
 Data lives in `nodes/` — plain text files, created on first use.
