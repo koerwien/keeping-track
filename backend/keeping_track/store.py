@@ -12,6 +12,8 @@ from __future__ import annotations
 import difflib
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -655,10 +657,11 @@ class Store:
         and that entry. An entry remembered under another spelling of the
         same path is adopted, not duplicated."""
         key = self._dir_key(current)
-        for i, f in enumerate(forests):
+        for f in forests:
             if f.get("nodes_dir") and self._dir_key(f["nodes_dir"]) == key:
-                entry = dict(f, nodes_dir=current)
-                return forests[:i] + [entry] + forests[i + 1 :], entry
+                # keep the spelling the user picked: settings.json travels
+                # between WSL and Windows, where either spelling is useful
+                return forests, f
         entry = {"nodes_dir": current, "last_position": None}
         return forests + [entry], entry
 
@@ -732,21 +735,50 @@ class Store:
         path = self.resolve_dir(dir_str)
         self.nodes = path
         self.nodes.mkdir(parents=True, exist_ok=True)
-        current = str(path)
+        current = dir_str  # remember the spelling as chosen, not a translated one
         state = self._read_state()
         forests, _ = self._ensure_entry(state.get("forests", []), current)
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)
-        return current
+        return str(path)
+
+    def _wsl_distro(self) -> str:
+        return os.environ.get("KEEPING_TRACK_WSL_DISTRO", "Ubuntu")
+
+    def _windows_dir(self, dir_str: str) -> str:
+        """The Windows spelling of a folder — Explorer's own view, including
+        the \\wsl.localhost view of a Linux folder. Used to open a folder
+        from WSL and to read settings written on the POSIX side."""
+        text = dir_str.strip()
+        if text.startswith(("\\\\", "//")):
+            parts = [p for p in text.replace("\\", "/").split("/") if p]
+            return "\\\\" + "\\".join(parts)
+        if (
+            len(text) >= 3
+            and text[0].isalpha()
+            and text[1] == ":"
+            and text[2] in "\\/"
+        ):
+            return text.replace("/", "\\")
+        parts = [p for p in text.replace("\\", "/").split("/") if p]
+        if (
+            parts[:1] == ["mnt"]
+            and len(parts) > 2
+            and len(parts[1]) == 1
+            and parts[1].isalpha()
+        ):
+            return parts[1].upper() + ":\\" + "\\".join(parts[2:])
+        if text.startswith("/"):
+            return "\\\\wsl.localhost\\" + self._wsl_distro() + "\\" + "\\".join(parts)
+        return dir_str
 
     def _plain_dir(self, dir_str: str) -> str:
-        """One spelling per folder, even when settings.json has travelled
-        between WSL and Windows. On POSIX, WSL's UNC view of a Linux path
-        (\\\\wsl.localhost\\Ubuntu\\home\\…) is /home/…; a Windows drive
-        path is /mnt/<letter>/… . Windows paths need no translation."""
+        """A spelling Path understands on this platform. On POSIX, WSL's UNC
+        view (\\\\wsl.localhost\\Ubuntu\\home\\…) is /home/… and a drive path
+        is /mnt/<letter>/…; on Windows the reverse holds."""
         if sys.platform.startswith("win"):
-            return dir_str
+            return self._windows_dir(dir_str)
         text = dir_str.strip()
         slashed = text.replace("\\", "/")
         parts = [part for part in slashed.split("/") if part]
@@ -784,12 +816,18 @@ class Store:
         if not path.is_dir():
             raise ValueError(f"not a directory: {path}")
         if sys.platform == "darwin":
-            opener = ["open"]
+            opener = ["open", str(path)]
         elif sys.platform.startswith("win"):
-            opener = ["explorer"]
+            opener = ["explorer", self._windows_dir(dir_str)]
         else:
-            opener = ["xdg-open"]
-        subprocess.Popen([*opener, str(path)])
+            explorer = shutil.which("explorer.exe")
+            if explorer:
+                # WSL: Explorer understands the Windows view of the folder,
+                # and xdg-open is often absent or cannot reveal a folder
+                opener = [explorer, self._windows_dir(dir_str)]
+            else:
+                opener = ["xdg-open", str(path)]
+        subprocess.Popen(opener)
         return str(path)
 
     def remove_forest(self, dir_str: str) -> None:

@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**44. A chosen path keeps its spelling; open works without xdg-open**
+Adopting a forest by location also rewrote its `nodes_dir` to the
+resolved POSIX path, so a `\\wsl.localhost` entry turned into `/home/…`
+— useless to Windows Explorer and to a settings file shared across the
+boundary. `set_nodes_dir` now stores the path exactly as chosen; the
+entry is adopted under its own spelling. Revealing a folder from WSL
+prefers `explorer.exe` with the Windows view of that path when
+`xdg-open` is missing — it was here, and the open button returned 500.
+
 **43. WSL paths stopped growing a new entry on every click**
 A `\\wsl.localhost\Ubuntu\…` path in `settings.json` names the same
 folder as its POSIX `/home/…` spelling under WSL. The resolver took it

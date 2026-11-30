@@ -1094,9 +1094,11 @@ def test_wsl_unc_entry_is_adopted_when_chosen(store):
     state = store.get_state()
     # the same folder, not a second entry — and its position came along
     assert len(state["forests"]) == 2
-    chosen = next(f for f in state["forests"] if f["nodes_dir"] == str(target))
+    chosen = next(f for f in state["forests"] if f["nodes_dir"] == unc)
     assert chosen["last_position"] == "saved-there"
     assert state["last_position"] == "saved-there"
+    # the spelling stays usable on both sides of the WSL boundary
+    assert state["nodes_dir"] == unc
 
 
 @pytest.mark.skipif(os.name == "nt", reason="WSL UNC translation is a POSIX concern")
@@ -1118,6 +1120,56 @@ def test_remove_forest_accepts_the_unc_spelling(store):
     )
     store.remove_forest(unc)
     assert [f["nodes_dir"] for f in store.get_state()["forests"]] == [str(store.nodes)]
+
+
+def test_windows_spelling_of_posix_paths(store, monkeypatch):
+    import keeping_track.store as store_module
+
+    monkeypatch.setattr(store_module.sys, "platform", "win32")
+    assert store._plain_dir("/mnt/c/Users/Martin/notes") == "C:\\Users\\Martin\\notes"
+    assert store._plain_dir("C:\\Users\\Martin\\notes") == "C:\\Users\\Martin\\notes"
+    assert store._plain_dir("/home/martin/notes") == (
+        "\\\\wsl.localhost\\Ubuntu\\home\\martin\\notes"
+    )
+    monkeypatch.setenv("KEEPING_TRACK_WSL_DISTRO", "Debian")
+    assert store._plain_dir("/home/martin/notes") == (
+        "\\\\wsl.localhost\\Debian\\home\\martin\\notes"
+    )
+
+
+@pytest.mark.skipif(os.name == "nt", reason="WSL Explorer fallback is a POSIX concern")
+def test_open_dir_uses_explorer_when_xdg_open_is_missing(store, monkeypatch):
+    import keeping_track.store as store_module
+
+    calls = []
+    monkeypatch.setattr(
+        store_module.shutil,
+        "which",
+        lambda name: "/mnt/c/windows/explorer.exe" if name == "explorer.exe" else None,
+    )
+    monkeypatch.setattr(store_module.subprocess, "Popen", lambda cmd: calls.append(cmd))
+    windows = str(store.nodes).replace("/", "\\").lstrip("\\")
+    unc = "\\\\wsl.localhost\\Ubuntu\\" + windows
+
+    assert store.open_dir(unc) == str(store.nodes)
+    assert calls == [["/mnt/c/windows/explorer.exe", unc]]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="WSL Explorer fallback is a POSIX concern")
+def test_open_dir_maps_a_posix_choice_to_explorer(store, monkeypatch):
+    import keeping_track.store as store_module
+
+    calls = []
+    monkeypatch.setattr(
+        store_module.shutil,
+        "which",
+        lambda name: "/mnt/c/windows/explorer.exe" if name == "explorer.exe" else None,
+    )
+    monkeypatch.setattr(store_module.subprocess, "Popen", lambda cmd: calls.append(cmd))
+
+    assert store.open_dir(str(store.nodes)) == str(store.nodes)
+    windows = str(store.nodes).replace("/", "\\").lstrip("\\")
+    assert calls == [["/mnt/c/windows/explorer.exe", "\\\\wsl.localhost\\Ubuntu\\" + windows]]
 
 
 def test_invalid_stem_rejected(store):
