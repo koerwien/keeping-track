@@ -5,6 +5,22 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-11-30
+
+**30. The chip-click close, restored**
+Rotating a child's status from the family panel pinned it open: the
+keyboard walk's `tabindex="-1"` cards accept click focus — clicking the
+non-focusable chip span focuses the card's `li` — and the mouse-leave
+guard read any focus inside the panel as typing in progress. The guard
+now holds the panel only for editable focus: "is this element editable"
+moved into `useKeyboard.js` as `isEditable(el)` (one home, with
+`editableTarget` delegating to it), so click-granted card focus closes
+the panel on mouse-leave again while the capture box still holds it
+mid-sentence. Verified against a real-browser loop (headless Chrome
+driving the built app over an isolated fixture forest): hover-open,
+chip click, mouse-leave must close; capture focus must hold. The loop
+lives outside the repo — the frontend has no test harness yet.
+
 ## 2026-11-27
 
 **14. The family, collapsed** (`720be54`)

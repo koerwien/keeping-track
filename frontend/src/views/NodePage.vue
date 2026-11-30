@@ -2,7 +2,7 @@
 // the node page: the crumbs, the status, the prose, and the subnodes
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import NodeCard from '../NodeCard.vue'
-import { editableTarget } from '../composables/useKeyboard'
+import { editableTarget, isEditable } from '../composables/useKeyboard'
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -42,8 +42,9 @@ const archivedCount = computed(() => props.node.n_archived)
 // the family panel: collapsed until the strip is hovered, clicked, or
 // dragged over — mouseenter never fires mid-drag, so dragenter opens it
 // too. Moving the mouse out of the zone (back above the dot hint)
-// collapses it again — but never while the panel holds the focus, or
-// typing in the capture box would yank it away mid-sentence.
+// collapses it again — but never while the capture box holds the focus,
+// or typing would yank it away mid-sentence. Click-granted card focus
+// (a chip rotate) does not count: a click inside the panel is not typing.
 const familyOpen = ref(false)
 const panel = ref(null)
 
@@ -79,7 +80,10 @@ function onStripEnter() {
 
 function onZoneLeave() {
   closeLatch.value = false // the mouse left: the hover may open again
-  if (panel.value?.contains(document.activeElement)) return
+  // only typing holds the panel open — click-granted card focus (a chip
+  // rotate focuses the card's li) must not pin it
+  const ae = document.activeElement
+  if (isEditable(ae) && panel.value?.contains(ae)) return
   familyOpen.value = false
   selected.value = -1
 }
