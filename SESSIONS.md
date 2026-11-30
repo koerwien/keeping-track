@@ -7,6 +7,13 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**42. The merge item, hidden while the note is empty**
+Merging an empty note makes no sense at all — the change of mind
+reversed 643ab75: the verbose merge again special-cases an empty
+prose (the line is scratched, no label), and the node menu no longer
+offers ⤓ merge until there is prose. The item follows the typing
+live. Off-mode merges are untouched.
+
 **41. Even empty notes leave the labeled block**
 The verbose merge no longer special-cases an empty prose: the caption
 and the --- separator appear for it too, set off by blank lines. Off,
