@@ -7,12 +7,6 @@ they land, without being asked.
 
 ## 2026-11-30
 
-**58. No flickering console windows**
-Every `subprocess.run` in `kt` goes through one `_run` wrapper adding
-`CREATE_NO_WINDOW`, and the browser launcher is hidden too. `npm`,
-`pip`, `netstat`, `taskkill`, `powershell`, etc. no longer flash
-windows when `kt` runs under `pythonw.exe`.
-
 **57. Windows runs kt with no Python terminal**
 `uvicorn` starts under `pythonw.exe`, detached with no console; the
 generated Windows `.lnk` runs `kt.py` through hidden `wscript.exe`
