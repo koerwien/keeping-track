@@ -17,12 +17,14 @@ const emit = defineEmits(['update:remote', 'save-remote', 'sync-now'])
     <hr class="settings-sep" />
     <div class="setting-row">
       <span class="setting-text">
-        Git remote
+        Git sync
         <InfoTip>
           Each forest can have its own remote — or none at all. The URL is
           remembered in the local <b>settings.json</b>; the forest's git
-          repo holds only the notes. Leave it empty to keep this forest
-          local.
+          repo holds only the notes. Nothing is pushed until you press
+          sync: one batch of edits makes one commit. Remote changes are
+          also pulled on startup; a conflict stops and asks for a
+          terminal instead of overwriting notes.
         </InfoTip>
       </span>
       <div class="sync-actions">
@@ -33,27 +35,19 @@ const emit = defineEmits(['update:remote', 'save-remote', 'sync-now'])
           spellcheck="false"
           @input="emit('update:remote', $event.target.value)"
         />
-        <button class="btn" :disabled="busy" @click="emit('save-remote')">save</button>
+        <button
+          class="btn"
+          :disabled="busy"
+          title="remember this remote — leave it empty to keep the forest local"
+          @click="emit('save-remote')"
+        >save</button>
+        <button
+          class="btn"
+          :disabled="busy || !status?.has_remote"
+          :title="status?.has_remote ? 'commit local notes, pull, then push' : 'save a remote first'"
+          @click="emit('sync-now')"
+        >{{ busy ? 'working …' : '⇅ sync now' }}</button>
       </div>
-    </div>
-
-    <hr class="settings-sep" />
-    <div class="setting-row">
-      <span class="setting-text">
-        Push and pull
-        <InfoTip>
-          Nothing is pushed until you press here: one batch of edits makes
-          one commit. Remote changes are also pulled on startup; a
-          conflict stops the sync and asks for a terminal instead of
-          overwriting notes.
-        </InfoTip>
-      </span>
-      <button
-        class="btn"
-        :disabled="busy || !status?.has_remote"
-        :title="status?.has_remote ? 'commit local notes, pull, then push' : 'set a remote first'"
-        @click="emit('sync-now')"
-      >{{ busy ? 'working …' : '⇅ sync now' }}</button>
     </div>
 
     <div v-if="status?.has_remote || message" class="sync-state">

@@ -745,6 +745,11 @@ a.btn {
   min-width: 0;
 }
 
+.sync-actions .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 .remote-input {
   flex: 1;
   min-width: 0;
