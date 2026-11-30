@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**49. `kt stop` stopped lying**
+On German Windows `netstat` reports `ABHÖREN`, not `LISTENING`, so the
+launcher found no PID to kill, waited ten seconds, then printed
+"stopped" while the server kept serving. Listener detection now keys off
+the foreign address `0.0.0.0:0` / `[::]:0`, which is locale-independent
+and cannot match the browser's established connections. `kill_listeners`
+reports whether the port actually freed, and `stop`/`restart` fail loudly
+otherwise. Verified on the live Windows machine: the listener is now
+found as pid 3676.
+
 **48. The two orphans were never orphans**
 Dash lines with `?` and `:` created files while the app ran under WSL;
 NTFS stores those characters as private-use U+F03F and U+F03A, so the

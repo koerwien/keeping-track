@@ -248,8 +248,13 @@ def listener_pids() -> set[int]:
         pids = set()
         for line in result.stdout.splitlines():
             cols = line.split()
+            # netstat localizes the state column ("ABHÖREN" on German
+            # Windows), so use the foreign address instead: only listeners
+            # have 0.0.0.0:0 / [::]:0 there. Established browser connections
+            # carry their own PID and must never be killed.
             if (len(cols) >= 5 and cols[0].lower() == "tcp"
-                    and cols[1].endswith(f":{PORT}") and cols[3].upper() == "LISTENING"
+                    and cols[1].endswith(f":{PORT}")
+                    and cols[2] in ("0.0.0.0:0", "[::]:0")
                     and cols[4].isdigit() and int(cols[4]) > 0):
                 pids.add(int(cols[4]))
         return pids
@@ -280,7 +285,8 @@ def listener_pids() -> set[int]:
     return pids
 
 
-def kill_listeners() -> None:
+def kill_listeners() -> bool:
+    """Kill whatever listens on our port. True only once it is really free."""
     for pid in listener_pids():
         if WINDOWS:
             subprocess.run(
@@ -295,8 +301,9 @@ def kill_listeners() -> None:
                 pass
     for _ in range(40):
         if not port_in_use():
-            return
+            return True
         time.sleep(0.25)
+    return False
 
 
 def settings() -> dict:
@@ -382,7 +389,8 @@ def start() -> bool:
                 return True
         else:
             print("kt: stale instance on that port — shutting it down")
-        kill_listeners()
+        if not kill_listeners():
+            return fail(f"could not free {URL} — stop the process holding port {PORT}")
     instance = uuid.uuid4().hex
     data = settings()
     data["instance"] = instance
@@ -414,12 +422,14 @@ def start() -> bool:
     return fail(f"failed to start — see {LOG}")
 
 
-def stop() -> None:
+def stop() -> bool:
     if port_in_use():
-        kill_listeners()
+        if not kill_listeners():
+            return fail(f"could not stop the server on port {PORT}")
         print("keeping-track stopped")
     else:
         print("keeping-track is not running")
+    return True
 
 
 def open_url() -> None:
@@ -441,9 +451,11 @@ def main(command: str) -> int:
             return 1
         open_url()
     elif command == "stop":
-        stop()
+        if not stop():
+            return 1
     elif command == "restart":
-        stop()
+        if not stop():
+            return 1
         link()
         if not bootstrap() or not start():
             return 1
