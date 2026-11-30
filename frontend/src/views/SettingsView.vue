@@ -108,5 +108,21 @@ const emit = defineEmits([
       The capture keys follow this: ⏎ creates the default child, ⇧⏎ the
       other kind. New roots always start without a status.
     </p>
+    <hr class="settings-sep" />
+
+    <h2 class="settings-title">backup</h2>
+    <div class="setting-row">
+      <span class="setting-text">the notes as one zip</span>
+      <a
+        class="btn"
+        href="/api/zip"
+        download
+        title="every note in this forest as one zip — a backup copy, or a corpus to share"
+      >⤓ zip</a>
+    </div>
+    <p class="settings-hint">
+      Every note in the current forest, orphans included — the browser
+      downloads it, ready to archive or to attach to an email.
+    </p>
   </div>
 </template>

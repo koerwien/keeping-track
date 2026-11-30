@@ -10,9 +10,11 @@ dash-line edits, since a changed line is a rename.
 from __future__ import annotations
 
 import difflib
+import io
 import json
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 from . import forest
@@ -747,3 +749,13 @@ class Store:
             f for f in state.get("forests", []) if f.get("nodes_dir") != path
         ]
         self._write_state(state)
+
+    def zip_archive(self) -> bytes:
+        """The whole corpus as one zip: every note in the current forest,
+        orphans included — a backup copy, or a corpus to share. Flat at
+        the zip root, the stems as names: the forest's own shape."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for path in sorted(self.nodes.glob("*.txt")):
+                z.write(path, path.name)
+        return buf.getvalue()

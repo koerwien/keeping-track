@@ -93,6 +93,12 @@ body {
   border-color: var(--line-strong);
 }
 
+/* an anchor wearing .btn: the download button on the settings page */
+a.btn {
+  text-decoration: none;
+  display: inline-block;
+}
+
 .btn:active {
   transform: translateY(0);
   box-shadow: var(--shadow);

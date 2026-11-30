@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-11-30
 
+**33. The corpus zip**
+Settings gains a backup section: ⤓ zip downloads every note in the
+current forest as `keeping-track-notes-<date>.zip` — a backup copy, or
+a corpus to attach to an email. `GET /api/zip`, the bytes built by the
+store's `zip_archive()`: every `*.txt` in the nodes dir, orphans
+included, flat at the zip root — the forest's own shape. Ghosts stay
+out: an unwritten child has no file to back up. The download is a
+plain anchor, no JS — a download is a navigation.
+
 **32. kt restarts on stale backend code**
 The chipless-archived-card confusion: the frontend bundle is served
 from disk (a reload picks it up), but the backend imports the Python

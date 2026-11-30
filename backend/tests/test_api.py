@@ -111,6 +111,24 @@ def test_hide_archived_endpoint(client):
     assert r.json()["deleted"] == 1
 
 
+def test_zip_endpoint(client):
+    import io
+    import zipfile
+
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid"})
+    client.post("/api/node/root_kid/resolve")  # the ghost materializes
+    client.post("/api/capture", json={"parent": None, "name": "stray"})  # an orphan
+    r = client.get("/api/zip")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/zip"
+    assert r.headers["content-disposition"].startswith("attachment; filename=")
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    # every note, orphans included: roots, children, and the stray
+    assert set(z.namelist()) == {"root.txt", "root_kid.txt", "stray.txt"}
+    assert z.read("root.txt").decode().endswith("- kid\n")
+
+
 def test_capture_todo_preference_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     r = client.put("/api/preferences/capture_todo", json={"active": True})
