@@ -183,3 +183,39 @@ def test_save_credential_requires_username_and_password(tmp_path):
     store = https_forest(tmp_path)
     with pytest.raises(ValueError):
         git_sync.save_credential(store, "", "tok-123")
+
+
+def test_reset_discards_local_changes_and_matches_the_remote(forest):
+    store, remote = forest
+    store.capture(None, "root")
+    git_sync.sync(store)
+    committed = git(remote, "show", "main:root.txt").stdout
+
+    # a local edit, a new note, and an unpushed commit — all go
+    (store.nodes / "root.txt").write_text("local version\n", encoding="utf-8")
+    (store.nodes / "new-local.txt").write_text("new\n", encoding="utf-8")
+    store.capture(None, "another")
+    commit(store.nodes, "local edit")
+    assert git_sync.status(store)["ahead"] == 1
+
+    # and a note pushed from elsewhere — the reset brings it in
+    clone = store.nodes.parent / "other"
+    subprocess.run(["git", "clone", str(remote), str(clone)], check=True, capture_output=True)
+    (clone / "from-other.txt").write_text("hello\n", encoding="utf-8")
+    commit(clone, "other note")
+    git(clone, "push")
+
+    result = git_sync.reset(store)
+    assert result["status"] == "reset"
+    assert (store.nodes / "root.txt").read_text(encoding="utf-8") == committed
+    assert not (store.nodes / "new-local.txt").exists()
+    assert not (store.nodes / "another.txt").exists()
+    assert (store.nodes / "from-other.txt").read_text(encoding="utf-8") == "hello\n"
+    assert git(store.nodes, "log", "-1", "--pretty=%s").stdout.strip() == "other note"
+
+
+def test_reset_without_remote_does_not_touch_the_forest(tmp_path):
+    store = Store(tmp_path / "forest", tmp_path / "settings.json")
+    result = git_sync.reset(store)
+    assert result["status"] == "no-remote"
+    assert not (store.nodes / ".git").exists()

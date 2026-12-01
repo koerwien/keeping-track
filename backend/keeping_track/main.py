@@ -370,6 +370,14 @@ def create_app(
             git_sync.save_credential, store, body.username, body.password
         )
 
+    @app.post("/api/sync/reset")
+    async def reset_notes():
+        """Discard local changes and match the remote. The UI confirms
+        first; the broadcast re-reads the rewritten notes everywhere."""
+        result = await asyncio.to_thread(git_sync.reset, store)
+        await broadcast({"type": "changed", "stems": []})
+        return result
+
     @app.get("/api/zip")
     async def zip_notes():
         """The whole corpus as one zip download: every note in the

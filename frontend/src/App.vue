@@ -50,6 +50,7 @@ const {
   saveRemote: saveSyncRemote,
   syncNow,
   saveCredential: saveSyncCredential,
+  resetNotes: resetSyncNotes,
 } = useSync({ flushSave })
 
 function setNode(data) {
@@ -313,6 +314,7 @@ onBeforeUnmount(() => {
       @save-sync-remote="saveSyncRemote"
       @sync-now="syncNow"
       @save-sync-credential="saveSyncCredential"
+      @reset-notes="resetSyncNotes"
       @remove-forest="removeForest"
       @open-dir="openDir"
     />

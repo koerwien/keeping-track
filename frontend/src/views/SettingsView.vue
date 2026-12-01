@@ -31,6 +31,7 @@ const emit = defineEmits([
   'save-sync-remote',
   'sync-now',
   'save-sync-credential',
+  'reset-notes',
 ])
 </script>
 
@@ -183,6 +184,7 @@ const emit = defineEmits([
       @save-remote="emit('save-sync-remote')"
       @sync-now="emit('sync-now')"
       @save-credential="(username, password) => emit('save-sync-credential', username, password)"
+      @reset-notes="emit('reset-notes')"
     />
 
     <div class="setting-row">

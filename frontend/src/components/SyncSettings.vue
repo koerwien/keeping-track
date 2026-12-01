@@ -3,17 +3,25 @@
 // explicit push. settings.json itself stays local and is never committed.
 // a sync that comes back auth-required opens the credential form here —
 // the token goes to the OS keychain, never into a file.
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import InfoTip from '../InfoTip.vue'
 
-defineProps({
+const props = defineProps({
   status: { type: Object, default: null },
   busy: { type: Boolean, default: false },
   message: { type: String, default: '' },
   remote: { type: String, default: '' },
   authRequired: { type: Object, default: null },
 })
-const emit = defineEmits(['update:remote', 'save-remote', 'sync-now', 'save-credential'])
+const emit = defineEmits(['update:remote', 'save-remote', 'sync-now', 'save-credential', 'reset-notes'])
+
+// the button's tooltip says what this sync will do: a dirty forest gets
+// its notes committed; a clean one only pulls (and pushes nothing new)
+const syncTitle = computed(() => {
+  if (!props.status?.has_remote) return 'save a remote first'
+  if (props.status.dirty) return 'commit local notes, pull, then push'
+  return 'pull remote notes, then push'
+})
 
 const credentialUsername = ref('')
 const credentialToken = ref('')
@@ -39,7 +47,8 @@ function submitCredential() {
           repo holds only the notes. Nothing is pushed until you press
           sync: one batch of edits makes one commit. Remote changes are
           also pulled on startup; a conflict stops and asks for a
-          terminal instead of overwriting notes.
+          terminal instead of overwriting notes. Reset discards local
+          changes and matches the remote instead.
         </InfoTip>
       </span>
       <div class="sync-actions">
@@ -57,12 +66,19 @@ function submitCredential() {
           @click="emit('save-remote')"
         >save</button>
         <button
-          v-if="status?.dirty"
+          v-if="status?.dirty || status?.behind"
           class="btn"
           :disabled="busy || !status?.has_remote"
-          :title="status?.has_remote ? 'commit local notes, pull, then push' : 'save a remote first'"
+          :title="syncTitle"
           @click="emit('sync-now')"
         >{{ busy ? 'working …' : '⇅ sync now' }}</button>
+        <button
+          v-if="status?.dirty || status?.behind"
+          class="btn danger"
+          :disabled="busy"
+          title="discard local changes and reset the notes to the remote state"
+          @click="emit('reset-notes')"
+        >⟲ reset</button>
       </div>
     </div>
 
@@ -105,7 +121,7 @@ function submitCredential() {
         <span v-if="status.ahead">{{ status.ahead }} to push</span>
         <span v-if="status.behind">{{ status.behind }} to pull</span>
       </template>
-      <span v-if="message && !status?.dirty">{{ message }}</span>
+      <span v-if="message && !status?.dirty && !status?.behind">{{ message }}</span>
     </div>
 
     <hr class="settings-sep" />

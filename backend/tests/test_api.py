@@ -176,6 +176,12 @@ def test_sync_credential_endpoint(client, tmp_path):
     ).status_code == 400
 
 
+def test_sync_reset_endpoint(client):
+    r = client.post("/api/sync/reset")
+    assert r.status_code == 200
+    assert r.json()["status"] == "no-remote"
+
+
 def test_capture_todo_preference_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     r = client.put("/api/preferences/capture_todo", json={"active": True})

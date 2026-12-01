@@ -55,6 +55,33 @@ export function useSync({ flushSave }) {
     await runSync()
   })
 
+  // the reset discards everything the remote does not have; it confirms
+  // the way a delete does — what goes, and that it cannot be undone
+  function confirmReset() {
+    const extra = status.value?.ahead
+      ? '\n\nUnpushed commits go too.'
+      : ''
+    return confirm(
+      'Reset the notes to the remote state?\n\n' +
+        'Local changes are discarded, and new notes not on the remote go too.' +
+        extra +
+        '\n\nThis cannot be undone.'
+    )
+  }
+
+  const resetNotes = loud(async () => {
+    if (!confirmReset()) return
+    busy.value = true
+    try {
+      const result = await api.resetNotes()
+      status.value = result
+      message.value = result.message || result.status
+      authRequired.value = result.status === 'auth-required' ? result : null
+    } finally {
+      busy.value = false
+    }
+  })
+
   return {
     status,
     busy,
@@ -65,5 +92,6 @@ export function useSync({ flushSave }) {
     saveRemote,
     syncNow,
     saveCredential,
+    resetNotes,
   }
 }

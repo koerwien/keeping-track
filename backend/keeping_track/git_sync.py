@@ -322,6 +322,42 @@ def sync(store: Store) -> dict:
     }
 
 
+def reset(store: Store) -> dict:
+    """Reset the forest's notes to the remote state: local changes,
+    new notes, and unpushed commits are discarded. The UI confirms
+    before calling this — it is destructive by design."""
+    remote = store.get_remote()
+    if not remote:
+        return {
+            "status": "no-remote",
+            "message": "no remote for this forest",
+            **_basic_state(None),
+        }
+    path = store.nodes
+    _ensure_repo(path)
+    _origin(path, remote)
+    host = _host(remote)
+    if host and not _has_stored_credential(path, host):
+        return {"status": "auth-required", "host": host, **status(store)}
+    _run(path, "fetch", "origin")
+    branch = _branch(path)
+    if _run(
+        path, "ls-remote", "--exit-code", "--heads", "origin", branch, check=False
+    ).returncode:
+        return {
+            "status": "no-remote-branch",
+            "message": "the remote has no notes yet — nothing to reset to",
+            **status(store),
+        }
+    _run(path, "reset", "--hard", f"origin/{branch}")
+    _run(path, "clean", "-f", "--", "*.txt")
+    return {
+        "status": "reset",
+        "message": "notes reset to the remote state",
+        **status(store),
+    }
+
+
 def startup_pull(store: Store) -> dict:
     """Pull the current forest on launch — but never over local changes."""
     remote = store.get_remote()
