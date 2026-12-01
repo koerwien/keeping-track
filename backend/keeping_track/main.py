@@ -62,6 +62,11 @@ class RemoteBody(BaseModel):
     remote: str | None = None
 
 
+class CredentialBody(BaseModel):
+    username: str
+    password: str
+
+
 class RenameBody(BaseModel):
     name: str
 
@@ -356,6 +361,14 @@ def create_app(
         result = await asyncio.to_thread(git_sync.sync, store)
         await broadcast({"type": "changed", "stems": []})
         return result
+
+    @app.post("/api/sync/credential")
+    async def save_sync_credential(body: CredentialBody):
+        """Store the token in the OS keychain via git's helper; the
+        frontend then re-runs the sync with it. The body is never logged."""
+        return await asyncio.to_thread(
+            git_sync.save_credential, store, body.username, body.password
+        )
 
     @app.get("/api/zip")
     async def zip_notes():

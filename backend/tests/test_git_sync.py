@@ -133,3 +133,53 @@ def test_conflict_aborts_the_rebase_and_reports_it(forest):
     assert not (store.nodes / ".git" / "rebase-merge").exists()
     assert not (store.nodes / ".git" / "rebase-apply").exists()
     assert "remote version" in git(remote, "show", "main:root.txt").stdout
+
+
+# a host nothing ever stores a credential for, so credential fill fails
+# on every machine — the pre-check's answer does not depend on the keychain
+FAKE_HOST_REMOTE = "https://kt-credential-test.invalid/example.git"
+
+
+def https_forest(tmp_path):
+    store = Store(tmp_path / "forest", tmp_path / "settings.json")
+    store.set_remote(FAKE_HOST_REMOTE)
+    git_sync.configure(store)
+    return store
+
+
+def test_sync_https_remote_without_credential_asks_for_auth(tmp_path):
+    store = https_forest(tmp_path)
+    store.capture(None, "root")
+
+    result = git_sync.sync(store)
+    assert result["status"] == "auth-required"
+    assert result["host"] == "kt-credential-test.invalid"
+    # the sync stopped before the network: nothing was committed
+    assert git(store.nodes, "rev-parse", "--verify", "HEAD", check=False).returncode != 0
+
+
+def test_save_credential_stores_the_token_and_lets_the_sync_proceed(tmp_path):
+    store = https_forest(tmp_path)
+    store.capture(None, "root")
+    # an empty helper resets the inherited ones — the token goes to this
+    # file only, never to the tester's real keychain
+    creds = tmp_path / "credentials"
+    git(store.nodes, "config", "credential.helper", "")
+    git(store.nodes, "config", "--add", "credential.helper", f"store --file={creds}")
+
+    result = git_sync.save_credential(store, "tester", "tok-123")
+    assert result["is_repo"] is True
+    assert "tester" in creds.read_text()
+    assert "tok-123" in creds.read_text()
+
+    # the stored credential satisfies the pre-check: the sync now gets as
+    # far as the network (the fake host), not the credential prompt
+    with pytest.raises(git_sync.SyncError):
+        git_sync.sync(store)
+    assert git(store.nodes, "rev-parse", "--verify", "HEAD").returncode == 0
+
+
+def test_save_credential_requires_username_and_password(tmp_path):
+    store = https_forest(tmp_path)
+    with pytest.raises(ValueError):
+        git_sync.save_credential(store, "", "tok-123")

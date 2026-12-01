@@ -1,6 +1,9 @@
 <script setup>
 // the git row on the settings page: one remote per forest, and one
 // explicit push. settings.json itself stays local and is never committed.
+// a sync that comes back auth-required opens the credential form here —
+// the token goes to the OS keychain, never into a file.
+import { ref } from 'vue'
 import InfoTip from '../InfoTip.vue'
 
 defineProps({
@@ -8,8 +11,20 @@ defineProps({
   busy: { type: Boolean, default: false },
   message: { type: String, default: '' },
   remote: { type: String, default: '' },
+  authRequired: { type: Object, default: null },
 })
-const emit = defineEmits(['update:remote', 'save-remote', 'sync-now'])
+const emit = defineEmits(['update:remote', 'save-remote', 'sync-now', 'save-credential'])
+
+const credentialUsername = ref('')
+const credentialToken = ref('')
+
+function submitCredential() {
+  const username = credentialUsername.value.trim()
+  if (!username || !credentialToken.value) return
+  emit('save-credential', username, credentialToken.value)
+  credentialUsername.value = ''
+  credentialToken.value = ''
+}
 </script>
 
 <template>
@@ -42,11 +57,44 @@ const emit = defineEmits(['update:remote', 'save-remote', 'sync-now'])
           @click="emit('save-remote')"
         >save</button>
         <button
+          v-if="status?.dirty"
           class="btn"
           :disabled="busy || !status?.has_remote"
           :title="status?.has_remote ? 'commit local notes, pull, then push' : 'save a remote first'"
           @click="emit('sync-now')"
         >{{ busy ? 'working …' : '⇅ sync now' }}</button>
+      </div>
+    </div>
+
+    <div v-if="authRequired" class="credential-form">
+      <span class="credential-hint">
+        {{ authRequired.host }} needs a login before syncing. Enter your
+        username and a <b>personal access token</b> — GitHub no longer
+        accepts the account password, and a 2FA code is never asked here.
+        The token is stored in the OS keychain.
+      </span>
+      <div class="sync-actions">
+        <input
+          class="remote-input"
+          v-model="credentialUsername"
+          placeholder="username"
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <input
+          class="remote-input"
+          v-model="credentialToken"
+          type="password"
+          placeholder="personal access token"
+          autocomplete="off"
+          @keyup.enter="submitCredential"
+        />
+        <button
+          class="btn"
+          :disabled="busy || !credentialUsername.trim() || !credentialToken"
+          title="store the token in the OS keychain, then sync"
+          @click="submitCredential"
+        >store &amp; sync</button>
       </div>
     </div>
 
@@ -57,7 +105,7 @@ const emit = defineEmits(['update:remote', 'save-remote', 'sync-now'])
         <span v-if="status.ahead">{{ status.ahead }} to push</span>
         <span v-if="status.behind">{{ status.behind }} to pull</span>
       </template>
-      <span v-if="message">{{ message }}</span>
+      <span v-if="message && !status?.dirty">{{ message }}</span>
     </div>
 
     <hr class="settings-sep" />

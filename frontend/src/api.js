@@ -55,4 +55,6 @@ export const api = {
   syncStatus: () => request('/api/sync/status'),
   setSyncRemote: (remote) => request('/api/sync/remote', json('POST', { remote })),
   syncNow: () => request('/api/sync', { method: 'POST' }),
+  saveCredential: (username, password) =>
+    request('/api/sync/credential', json('POST', { username, password })),
 }

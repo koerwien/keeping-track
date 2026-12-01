@@ -4,12 +4,15 @@ Only the notes and .gitattributes are tracked. settings.json stays local —
 it holds the forest's remote URL alongside its preferences, but is never
 committed. Pushing is explicit; pulling happens on startup and as part of
 an explicit sync. Conflicts abort the rebase and are reported, never
-resolved by guessing.
+resolved by guessing. Credentials live in the OS keychain via git's
+credential helper: a sync with none stored reports auth-required, and the
+UI hands one over — never a terminal prompt, never settings.json.
 """
 from __future__ import annotations
 
 import os
 import subprocess
+import urllib.parse
 from pathlib import Path
 
 from .store import Store
@@ -24,9 +27,19 @@ class SyncError(RuntimeError):
     """A git operation failed in a way the UI must report out loud."""
 
 
-def _run(path: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _run(
+    path: Path, *args: str, check: bool = True, input: str | None = None
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"  # never hang on an interactive login
+    # nor on a GUI prompt: editors plant askpass handlers in the
+    # environment (VS Code's GIT_ASKPASS hangs forever when nothing
+    # answers it). Empty means unset — git fails loudly instead.
+    env["GIT_ASKPASS"] = ""
+    env["SSH_ASKPASS"] = ""
+    env["GIT_CONFIG_COUNT"] = "1"
+    env["GIT_CONFIG_KEY_0"] = "core.askpass"
+    env["GIT_CONFIG_VALUE_0"] = ""
     result = subprocess.run(
         ["git", "-C", str(path), *args],
         capture_output=True,
@@ -34,6 +47,7 @@ def _run(path: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
         encoding="utf-8",
         errors="replace",
         env=env,
+        input=input,
     )
     if check and result.returncode:
         detail = (result.stderr or result.stdout or f"git {args[0]} failed").strip()
@@ -223,6 +237,55 @@ def _push(path: Path) -> None:
     _run(path, *args)
 
 
+def _host(remote: str) -> str | None:
+    """The https host of the remote — None for anything else: ssh remotes
+    use keys, not stored credentials."""
+    if not remote.startswith("https://"):
+        return None
+    return urllib.parse.urlsplit(remote).hostname
+
+
+def _has_stored_credential(path: Path, host: str) -> bool:
+    """Ask git's credential machinery whether a helper holds a token for
+    this host. Fill wants to prompt when nothing is stored — terminal
+    prompts stay disabled, so 'nothing stored' is a non-zero exit. This
+    reads the exit code, never git's (localized) prose; stdout may hold
+    the secret and is discarded."""
+    result = _run(
+        path,
+        "credential",
+        "fill",
+        check=False,
+        input=f"protocol=https\nhost={host}\n\n",
+    )
+    return result.returncode == 0
+
+
+def save_credential(store: Store, username: str, password: str) -> dict:
+    """Store a token in the OS keychain via git's credential helper —
+    handed over on stdin, never on the command line, and never written
+    to settings.json or a log. A follow-up fill proves a helper took it,
+    so a missing credential helper fails loudly here, not at the sync."""
+    remote = store.get_remote()
+    host = _host(remote or "")
+    if not host:
+        raise ValueError("no https remote to store a credential for")
+    if not username or not password:
+        raise ValueError("username and password are required")
+    _run(
+        store.nodes,
+        "credential",
+        "approve",
+        input=(
+            f"protocol=https\nhost={host}\n"
+            f"username={username}\npassword={password}\n"
+        ),
+    )
+    if not _has_stored_credential(store.nodes, host):
+        raise SyncError("no credential helper configured — the token was not stored")
+    return status(store)
+
+
 def sync(store: Store) -> dict:
     """Explicit sync: stage the notes, one commit for the batch, pull, push."""
     remote = store.get_remote()
@@ -235,6 +298,14 @@ def sync(store: Store) -> dict:
     path = store.nodes
     _ensure_repo(path)
     _origin(path, remote)
+    host = _host(remote)
+    if host and not _has_stored_credential(path, host):
+        return {
+            "status": "auth-required",
+            "message": f"no stored credential for {host}",
+            "host": host,
+            **status(store),
+        }
     changed, staged = _stage(path)
     committed = False
     if changed:
@@ -258,6 +329,9 @@ def startup_pull(store: Store) -> dict:
         return {"status": "skipped", **_basic_state(None)}
     if repo_root(store.nodes) is None:
         return {"status": "skipped", **_basic_state(remote)}
+    host = _host(remote)
+    if host and not _has_stored_credential(store.nodes, host):
+        return {"status": "auth-required", "host": host, **status(store)}
     if status(store)["dirty"]:
         return {
             "status": "skipped-dirty",

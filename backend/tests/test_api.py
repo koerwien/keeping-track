@@ -159,6 +159,23 @@ def test_sync_status_remote_and_explicit_sync(client, tmp_path):
     assert client.post("/api/sync/remote", json={"remote": None}).json()["has_remote"] is False
 
 
+def test_sync_credential_endpoint(client, tmp_path):
+    client.post(
+        "/api/sync/remote",
+        json={"remote": "https://kt-credential-test.invalid/example.git"},
+    )
+    # nothing stored yet: the sync asks for credentials instead of failing
+    r = client.post("/api/sync")
+    assert r.status_code == 200
+    assert r.json()["status"] == "auth-required"
+    assert r.json()["host"] == "kt-credential-test.invalid"
+
+    # empty fields are a loud 400, and the stored token never echoes back
+    assert client.post(
+        "/api/sync/credential", json={"username": "", "password": "tok"}
+    ).status_code == 400
+
+
 def test_capture_todo_preference_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     r = client.put("/api/preferences/capture_todo", json={"active": True})

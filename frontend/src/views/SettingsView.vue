@@ -15,6 +15,7 @@ defineProps({
   syncBusy: { type: Boolean, default: false },
   syncMessage: { type: String, default: '' },
   syncRemote: { type: String, default: '' },
+  syncAuthRequired: { type: Object, default: null },
 })
 const emit = defineEmits([
   'leave',
@@ -29,6 +30,7 @@ const emit = defineEmits([
   'update:sync-remote',
   'save-sync-remote',
   'sync-now',
+  'save-sync-credential',
 ])
 </script>
 
@@ -176,9 +178,11 @@ const emit = defineEmits([
       :busy="syncBusy"
       :message="syncMessage"
       :remote="syncRemote"
+      :auth-required="syncAuthRequired"
       @update:remote="emit('update:sync-remote', $event)"
       @save-remote="emit('save-sync-remote')"
       @sync-now="emit('sync-now')"
+      @save-credential="(username, password) => emit('save-sync-credential', username, password)"
     />
 
     <div class="setting-row">

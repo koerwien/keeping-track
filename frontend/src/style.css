@@ -792,6 +792,22 @@ a.btn {
   margin-right: 12px;
 }
 
+.credential-form {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--base-bg);
+}
+
+.credential-hint {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
 /* the folder browser modal (backend-driven filesystem walk) */
 .modal-veil {
   position: fixed;

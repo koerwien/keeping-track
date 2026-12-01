@@ -45,9 +45,11 @@ const {
   busy: syncBusy,
   message: syncMessage,
   remote: syncRemote,
+  authRequired: syncAuthRequired,
   refresh: refreshSync,
   saveRemote: saveSyncRemote,
   syncNow,
+  saveCredential: saveSyncCredential,
 } = useSync({ flushSave })
 
 function setNode(data) {
@@ -234,6 +236,8 @@ async function refresh() {
     setNode(data)
   } else if (view.value === 'home') {
     await refreshHome()
+  } else if (view.value === 'settings') {
+    await refreshSync() // the sync button tracks the dirty notes
   }
 }
 const { connectWs, closeWs } = useWebsocket(refresh)
@@ -297,6 +301,7 @@ onBeforeUnmount(() => {
       :sync-busy="syncBusy"
       :sync-message="syncMessage"
       :sync-remote="syncRemote"
+      :sync-auth-required="syncAuthRequired"
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
@@ -307,6 +312,7 @@ onBeforeUnmount(() => {
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
       @sync-now="syncNow"
+      @save-sync-credential="saveSyncCredential"
       @remove-forest="removeForest"
       @open-dir="openDir"
     />
