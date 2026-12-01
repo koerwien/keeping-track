@@ -699,21 +699,29 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
     return True
 
 
-_LAUNCHER_C = """\
-#include <libgen.h>
-#include <limits.h>
-#include <mach-o/dyld.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
+_LAUNCHER_OBJC = """\
+#import <AppKit/AppKit.h>
+#import <libgen.h>
+#import <limits.h>
+#import <mach-o/dyld.h>
+#import <stdio.h>
+#import <stdlib.h>
+#import <unistd.h>
 
 /* A GUI launch needs a real executable identity: with a shell script
    as the bundle's executable, macOS sees /bin/sh and never attributes
    the process to the app — TCC grants on the app (Full Disk Access,
    Files and Folders) never apply, and the first access into the
    protected ~/Documents dies with an invisible EPERM. This trampoline
-   execs the launch script next to it. */
+   execs the launch script next to it.
+
+   It also reports the launch as finished first: the launch script runs
+   kt and exits after a few seconds, and a process that never runs a
+   GUI event loop leaves LaunchServices waiting for one that never
+   comes — the dock icon bounces forever, and clicking it again resets
+   the bounce but relaunches kt, opening a second tab. */
 int main(int argc, char **argv) {
+    [[NSApplication sharedApplication] finishLaunching];
     char self[PATH_MAX + 1];
     uint32_t size = sizeof(self);
     if (_NSGetExecutablePath(self, &size) != 0) return 1;
@@ -736,10 +744,10 @@ def _compile_launcher(executable: Path) -> bool:
     if cc is None:
         return False
     with tempfile.TemporaryDirectory() as tmp:
-        source = Path(tmp) / "launcher.c"
-        source.write_text(_LAUNCHER_C, encoding="utf-8")
+        source = Path(tmp) / "launcher.m"
+        source.write_text(_LAUNCHER_OBJC, encoding="utf-8")
         result = subprocess.run(
-            [cc, "-o", str(executable), str(source)],
+            [cc, "-framework", "AppKit", "-o", str(executable), str(source)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -756,9 +764,31 @@ def _compile_launcher(executable: Path) -> bool:
         return True
 
 
-def _create_macos_app(path: Path, kt: Path) -> bool:
-    if path.exists():
+def _is_our_launch_icon(path: Path) -> bool:
+    """True for an icon this launcher generated (recorded in the manifest)."""
+    manifest = _launch_manifest()
+    if not manifest.exists():
         return False
+    try:
+        return str(path.resolve()) in manifest.read_text(
+            encoding="utf-8"
+        ).splitlines()
+    except OSError:
+        return False
+
+
+def _create_macos_app(path: Path, kt: Path) -> bool:
+    executable = path / "Contents" / "MacOS" / "keeping-track"
+    if path.exists():
+        # a generated icon belongs to this clone: when the launcher core
+        # is newer than the compiled bundle, the trampoline changed —
+        # regenerate it. a foreign keeping-track.app stays untouched.
+        fresh = executable.is_file() and executable.stat().st_mtime > (
+            REPO / "bin" / "kt.py"
+        ).stat().st_mtime
+        if not _is_our_launch_icon(path) or fresh:
+            return False
+        shutil.rmtree(path, ignore_errors=True)
     macos = path / "Contents" / "MacOS"
     macos.mkdir(parents=True, exist_ok=True)
     launch = macos / "launch"
