@@ -37,6 +37,10 @@ PREFERENCE_KEYS = (
 SETTLE_DELAY = 240
 CLOSE_GRACE = 15
 
+# a read-only fetch now and then keeps the behind count honest; it never
+# pulls, commits, or pushes. KT_FETCH_SECONDS exists for tuning and tests.
+FETCH_SECONDS = max(30, int(os.environ.get("KT_FETCH_SECONDS", "300")))
+
 
 # request bodies — module-level so FastAPI can resolve the annotations
 class ProseBody(BaseModel):
@@ -132,8 +136,9 @@ def create_app(
     async def lifespan(_: FastAPI):
         app.state.watcher_task = asyncio.create_task(watch_loop())
         app.state.pull_task = asyncio.create_task(startup_pull())
+        app.state.fetch_task = asyncio.create_task(fetch_loop())
         yield
-        for task in (app.state.watcher_task, app.state.pull_task):
+        for task in (app.state.watcher_task, app.state.pull_task, app.state.fetch_task):
             task.cancel()
         # the machine is going down, or the launcher is stopping us: one
         # last quiet sync, bounded by how long the OS gives us
@@ -191,6 +196,22 @@ def create_app(
             return  # a bad remote must not stop the app from starting
         if result.get("pulled"):
             await broadcast({"type": "changed", "stems": []})
+
+    async def fetch_loop() -> None:
+        """Refresh the remote-tracking refs now and then, so settings can
+        say how far the forest is behind. Fetch only: nothing is pulled,
+        committed, or pushed behind the user's back."""
+        last_behind = 0
+        while True:
+            await asyncio.sleep(FETCH_SECONDS)
+            try:
+                state = await asyncio.to_thread(git_sync.fetch, store)
+            except Exception:
+                continue  # an unreachable remote stays quiet until asked
+            behind = int(state.get("behind") or 0)
+            if behind != last_behind:
+                last_behind = behind
+                await broadcast({"type": "sync", "behind": behind})
 
     async def run_auto_sync(trigger: str, target: Store | None = None) -> None:
         """One quiet automatic sync: silent on failure, its result recorded

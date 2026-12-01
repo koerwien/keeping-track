@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-12-01
 
+**66. Background fetch keeps the behind count fresh**
+A server-side loop fetches origin for the current forest every few
+minutes (`KT_FETCH_SECONDS`, default 300). Fetch is read-only: no
+commit, no pull, no push. When the behind count changes, a `sync`
+WebSocket event makes settings re-read the status without touching the
+remote draft. A dirty startup forest now fetches too, so settings can
+show it is behind even while the startup pull is skipped. A shared
+lock serializes fetch with sync and reset.
+
 **65. v0.6.0**
 The drag-onto-prose feature and the macOS launch-icon overhaul (real
 icon, carried PATH, binary trampoline, loud failures) ship together.

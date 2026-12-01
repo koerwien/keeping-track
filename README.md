@@ -154,7 +154,11 @@ optional git remote, plus the launcher's instance token) sits in
 
 A forest can also be its own git repo with a remote, configured in
 settings. The notes and `.gitattributes` are versioned there;
-`settings.json` never is. Nothing is pushed automatically: **⇅ sync
-now** makes one commit for the current batch, rebases on the remote and
-pushes. Remote changes are pulled on startup; a dirty forest is skipped
-and a conflict stops with a loud error instead of overwriting notes.
+`settings.json` never is. **⇅ sync now** makes one commit for the
+current batch, rebases on the remote and pushes. With `auto_sync` on,
+the same sync also runs quietly after edits settle, after the last tab
+closes, and on shutdown. Remote changes are pulled on startup; a dirty
+forest is skipped and a conflict stops with a loud error instead of
+overwriting notes. A read-only fetch runs in the background every few
+minutes, so settings can show how many commits the remote has that this
+forest does not.

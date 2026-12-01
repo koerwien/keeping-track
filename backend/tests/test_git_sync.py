@@ -87,6 +87,37 @@ def test_sync_pulls_changes_from_the_remote(forest):
     assert store.exists("from-other")
 
 
+def test_fetch_reports_behind_without_pulling(forest):
+    store, remote = forest
+    store.capture(None, "root")
+    git_sync.sync(store)
+
+    clone = store.nodes.parent / "other"
+    subprocess.run(["git", "clone", str(remote), str(clone)], check=True, capture_output=True)
+    (clone / "from-other.txt").write_text("hello\n", encoding="utf-8")
+    commit(clone, "other note")
+    git(clone, "push")
+
+    result = git_sync.fetch(store)
+    assert result["has_remote"] is True
+    assert result["behind"] == 1
+    assert result["ahead"] == 0
+    # read-only: the note is still not in the forest until an explicit sync
+    assert not (store.nodes / "from-other.txt").exists()
+
+    pulled = git_sync.sync(store)
+    assert pulled["pulled"] is True
+    assert (store.nodes / "from-other.txt").exists()
+    assert git_sync.fetch(store)["behind"] == 0
+
+
+def test_fetch_without_remote_does_not_touch_the_forest(tmp_path):
+    store = Store(tmp_path / "forest", tmp_path / "settings.json")
+    result = git_sync.fetch(store)
+    assert result["has_remote"] is False
+    assert not (store.nodes / ".git").exists()
+
+
 def test_startup_pull_skips_a_dirty_forest(forest):
     store, remote = forest
     store.capture(None, "root")
@@ -101,6 +132,7 @@ def test_startup_pull_skips_a_dirty_forest(forest):
     (store.nodes / "local.txt").write_text("unsynced\n", encoding="utf-8")
     result = git_sync.startup_pull(store)
     assert result["status"] == "skipped-dirty"
+    assert result["behind"] == 1  # a read-only fetch still ran
     assert not (store.nodes / "from-other.txt").exists()
 
     # after a sync everything is clean and the next launch pulls normally

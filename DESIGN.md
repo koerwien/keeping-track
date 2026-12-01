@@ -398,17 +398,23 @@ work that the app only *follows* (via the watcher), never performs.
 ### 4.2 Git sync
 
 A forest may have a remote, configured in settings, or none at all.
-Pushing is **explicit**: the sync button first flushes pending prose,
+**⇅ sync now** is the explicit route: it first flushes pending prose,
 stages only `*.txt` and `.gitattributes`, and makes one commit for the
 whole batch (`notes: update …`) — a fresh repo's first commit is just
-`notes: repo setup`. No timer, no per-keystroke commits, no
-position-only commits: `last_position` stays in the local
-`settings.json`. Then it rebases local commits on the remote and
-pushes. Remote changes are also pulled once on startup, but a dirty
-forest is skipped until the user syncs. A conflict aborts the rebase,
-keeps the local commit, and reports the problem loudly — resolution is
-a terminal job, never a guess by the app. `.gitattributes` pins
-`*.txt` to LF so Windows checkouts do not manufacture diffs.
+`notes: repo setup`. Then it rebases local commits on the remote and
+pushes. With the per-forest `auto_sync` toggle on, the same sync also
+runs quietly after an editing burst settles, after the last browser tab
+closes, and on shutdown — silent on failure, never guessing through a
+conflict. No per-keystroke commits, no position-only commits:
+`last_position` stays in the local `settings.json`. Remote changes are
+also pulled once on startup, but a dirty forest is skipped until the
+user syncs. A read-only `fetch` runs in the background every few
+minutes — it only refreshes the remote-tracking refs, so settings can
+report how far behind the forest is; it never pulls, commits, or pushes.
+A conflict aborts the rebase, keeps the local commit, and reports the
+problem loudly — resolution is a terminal job, never a guess by the app.
+`.gitattributes` pins `*.txt` to LF so Windows checkouts do not
+manufacture diffs.
 
 ## 5. Non-goals (V1, deliberately absent)
 
@@ -421,8 +427,10 @@ a terminal job, never a guess by the app. `.gitattributes` pins
   the app renders nothing.
 - No folders, no nesting, no timestamps *in* files (mtime is read
   for home order, never written). No multi-user, auth, or mobile.
-  **Sync is deliberately manual:** push only on an explicit sync,
-  pull on startup; no background commits, no conflict guessing.
+  **Sync is explicit, with optional quiet autosync:** the user can
+  always sync manually; when `auto_sync` is on, settle/close/shutdown
+  syncs run the same operation quietly. A background *fetch* only
+  refreshes the behind count; no conflict guessing.
 
 ## 6. Deferred ideas (not rejected)
 

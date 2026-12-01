@@ -48,6 +48,7 @@ const {
   remoteDirty: syncRemoteDirty,
   authRequired: syncAuthRequired,
   refresh: refreshSync,
+  refreshStatus: refreshSyncStatus,
   saveRemote: saveSyncRemote,
   resetRemote: resetSyncRemote,
   syncNow,
@@ -259,7 +260,11 @@ function followStem(stem) {
     goHome()
   }
 }
-const { connectWs, closeWs, announceStem } = useWebsocket(refresh, followStem)
+const { connectWs, closeWs, announceStem } = useWebsocket(
+  refresh,
+  followStem,
+  refreshSyncStatus,
+)
 
 onMounted(async () => {
   connectWs()

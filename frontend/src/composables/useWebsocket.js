@@ -1,7 +1,9 @@
-// websocket push: external edits re-render the view, and navigation
+// websocket push: external edits re-render the view, navigation
 // announcements are followed — every tab lands on the node the last
-// navigation opened. reconnects 1.5s after a drop (e.g. a server restart)
-export function useWebsocket(refresh, follow) {
+// navigation opened — and a sync event only re-reads the git state
+// (the background fetch saw a different behind count). reconnects 1.5s
+// after a drop (e.g. a server restart)
+export function useWebsocket(refresh, follow, sync) {
   let ws = null
 
   function connectWs() {
@@ -14,6 +16,7 @@ export function useWebsocket(refresh, follow) {
         return
       }
       if (message.type === 'navigated') follow(message.stem)
+      else if (message.type === 'sync') sync?.()
       else refresh()
     }
     ws.onclose = () => setTimeout(connectWs, 1500)

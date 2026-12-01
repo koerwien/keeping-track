@@ -18,11 +18,15 @@ const props = defineProps({
 const emit = defineEmits(['update:remote', 'save-remote', 'reset-remote', 'sync-now', 'save-credential', 'reset-notes', 'toggle-auto-sync'])
 
 // the button's tooltip says what this sync will do: a dirty forest gets
-// its notes committed; a clean one only pulls (and pushes nothing new)
+// its notes committed; a behind forest pulls the remote's commits
 const syncTitle = computed(() => {
-  if (!props.status?.has_remote) return 'save a remote first'
-  if (props.status.dirty) return 'commit local notes, pull, then push'
-  return 'pull remote notes, then push'
+  const status = props.status
+  if (!status?.has_remote) return 'save a remote first'
+  const parts = []
+  if (status.dirty) parts.push('commit local notes')
+  if (status.behind) parts.push(`pull ${status.behind} remote commit(s)`)
+  if (!parts.length) parts.push('pull remote notes')
+  return parts.join(', ') + ', then push'
 })
 
 const credentialUsername = ref('')
@@ -78,10 +82,11 @@ function submitCredential() {
         <button
           v-if="status?.dirty || status?.behind"
           class="btn"
+          :class="{ 'sync-due': status?.behind }"
           :disabled="busy || !status?.has_remote"
           :title="syncTitle"
           @click="emit('sync-now')"
-        >{{ busy ? 'working …' : '⇅ sync now' }}</button>
+        >{{ busy ? 'working …' : status?.behind ? `⇅ sync (${status.behind} to pull)` : '⇅ sync now' }}</button>
         <button
           v-if="status?.dirty || status?.behind"
           class="btn danger"
@@ -129,7 +134,9 @@ function submitCredential() {
         <span v-if="status.branch">{{ status.branch }}</span>
         <span v-if="status.dirty">local notes changed</span>
         <span v-if="status.ahead">{{ status.ahead }} to push</span>
-        <span v-if="status.behind">{{ status.behind }} to pull</span>
+        <span v-if="status.behind" class="sync-behind">
+          {{ status.behind }} new on the remote — sync to pull
+        </span>
       </template>
       <span v-if="message && !status?.dirty && !status?.behind">{{ message }}</span>
       <span v-if="status?.auto?.status === 'error'">auto · {{ status.auto.message }}</span>

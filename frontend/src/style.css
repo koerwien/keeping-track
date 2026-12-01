@@ -805,6 +805,17 @@ a.btn {
   margin-right: 12px;
 }
 
+.sync-state .sync-behind {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.btn.sync-due {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
 .auto-sync-row {
   margin-top: 10px;
 }

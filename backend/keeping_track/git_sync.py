@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 import urllib.parse
 from pathlib import Path
 
@@ -21,6 +22,11 @@ COMMIT_NAME = "keeping-track"
 COMMIT_EMAIL = "keeping-track@localhost"
 PATHSPECS = ("*.txt", ".gitattributes")
 GITATTRIBUTES = "*.txt text eol=lf\n"
+FETCH_TIMEOUT = 60  # seconds; a background fetch must not hang
+
+# One git mutation at a time: the background fetch and an explicit sync
+# share refs, and a fetch must never collide with a pull or a push.
+_LOCK = threading.Lock()
 
 
 class SyncError(RuntimeError):
@@ -28,7 +34,11 @@ class SyncError(RuntimeError):
 
 
 def _run(
-    path: Path, *args: str, check: bool = True, input: str | None = None
+    path: Path,
+    *args: str,
+    check: bool = True,
+    input: str | None = None,
+    timeout: float | None = None,
 ) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"  # never hang on an interactive login
@@ -40,15 +50,19 @@ def _run(
     env["GIT_CONFIG_COUNT"] = "1"
     env["GIT_CONFIG_KEY_0"] = "core.askpass"
     env["GIT_CONFIG_VALUE_0"] = ""
-    result = subprocess.run(
-        ["git", "-C", str(path), *args],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        env=env,
-        input=input,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(path), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=env,
+            input=input,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise SyncError(f"git {args[0]} timed out") from exc
     if check and result.returncode:
         detail = (result.stderr or result.stdout or f"git {args[0]} failed").strip()
         raise SyncError(detail)
@@ -136,13 +150,14 @@ def configure(store: Store) -> dict:
     """Apply the locally stored remote to the forest, init-ing if needed."""
     path = store.nodes
     remote = store.get_remote()
-    _ensure_repo(path)
-    _gitattributes(path)
-    if remote:
-        _origin(path, remote)
-    else:
-        if _run(path, "remote", "get-url", "origin", check=False).returncode == 0:
-            _run(path, "remote", "remove", "origin")
+    with _LOCK:
+        _ensure_repo(path)
+        _gitattributes(path)
+        if remote:
+            _origin(path, remote)
+        else:
+            if _run(path, "remote", "get-url", "origin", check=False).returncode == 0:
+                _run(path, "remote", "remove", "origin")
     return status(store)
 
 
@@ -237,6 +252,22 @@ def _push(path: Path) -> None:
     _run(path, *args)
 
 
+def fetch(store: Store) -> dict:
+    """Refresh origin's refs, read-only: no commit, no pull, no push. The
+    returned `behind` is only as fresh as this fetch. A remote without the
+    branch yet is not an error — there is simply nothing to be behind."""
+    remote = store.get_remote()
+    root = repo_root(store.nodes)
+    if not remote:
+        return _basic_state(None, root is not None)
+    if root is None:
+        return _basic_state(remote)
+    with _LOCK:
+        _origin(store.nodes, remote)
+        _run(store.nodes, "fetch", "origin", timeout=FETCH_TIMEOUT)
+    return status(store)
+
+
 def _host(remote: str) -> str | None:
     """The https host of the remote — None for anything else: ssh remotes
     use keys, not stored credentials."""
@@ -296,23 +327,24 @@ def sync(store: Store) -> dict:
             **_basic_state(None),
         }
     path = store.nodes
-    _ensure_repo(path)
-    _origin(path, remote)
-    host = _host(remote)
-    if host and not _has_stored_credential(path, host):
-        return {
-            "status": "auth-required",
-            "message": f"no stored credential for {host}",
-            "host": host,
-            **status(store),
-        }
-    changed, staged = _stage(path)
-    committed = False
-    if changed:
-        _commit(path, staged)
-        committed = True
-    pulled = _pull(path)
-    _push(path)
+    with _LOCK:
+        _ensure_repo(path)
+        _origin(path, remote)
+        host = _host(remote)
+        if host and not _has_stored_credential(path, host):
+            return {
+                "status": "auth-required",
+                "message": f"no stored credential for {host}",
+                "host": host,
+                **status(store),
+            }
+        changed, staged = _stage(path)
+        committed = False
+        if changed:
+            _commit(path, staged)
+            committed = True
+        pulled = _pull(path)
+        _push(path)
     return {
         "status": "synced",
         "committed": committed,
@@ -334,23 +366,24 @@ def reset(store: Store) -> dict:
             **_basic_state(None),
         }
     path = store.nodes
-    _ensure_repo(path)
-    _origin(path, remote)
-    host = _host(remote)
-    if host and not _has_stored_credential(path, host):
-        return {"status": "auth-required", "host": host, **status(store)}
-    _run(path, "fetch", "origin")
-    branch = _branch(path)
-    if _run(
-        path, "ls-remote", "--exit-code", "--heads", "origin", branch, check=False
-    ).returncode:
-        return {
-            "status": "no-remote-branch",
-            "message": "the remote has no notes yet — nothing to reset to",
-            **status(store),
-        }
-    _run(path, "reset", "--hard", f"origin/{branch}")
-    _run(path, "clean", "-f", "--", "*.txt")
+    with _LOCK:
+        _ensure_repo(path)
+        _origin(path, remote)
+        host = _host(remote)
+        if host and not _has_stored_credential(path, host):
+            return {"status": "auth-required", "host": host, **status(store)}
+        _run(path, "fetch", "origin")
+        branch = _branch(path)
+        if _run(
+            path, "ls-remote", "--exit-code", "--heads", "origin", branch, check=False
+        ).returncode:
+            return {
+                "status": "no-remote-branch",
+                "message": "the remote has no notes yet — nothing to reset to",
+                **status(store),
+            }
+        _run(path, "reset", "--hard", f"origin/{branch}")
+        _run(path, "clean", "-f", "--", "*.txt")
     return {
         "status": "reset",
         "message": "notes reset to the remote state",
@@ -368,16 +401,24 @@ def startup_pull(store: Store) -> dict:
     host = _host(remote)
     if host and not _has_stored_credential(store.nodes, host):
         return {"status": "auth-required", "host": host, **status(store)}
-    if status(store)["dirty"]:
+    state = status(store)
+    if state["dirty"]:
+        # no pull over local edits — but a read-only fetch still tells
+        # settings how far behind the remote is
+        try:
+            state = fetch(store)
+        except SyncError:
+            pass
         return {
             "status": "skipped-dirty",
             "message": "local notes changed — pull skipped until you sync",
-            **status(store),
+            **state,
         }
-    try:
-        pulled = _pull(store.nodes)
-    except SyncError as exc:
-        return {"status": "conflict", "message": str(exc), **status(store)}
+    with _LOCK:
+        try:
+            pulled = _pull(store.nodes)
+        except SyncError as exc:
+            return {"status": "conflict", "message": str(exc), **status(store)}
     return {
         "status": "pulled" if pulled else "up-to-date",
         "pulled": pulled,

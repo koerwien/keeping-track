@@ -23,17 +23,29 @@ export function useSync({ flushSave }) {
     remote.value = status.value?.remote || ''
   }
 
+  async function loadStatus() {
+    const previous = status.value?.remote || ''
+    status.value = await api.syncStatus()
+    // an in-progress edit — the draft differs from the remote it was
+    // loaded with — is never clobbered. an empty input is not an
+    // edit: a fresh tab just never met the saved remote yet.
+    if (remote.value === previous) remote.value = status.value.remote || ''
+  }
+
   async function refresh() {
     try {
-      const previous = status.value?.remote || ''
-      status.value = await api.syncStatus()
-      // an in-progress edit — the draft differs from the remote it was
-      // loaded with — is never clobbered. an empty input is not an
-      // edit: a fresh tab just never met the saved remote yet.
-      if (remote.value === previous) remote.value = status.value.remote || ''
+      await loadStatus()
     } catch (e) {
       message.value = e.message
     }
+  }
+
+  // a background-fetch event only changed `behind`: re-read the sync
+  // state quietly, without touching the message or an edited draft
+  async function refreshStatus() {
+    try {
+      await loadStatus()
+    } catch {}
   }
 
   const saveRemote = loud(async () => {
@@ -105,6 +117,7 @@ export function useSync({ flushSave }) {
     remoteDirty,
     authRequired,
     refresh,
+    refreshStatus,
     saveRemote,
     resetRemote,
     syncNow,
