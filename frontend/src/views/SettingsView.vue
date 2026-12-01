@@ -16,6 +16,7 @@ defineProps({
   syncMessage: { type: String, default: '' },
   syncRemote: { type: String, default: '' },
   syncAuthRequired: { type: Object, default: null },
+  autoSync: { type: Boolean, default: true },
 })
 const emit = defineEmits([
   'leave',
@@ -32,6 +33,7 @@ const emit = defineEmits([
   'sync-now',
   'save-sync-credential',
   'reset-notes',
+  'toggle-auto-sync',
 ])
 </script>
 
@@ -180,11 +182,13 @@ const emit = defineEmits([
       :message="syncMessage"
       :remote="syncRemote"
       :auth-required="syncAuthRequired"
+      :auto-sync="autoSync"
       @update:remote="emit('update:sync-remote', $event)"
       @save-remote="emit('save-sync-remote')"
       @sync-now="emit('sync-now')"
       @save-credential="(username, password) => emit('save-sync-credential', username, password)"
       @reset-notes="emit('reset-notes')"
+      @toggle-auto-sync="emit('toggle-auto-sync')"
     />
 
     <div class="setting-row">

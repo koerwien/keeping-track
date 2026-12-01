@@ -12,8 +12,9 @@ const props = defineProps({
   message: { type: String, default: '' },
   remote: { type: String, default: '' },
   authRequired: { type: Object, default: null },
+  autoSync: { type: Boolean, default: true },
 })
-const emit = defineEmits(['update:remote', 'save-remote', 'sync-now', 'save-credential', 'reset-notes'])
+const emit = defineEmits(['update:remote', 'save-remote', 'sync-now', 'save-credential', 'reset-notes', 'toggle-auto-sync'])
 
 // the button's tooltip says what this sync will do: a dirty forest gets
 // its notes committed; a clean one only pulls (and pushes nothing new)
@@ -122,6 +123,29 @@ function submitCredential() {
         <span v-if="status.behind">{{ status.behind }} to pull</span>
       </template>
       <span v-if="message && !status?.dirty && !status?.behind">{{ message }}</span>
+      <span v-if="status?.auto?.status === 'error'">auto · {{ status.auto.message }}</span>
+    </div>
+
+    <div class="setting-row auto-sync-row">
+      <span class="setting-text">
+        Automatic syncs
+        <InfoTip>
+          When on, the forest syncs quietly by itself: a few minutes
+          after the last edit, when you switch forests or the last
+          browser tab leaves, and when the app shuts down. Nothing
+          alerts — failures and conflicts surface here.
+        </InfoTip>
+      </span>
+      <button
+        class="switch"
+        :class="{ active: autoSync }"
+        role="switch"
+        :aria-checked="autoSync"
+        :title="autoSync ? 'quiet automatic syncs are on — turn off to sync only by hand' : 'quiet automatic syncs are off — sync now and startup pulls only'"
+        @click="emit('toggle-auto-sync')"
+      >
+        <span class="knob"></span>
+      </button>
     </div>
 
     <hr class="settings-sep" />

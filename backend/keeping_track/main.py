@@ -1,5 +1,7 @@
-"""The FastAPI app: REST over the flat forest, WebSocket push, and the
-built Vue bundle served from one process (DESIGN.md §4)."""
+"""The FastAPI app: REST over the flat forest, WebSocket push, the built
+Vue bundle served from one process (DESIGN.md §4), and the quiet
+automatic syncs — settle, close, and shutdown — all gated by the
+per-forest auto_sync toggle."""
 from __future__ import annotations
 
 import asyncio
@@ -14,7 +16,7 @@ from pydantic import BaseModel
 from watchfiles import awatch
 
 from . import forest, git_sync
-from .store import Store
+from .store import Store, SnapshotStore
 
 STATUS_VOCAB = forest.STATUS_VOCABULARY
 
@@ -24,7 +26,15 @@ PREFERENCE_KEYS = (
     "capture_todo",
     "verbose_merge",
     "child_panel_always_open",
+    "auto_sync",
 )
+
+# the automatic syncs, all quiet and all gated by the per-forest
+# auto_sync toggle: a settle sync runs SETTLE_DELAY after the last edit
+# (one push per editing burst), a close sync CLOSE_GRACE after the last
+# browser tab leaves (long enough to ride out a page reload)
+SETTLE_DELAY = 240
+CLOSE_GRACE = 15
 
 
 # request bodies — module-level so FastAPI can resolve the annotations
@@ -105,6 +115,17 @@ def create_app(
     # zombie from a deleted clone can be told apart from this one
     instance = os.environ.get("KT_INSTANCE", "")
     clients: set[WebSocket] = set()
+    # the last automatic sync's result — surfaced in the sync status,
+    # never alerted; a restart forgets it (the startup pull happens anyway)
+    auto_sync_result: dict = {}
+    # fire-and-forget jobs: the set keeps each task alive until it is
+    # done (an unreferenced task can be collected mid-flight)
+    background_jobs: set[asyncio.Task] = set()
+    # one git sync at a time: the quiet automatic ones must never race
+    # an explicit sync or reset for the index
+    sync_lock = asyncio.Lock()
+    settle_task: asyncio.Task | None = None
+    close_task: asyncio.Task | None = None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -113,6 +134,12 @@ def create_app(
         yield
         for task in (app.state.watcher_task, app.state.pull_task):
             task.cancel()
+        # the machine is going down, or the launcher is stopping us: one
+        # last quiet sync, bounded by how long the OS gives us
+        if settle_task is not None:
+            settle_task.cancel()
+        cancel_close_sync()
+        await run_auto_sync("shutdown")
 
     app = FastAPI(title="keeping-track", lifespan=lifespan)
     app.state.store = store
@@ -135,6 +162,12 @@ def create_app(
             except Exception:
                 clients.discard(ws)
 
+    def run_in_background(coro) -> None:
+        """Fire-and-forget, off the request: the response returns now."""
+        job = asyncio.create_task(coro)
+        background_jobs.add(job)
+        job.add_done_callback(background_jobs.discard)
+
     async def watch_loop() -> None:
         """External edits become events; the SPA re-renders. One author,
         one machine: last write wins, git is the backstop."""
@@ -146,6 +179,7 @@ def create_app(
             })
             if stems:
                 await broadcast({"type": "changed", "stems": stems})
+            schedule_settle_sync()
 
     async def startup_pull() -> None:
         """Pull the current forest on launch, off the event loop. A pull
@@ -156,6 +190,58 @@ def create_app(
             return  # a bad remote must not stop the app from starting
         if result.get("pulled"):
             await broadcast({"type": "changed", "stems": []})
+
+    async def run_auto_sync(trigger: str, target: Store | None = None) -> None:
+        """One quiet automatic sync: silent on failure, its result recorded
+        for the settings page — a conflict waits for the user, never
+        guesses. Gated by the target store's auto_sync toggle; a snapshot
+        target keeps a left forest's own settings in charge."""
+        sync_target = target or store
+        if not sync_target.get_state()["auto_sync"]:
+            return
+        try:
+            async with sync_lock:
+                result = await asyncio.to_thread(git_sync.sync, sync_target)
+        except Exception as exc:
+            auto_sync_result.clear()
+            auto_sync_result.update(trigger=trigger, status="error", message=str(exc))
+            return
+        auto_sync_result.clear()
+        auto_sync_result.update(
+            trigger=trigger, status=result["status"], message=result["message"]
+        )
+        if result.get("pulled"):
+            await broadcast({"type": "changed", "stems": []})
+
+    def schedule_settle_sync() -> None:
+        """One settle sync SETTLE_DELAY after the last edit — every edit
+        pushes the timer back, so a burst of edits makes one sync."""
+        nonlocal settle_task
+        if settle_task is not None:
+            settle_task.cancel()
+        settle_task = asyncio.create_task(settle_sync_later())
+
+    async def settle_sync_later() -> None:
+        await asyncio.sleep(SETTLE_DELAY)
+        await run_auto_sync("settle")
+
+    def schedule_close_sync() -> None:
+        """The last tab left: one close sync after CLOSE_GRACE."""
+        nonlocal close_task
+        if close_task is not None:
+            close_task.cancel()
+        close_task = asyncio.create_task(close_sync_later())
+
+    def cancel_close_sync() -> None:
+        """A tab came back before the grace ran out: not a close after all."""
+        nonlocal close_task
+        if close_task is not None:
+            close_task.cancel()
+            close_task = None
+
+    async def close_sync_later() -> None:
+        await asyncio.sleep(CLOSE_GRACE)
+        await run_auto_sync("close")
 
     # --- routes ---
 
@@ -169,10 +255,20 @@ def create_app(
 
     @app.post("/api/nodes-dir")
     async def set_nodes_dir(body: NodesDirBody):
+        # leaving the forest: the pending batch syncs in the background
+        # against a snapshot of the old forest, so the switch itself
+        # stays instant and the next startup pull there starts clean
+        # instead of being skipped for dirtiness
+        snapshot = SnapshotStore(store.nodes, store.settings_file)
         resolved = store.set_nodes_dir(body.dir)
-        # the file watcher watches the old forest — restart it on the new one
+        run_in_background(run_auto_sync("leave", snapshot))
+        # the file watcher watches the old folder — restart it on the new
+        # one; the settle timer belonged to the old forest as well
         app.state.watcher_task.cancel()
         app.state.watcher_task = asyncio.create_task(watch_loop())
+        if settle_task is not None:
+            settle_task.cancel()
+        auto_sync_result.clear()
         await broadcast({"type": "changed", "stems": []})
         return {"dir": resolved}
 
@@ -347,7 +443,10 @@ def create_app(
 
     @app.get("/api/sync/status")
     async def sync_status():
-        return await asyncio.to_thread(git_sync.status, store)
+        result = await asyncio.to_thread(git_sync.status, store)
+        if auto_sync_result:
+            result["auto"] = dict(auto_sync_result)
+        return result
 
     @app.post("/api/sync/remote")
     async def set_sync_remote(body: RemoteBody):
@@ -358,7 +457,8 @@ def create_app(
 
     @app.post("/api/sync")
     async def sync_now():
-        result = await asyncio.to_thread(git_sync.sync, store)
+        async with sync_lock:
+            result = await asyncio.to_thread(git_sync.sync, store)
         await broadcast({"type": "changed", "stems": []})
         return result
 
@@ -374,7 +474,8 @@ def create_app(
     async def reset_notes():
         """Discard local changes and match the remote. The UI confirms
         first; the broadcast re-reads the rewritten notes everywhere."""
-        result = await asyncio.to_thread(git_sync.reset, store)
+        async with sync_lock:
+            result = await asyncio.to_thread(git_sync.reset, store)
         await broadcast({"type": "changed", "stems": []})
         return result
 
@@ -394,6 +495,7 @@ def create_app(
     async def websocket_endpoint(ws: WebSocket):
         await ws.accept()
         clients.add(ws)
+        cancel_close_sync()  # a tab is back: the close sync is not due
         try:
             while True:
                 await ws.receive_text()  # ignored; just hold the connection
@@ -401,6 +503,8 @@ def create_app(
             pass
         finally:
             clients.discard(ws)
+            if not clients:
+                schedule_close_sync()
 
     # serve the built SPA from this same process, localhost only
     dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"

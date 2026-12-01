@@ -1,8 +1,10 @@
 import subprocess
+import time
 
 import pytest
 from fastapi.testclient import TestClient
 
+from keeping_track import main as kt_main
 from keeping_track.main import create_app
 
 
@@ -12,6 +14,26 @@ def client(tmp_path):
     app = create_app(tmp_path / "nodes", tmp_path / "settings.json")
     with TestClient(app) as c:
         yield c
+
+
+def bare_remote(tmp_path, name="remote.git"):
+    path = tmp_path / name
+    subprocess.run(
+        ["git", "init", "--bare", "-b", "main", str(path)],
+        check=True,
+        capture_output=True,
+    )
+    return path
+
+
+def remote_commits(remote):
+    """The remote's commit count — an empty remote counts as 0."""
+    result = subprocess.run(
+        ["git", "-C", str(remote), "rev-list", "--count", "main"],
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip() if result.returncode == 0 else "0"
 
 
 def test_home_empty(client):
@@ -180,6 +202,86 @@ def test_sync_reset_endpoint(client):
     r = client.post("/api/sync/reset")
     assert r.status_code == 200
     assert r.json()["status"] == "no-remote"
+
+
+def test_auto_sync_preferences_endpoints(client):
+    assert client.get("/api/state").json()["auto_sync"] is True
+    flipped = client.put("/api/preferences/auto_sync", json={"active": False})
+    assert flipped.status_code == 200
+    assert client.get("/api/state").json()["auto_sync"] is False
+
+
+def test_shutdown_sync_pushes_pending_notes(tmp_path):
+    remote = bare_remote(tmp_path)
+    app = create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        c.post("/api/sync/remote", json={"remote": str(remote)})
+        c.post("/api/capture", json={"parent": None, "name": "root"})
+        assert remote_commits(remote) == "0"
+    # the lifespan's shutdown sync ran: the pending note is committed and pushed
+    assert remote_commits(remote) == "1"
+
+
+def test_close_sync_after_the_last_tab_leaves(tmp_path, monkeypatch):
+    monkeypatch.setattr(kt_main, "CLOSE_GRACE", 0.05)
+    remote = bare_remote(tmp_path)
+    app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        c.post("/api/sync/remote", json={"remote": str(remote)})
+        c.post("/api/capture", json={"parent": None, "name": "root"})
+        ws = c.websocket_connect("/api/ws")
+        with ws:  # a tab comes and goes — enter cancels, exit closes
+            pass
+        time.sleep(0.5)  # the grace runs out, the close sync pushes
+        assert remote_commits(remote) == "1"
+
+
+def test_settle_sync_after_the_last_edit(tmp_path, monkeypatch):
+    monkeypatch.setattr(kt_main, "SETTLE_DELAY", 0.05)
+    remote = bare_remote(tmp_path)
+    app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        c.post("/api/sync/remote", json={"remote": str(remote)})
+        c.post("/api/capture", json={"parent": None, "name": "root"})
+        time.sleep(0.5)  # the watcher fires, the settle sync pushes
+        assert remote_commits(remote) == "1"
+
+
+def test_auto_sync_respects_the_toggle(tmp_path, monkeypatch):
+    monkeypatch.setattr(kt_main, "SETTLE_DELAY", 0.05)
+    remote = bare_remote(tmp_path)
+    app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        c.put("/api/preferences/auto_sync", json={"active": False})
+        c.post("/api/sync/remote", json={"remote": str(remote)})
+        c.post("/api/capture", json={"parent": None, "name": "root"})
+        time.sleep(0.5)  # the settle timer fires but the toggle gates it
+        assert remote_commits(remote) == "0"
+
+
+def test_switching_away_syncs_the_dirty_forest(tmp_path):
+    remote = bare_remote(tmp_path)
+    app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        c.post("/api/sync/remote", json={"remote": str(remote)})
+        c.post("/api/capture", json={"parent": None, "name": "root"})
+        assert remote_commits(remote) == "0"
+        # switching away: the pending note is pushed by the background
+        # leave sync, while the switch itself answers immediately
+        c.post("/api/nodes-dir", json={"dir": str(tmp_path / "other")})
+        time.sleep(0.5)  # the background sync lands
+        assert remote_commits(remote) == "1"
+
+
+def test_leaving_respects_the_auto_sync_toggle(tmp_path):
+    remote = bare_remote(tmp_path)
+    app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        c.put("/api/preferences/auto_sync", json={"active": False})
+        c.post("/api/sync/remote", json={"remote": str(remote)})
+        c.post("/api/capture", json={"parent": None, "name": "root"})
+        c.post("/api/nodes-dir", json={"dir": str(tmp_path / "other")})
+        assert remote_commits(remote) == "0"
 
 
 def test_capture_todo_preference_endpoint(client):

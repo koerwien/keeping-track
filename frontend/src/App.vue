@@ -199,6 +199,7 @@ const hideArchived = ref(false) // the current forest's view preference
 const captureTodo = ref(false) // the current forest's capture preference
 const verboseMerge = ref(false) // the current forest's merge preference
 const childPanelAlwaysOpen = ref(false) // the current forest's panel preference
+const autoSync = ref(true) // the current forest's auto-sync preference
 
 // --- settings: the per-forest toggles, one factory ---
 function preferenceToggle(key, current) {
@@ -214,6 +215,7 @@ const toggleHideArchived = preferenceToggle('hide_archived', hideArchived)
 const toggleCaptureTodo = preferenceToggle('capture_todo', captureTodo)
 const toggleVerboseMerge = preferenceToggle('verbose_merge', verboseMerge)
 const toggleChildPanelAlwaysOpen = preferenceToggle('child_panel_always_open', childPanelAlwaysOpen)
+const toggleAutoSync = preferenceToggle('auto_sync', autoSync)
 
 const submitCapture = loud(async (status) => {
   const name = capture.value.trim()
@@ -250,6 +252,7 @@ onMounted(async () => {
   captureTodo.value = !!state.capture_todo
   verboseMerge.value = !!state.verbose_merge
   childPanelAlwaysOpen.value = !!state.child_panel_always_open
+  autoSync.value = !!state.auto_sync
   if (state.last_position) {
     try {
       await openStem(state.last_position)
@@ -303,6 +306,7 @@ onBeforeUnmount(() => {
       :sync-message="syncMessage"
       :sync-remote="syncRemote"
       :sync-auth-required="syncAuthRequired"
+      :auto-sync="autoSync"
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
@@ -310,6 +314,7 @@ onBeforeUnmount(() => {
       @toggle-capture-todo="toggleCaptureTodo"
       @toggle-verbose-merge="toggleVerboseMerge"
       @toggle-child-panel-always-open="toggleChildPanelAlwaysOpen"
+      @toggle-auto-sync="toggleAutoSync"
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
       @sync-now="syncNow"

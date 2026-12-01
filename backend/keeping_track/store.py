@@ -24,12 +24,13 @@ from . import forest
 
 # the per-forest preferences and their defaults: the view toggles on
 # unless the user has turned one off by hand, the verbose merge off
-# unless turned on
+# unless turned on, automatic syncs on unless turned off
 PREFERENCE_DEFAULTS = {
     "hide_archived": True,
     "capture_todo": True,
     "verbose_merge": False,
     "child_panel_always_open": False,
+    "auto_sync": True,
 }
 
 
@@ -1151,3 +1152,14 @@ if ($wins.Count) {{
             for path in sorted(self.nodes.glob("*.txt")):
                 z.write(path, path.name)
         return buf.getvalue()
+
+
+class SnapshotStore(Store):
+    """A snapshot view of one forest: current stays the folder the store
+    was created with, so a background job keeps resolving that forest's
+    remote, preferences, and last position even after the app switches
+    to another one. Read-only by convention — the app's own store does
+    the writing."""
+
+    def _current(self, state: dict) -> str:
+        return str(self.nodes)

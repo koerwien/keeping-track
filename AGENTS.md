@@ -1,5 +1,16 @@
 # AGENTS.md
 
+## Backend changes restart the server
+
+Every backend change restarts the local server before the change counts
+as done. The SPA is served from disk, so the UI shows new features
+immediately — but the routes only change on restart, so a failing new
+endpoint (an "unknown preference" 404, say) is the stale process, not
+the code. From `backend/`: kill the running `python -m keeping_track`,
+then start it detached — `nohup .venv/bin/python -m keeping_track &` —
+so it survives this session, and verify `/api` answers before reporting
+the work done.
+
 ## One home per meaning (DRY)
 
 Every meaning gets exactly one home; extend it rather than adding a

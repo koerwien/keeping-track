@@ -792,6 +792,10 @@ a.btn {
   margin-right: 12px;
 }
 
+.auto-sync-row {
+  margin-top: 10px;
+}
+
 .credential-form {
   margin-top: 10px;
   padding: 10px;

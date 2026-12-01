@@ -2,8 +2,10 @@ import { ref } from 'vue'
 import { api } from '../api'
 import { loud } from '../loud'
 
-// per-forest git sync: push is explicit, pull happens on startup. the
-// settings page owns the buttons; nothing here runs on a timer. a sync
+// per-forest git sync: push is explicit, pull on startup. the settings
+// page owns the buttons; nothing here runs on a timer — the backend's
+// quiet automatic syncs (settle, close, shutdown) are gated by the
+// auto_sync toggle and only surface through the sync status. a sync
 // with no stored credentials comes back auth-required: the card asks
 // for them, and saving one re-runs the sync.
 export function useSync({ flushSave }) {
