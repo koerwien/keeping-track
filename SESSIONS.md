@@ -7,6 +7,11 @@ they land, without being asked.
 
 ## 2026-12-01
 
+**65. v0.6.0**
+The drag-onto-prose feature and the macOS launch-icon overhaul (real
+icon, carried PATH, binary trampoline, loud failures) ship together.
+Tagged `v0.6.0`.
+
 **64. A binary trampoline gives the launch a TCC identity**
 A script as the bundle's executable leaves the process as /bin/sh — TCC
 never attributes it to the app, so no grant ever applied. `init` now
