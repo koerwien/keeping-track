@@ -5,6 +5,53 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-12-01
+
+**64. A binary trampoline gives the launch a TCC identity**
+A script as the bundle's executable leaves the process as /bin/sh — TCC
+never attributes it to the app, so no grant ever applied. `init` now
+compiles a tiny C trampoline (`cc`, ad-hoc signed) as the executable,
+which execs the launch script; with an identity, macOS prompts properly.
+Gotcha: a Deny on that prompt is recorded and suppresses the prompt
+forever — toggling Full Disk Access does not clear it. `tccutil reset
+All local.keeping-track` wipes every record for the bundle, and the next
+click asks again. Verified working: icon click → prompt → allow (or a
+fresh Full Disk Access entry) → server starts, browser opens.
+
+**63. GUI launches fail loudly, and the real blocker: Documents access**
+Clicking the icon never ran the launcher at all: the repo lives in
+`~/Documents`, which macOS TCC-protects — the unsigned app was never
+granted consent, so every exec/read inside the repo died with an
+invisible EPERM (a GUI launch discards stderr). The app script now
+appends its launch output to the server log and pops a dialog on
+failure; the fix for the user is a one-time Documents grant (System
+Settings → Privacy & Security → Files and Folders, or Full Disk Access).
+
+**62. The Dock launch works: PATH is carried, npm is no longer required to start**
+GUI launches (Dock/double-click) run the app script with LaunchServices'
+minimal PATH (/usr/bin:/bin:…), so `kt` failed at the npm check — node
+lives in ~/.volta/bin, invisible to the launch. Two fixes: the macOS app
+script now embeds the PATH of the shell that ran init (plus the standard
+fallbacks), and `bootstrap()` requires npm only when the frontend needs
+installing or rebuilding — starting an already-built checkout never does.
+
+**61. A real macOS app icon**
+`bin/keeping-track.icns` (built once from the bundled favicon.svg via a
+headless-Chrome raster + `iconutil`) ships with the repo. `_create_macos_app`
+copies it into `Contents/Resources` and sets `CFBundleIconFile`, so
+Finder/Spotlight/Dock show the keeping-track icon instead of the generic
+executable icon. A one-time render only: `init` never rasterizes, it just
+copies the committed file.
+
+**60. Drag a child onto the prose to move it up one level**
+The node page's prose is a drop target: the dropped child re-parents one
+level up, a sibling of its parent (root level on a root page). The view
+emits the existing `drop` event with `{ stem: node.parent ?? null }`, so
+`useDragDrop` stays the one home for re-parenting drops; native text drags
+keep their default (only card drags are hijacked). No backend change —
+`store.move()` already handles the clash auto-rename, the dash-line
+surgery, and the cascade file rename.
+
 ## 2026-11-30
 
 **59. Pinned notes reorder by dragging**

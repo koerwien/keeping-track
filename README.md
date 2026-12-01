@@ -50,9 +50,19 @@ what makes a fresh clone really fresh. Arguments pass through, e.g.
 The launch icon runs `kt` (start + open browser): a
 `keeping-track.desktop` on your Linux desktop, a `keeping-track.lnk` on
 Windows, or a `keeping-track.app` on macOS. The bundled favicon is used
-where the platform supports it. It never overwrites an existing
+where the platform supports it — macOS gets a real `.icns` built from it
+(`bin/keeping-track.icns`), so Finder, Spotlight and the Dock show the
+keeping-track icon. Drag the app into the Dock for quick access. It never
+overwrites an existing
 `keeping-track` icon; `KT_NO_LAUNCH_ICON=1` skips creation; a re-run of
-`init` removes the generated icon before recreating it. `kt` still needs
+`init` removes the generated icon before recreating it. Because the
+clone lives in `~/Documents`, macOS protects the launch: the first click
+asks to allow access to your Documents folder — allow it once (or grant
+the app Full Disk Access). A denied prompt sticks — macOS never asks
+again; `tccutil reset All local.keeping-track` wipes the records so the
+prompt returns. A failed launch now pops a dialog instead of dying
+silently; the reason is at the end of the server log (`kt-server.log`
+in the temp folder). `kt` still needs
 Python/Node on `PATH`, and the server still must be started once per
 machine reboot — the icon just does that for you. On Windows the
 persistent `python -m keeping_track` console minimizes itself with

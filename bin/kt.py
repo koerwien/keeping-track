@@ -302,9 +302,6 @@ def cleanup() -> None:
 
 
 def bootstrap() -> bool:
-    if shutil.which("npm") is None:
-        print("kt: npm not found — install Node 18+ first", file=sys.stderr)
-        return False
     if not PYTHON.exists() or not PIP.exists():
         print("kt: creating the backend virtualenv…")
         result = subprocess.run([sys.executable, "-m", "venv", str(VENV)], cwd=BACKEND)
@@ -336,17 +333,27 @@ def bootstrap() -> bool:
         print("kt: installing backend dependencies…")
         if subprocess.run([str(PIP), "install", "-q", "-e", ".[dev]"], cwd=BACKEND).returncode:
             return fail("backend install failed")
-    if not (FRONTEND / "node_modules").is_dir():
-        print("kt: installing frontend dependencies…")
-        if npm(["install", "--no-fund", "--no-audit"]):
-            return fail("npm install failed")
+    needs_install = not (FRONTEND / "node_modules").is_dir()
     sources = [FRONTEND / "index.html", FRONTEND / "vite.config.js"]
     sources.extend((FRONTEND / "src").rglob("*"))
     dist = FRONTEND / "dist" / "index.html"
-    if not dist.is_file() or any(p.is_file() and p.stat().st_mtime > dist.stat().st_mtime for p in sources):
-        print("kt: building the frontend…")
-        if npm(["run", "build", "--silent"]):
-            return fail("frontend build failed")
+    needs_build = not dist.is_file() or any(
+        p.is_file() and p.stat().st_mtime > dist.stat().st_mtime for p in sources
+    )
+    if needs_install or needs_build:
+        # npm is only needed to install or rebuild the frontend: starting
+        # the server on an already-built checkout must not require it —
+        # a Dock launch runs with a minimal PATH
+        if shutil.which("npm") is None:
+            return fail("npm not found — install Node 18+ first")
+        if needs_install:
+            print("kt: installing frontend dependencies…")
+            if npm(["install", "--no-fund", "--no-audit"]):
+                return fail("npm install failed")
+        if needs_build:
+            print("kt: building the frontend…")
+            if npm(["run", "build", "--silent"]):
+                return fail("frontend build failed")
     return True
 
 
@@ -692,20 +699,98 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
     return True
 
 
+_LAUNCHER_C = """\
+#include <libgen.h>
+#include <limits.h>
+#include <mach-o/dyld.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+/* A GUI launch needs a real executable identity: with a shell script
+   as the bundle's executable, macOS sees /bin/sh and never attributes
+   the process to the app — TCC grants on the app (Full Disk Access,
+   Files and Folders) never apply, and the first access into the
+   protected ~/Documents dies with an invisible EPERM. This trampoline
+   execs the launch script next to it. */
+int main(int argc, char **argv) {
+    char self[PATH_MAX + 1];
+    uint32_t size = sizeof(self);
+    if (_NSGetExecutablePath(self, &size) != 0) return 1;
+    char real[PATH_MAX + 1];
+    if (realpath(self, real) == NULL) return 1;
+    char script[PATH_MAX + 8];
+    snprintf(script, sizeof(script), "%s/launch", dirname(real));
+    argv[0] = script;
+    execv(script, argv);
+    perror("keeping-track");
+    return 127;
+}
+"""
+
+
+def _compile_launcher(executable: Path) -> bool:
+    """A compiled bundle executable, ad-hoc signed. False without cc —
+    the caller falls back to the launch script itself."""
+    cc = shutil.which("cc")
+    if cc is None:
+        return False
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / "launcher.c"
+        source.write_text(_LAUNCHER_C, encoding="utf-8")
+        result = subprocess.run(
+            [cc, "-o", str(executable), str(source)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if result.returncode:
+            return False
+        os.chmod(executable, 0o755)
+        codesign = shutil.which("codesign")
+        if codesign:
+            subprocess.run(
+                [codesign, "--force", "--sign", "-", str(executable)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        return True
+
+
 def _create_macos_app(path: Path, kt: Path) -> bool:
     if path.exists():
         return False
     macos = path / "Contents" / "MacOS"
     macos.mkdir(parents=True, exist_ok=True)
-    script = macos / "keeping-track"
-    script.write_text(
+    launch = macos / "launch"
+    # LaunchServices starts apps with a minimal PATH (/usr/bin:/bin:…):
+    # carry the PATH of the shell that ran init, so the launch still
+    # finds node, git and friends — plus the standard fallbacks
+    parts = [*INITIAL_PATH.split(os.pathsep), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+    launch_path = os.pathsep.join(dict.fromkeys(p for p in parts if p))
+    launch.write_text(
         "#!/bin/sh\n"
         f"# {_LAUNCH_MARKER}\n"
+        f"PATH={shlex.quote(launch_path)}\n"
+        "export PATH\n"
         f"KT={shlex.quote(str(kt))}\n"
-        'exec "$KT" "$@"\n',
+        "# A GUI launch discards stderr: the launch output lands in the\n"
+        "# server log, and a failure pops a dialog instead of dying\n"
+        "# silently (a denied Documents access, a missing tool, …).\n"
+        f'"$KT" "$@" >> {shlex.quote(str(LOG))} 2>&1 || '
+        "osascript -e 'display dialog "
+        f'"keeping-track failed to start — the reason is at the end of {LOG}" '
+        'with title "keeping-track"\'\n',
         encoding="utf-8",
     )
-    os.chmod(script, 0o755)
+    os.chmod(launch, 0o755)
+    if not _compile_launcher(macos / "keeping-track"):
+        shutil.copy2(launch, macos / "keeping-track")  # no cc: script fallback
+        os.chmod(macos / "keeping-track", 0o755)
+    icns = REPO / "bin" / "keeping-track.icns"
+    if icns.is_file():
+        resources = path / "Contents" / "Resources"
+        resources.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(icns, resources / "keeping-track.icns")
     (path / "Contents" / "Info.plist").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<plist version="1.0"><dict>\n'
@@ -713,6 +798,7 @@ def _create_macos_app(path: Path, kt: Path) -> bool:
         "<key>CFBundleIdentifier</key><string>local.keeping-track</string>\n"
         "<key>CFBundleName</key><string>keeping-track</string>\n"
         "<key>CFBundlePackageType</key><string>APPL</string>\n"
+        "<key>CFBundleIconFile</key><string>keeping-track</string>\n"
         "</dict></plist>\n",
         encoding="utf-8",
     )
