@@ -45,9 +45,11 @@ const {
   busy: syncBusy,
   message: syncMessage,
   remote: syncRemote,
+  remoteDirty: syncRemoteDirty,
   authRequired: syncAuthRequired,
   refresh: refreshSync,
   saveRemote: saveSyncRemote,
+  resetRemote: resetSyncRemote,
   syncNow,
   saveCredential: saveSyncCredential,
   resetNotes: resetSyncNotes,
@@ -151,6 +153,7 @@ async function goSettings() {
 }
 
 async function leaveSettings() {
+  resetSyncRemote() // leaving cancels an in-progress remote edit
   let stem = null
   if (dirSwitched.value) {
     // the switch made the return position meaningless — the new
@@ -305,6 +308,7 @@ onBeforeUnmount(() => {
       :sync-busy="syncBusy"
       :sync-message="syncMessage"
       :sync-remote="syncRemote"
+      :sync-remote-dirty="syncRemoteDirty"
       :sync-auth-required="syncAuthRequired"
       :auto-sync="autoSync"
       @leave="leaveSettings"
@@ -317,6 +321,7 @@ onBeforeUnmount(() => {
       @toggle-auto-sync="toggleAutoSync"
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
+      @reset-sync-remote="resetSyncRemote"
       @sync-now="syncNow"
       @save-sync-credential="saveSyncCredential"
       @reset-notes="resetSyncNotes"

@@ -11,10 +11,11 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   message: { type: String, default: '' },
   remote: { type: String, default: '' },
+  remoteDirty: { type: Boolean, default: false },
   authRequired: { type: Object, default: null },
   autoSync: { type: Boolean, default: true },
 })
-const emit = defineEmits(['update:remote', 'save-remote', 'sync-now', 'save-credential', 'reset-notes', 'toggle-auto-sync'])
+const emit = defineEmits(['update:remote', 'save-remote', 'reset-remote', 'sync-now', 'save-credential', 'reset-notes', 'toggle-auto-sync'])
 
 // the button's tooltip says what this sync will do: a dirty forest gets
 // its notes committed; a clean one only pulls (and pushes nothing new)
@@ -61,11 +62,19 @@ function submitCredential() {
           @input="emit('update:remote', $event.target.value)"
         />
         <button
-          class="btn"
+          v-if="remoteDirty"
+          class="btn confirm"
           :disabled="busy"
           title="remember this remote — leave it empty to keep the forest local"
           @click="emit('save-remote')"
-        >save</button>
+        >✓</button>
+        <button
+          v-if="remoteDirty"
+          class="btn danger"
+          :disabled="busy"
+          title="undo this edit — the saved remote returns to the input"
+          @click="emit('reset-remote')"
+        >✕</button>
         <button
           v-if="status?.dirty || status?.behind"
           class="btn"

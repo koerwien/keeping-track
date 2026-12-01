@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api } from '../api'
 import { loud } from '../loud'
 
@@ -15,10 +15,20 @@ export function useSync({ flushSave }) {
   const remote = ref('')
   const authRequired = ref(null)
 
+  // the input is a draft: it drifts from the saved remote while the user
+  // types, and the settings card shows its ✓ save / ✕ cancel only then
+  const remoteDirty = computed(() => remote.value !== (status.value?.remote || ''))
+
+  function resetRemote() {
+    remote.value = status.value?.remote || ''
+  }
+
   async function refresh() {
     try {
       status.value = await api.syncStatus()
-      remote.value = status.value.remote || ''
+      // an in-progress edit in the settings input is never clobbered —
+      // an external refresh only updates the saved value beneath it
+      if (!remoteDirty.value) remote.value = status.value.remote || ''
     } catch (e) {
       message.value = e.message
     }
@@ -29,6 +39,7 @@ export function useSync({ flushSave }) {
     try {
       const result = await api.setSyncRemote(remote.value.trim() || null)
       status.value = result
+      remote.value = result.remote || '' // the input snaps to what was saved
       message.value = result.has_remote ? 'remote saved' : 'remote cleared'
     } finally {
       busy.value = false
@@ -89,9 +100,11 @@ export function useSync({ flushSave }) {
     busy,
     message,
     remote,
+    remoteDirty,
     authRequired,
     refresh,
     saveRemote,
+    resetRemote,
     syncNow,
     saveCredential,
     resetNotes,

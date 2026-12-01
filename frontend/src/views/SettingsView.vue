@@ -15,6 +15,7 @@ defineProps({
   syncBusy: { type: Boolean, default: false },
   syncMessage: { type: String, default: '' },
   syncRemote: { type: String, default: '' },
+  syncRemoteDirty: { type: Boolean, default: false },
   syncAuthRequired: { type: Object, default: null },
   autoSync: { type: Boolean, default: true },
 })
@@ -30,6 +31,7 @@ const emit = defineEmits([
   'toggle-child-panel-always-open',
   'update:sync-remote',
   'save-sync-remote',
+  'reset-sync-remote',
   'sync-now',
   'save-sync-credential',
   'reset-notes',
@@ -181,10 +183,12 @@ const emit = defineEmits([
       :busy="syncBusy"
       :message="syncMessage"
       :remote="syncRemote"
+      :remote-dirty="syncRemoteDirty"
       :auth-required="syncAuthRequired"
       :auto-sync="autoSync"
       @update:remote="emit('update:sync-remote', $event)"
       @save-remote="emit('save-sync-remote')"
+      @reset-remote="emit('reset-sync-remote')"
       @sync-now="emit('sync-now')"
       @save-credential="(username, password) => emit('save-sync-credential', username, password)"
       @reset-notes="emit('reset-notes')"

@@ -109,6 +109,11 @@ a.btn {
   background: #fdf3f1;
 }
 
+.btn.confirm {
+  color: #33754a;
+  background: #ecf7f0;
+}
+
 .btn.sweep {
   color: #8a6d1f;
   background: #fdf8e7;
@@ -762,6 +767,7 @@ a.btn {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 1; /* the input stretches across the setting row's free width */
 }
 
 .sync-actions .btn {
@@ -770,7 +776,7 @@ a.btn {
 }
 
 .remote-input {
-  flex: 1;
+  flex: 1 1 280px;
   min-width: 0;
   padding: 6px 9px;
   border: 1.5px solid var(--line);
