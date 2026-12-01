@@ -532,6 +532,13 @@ a.btn {
   border-color: var(--line-strong);
 }
 
+/* dragging a child card over the prose: the drop re-parents it up one
+   level — the same highlight the card drop targets get */
+.prose.drop-parent {
+  border-color: var(--ring);
+  box-shadow: var(--shadow-lift);
+}
+
 /* the family zone: hover the dot hint and the panel opens beneath it;
    moving back above the hint collapses it again */
 .family-zone {

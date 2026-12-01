@@ -274,6 +274,26 @@ watch(
     }
   },
 )
+
+// dropping a child card on the prose moves it up one level: it becomes
+// a sibling of this node — or a root when this node is one (the empty
+// parent stem means root level, and the move endpoint handles the
+// clash auto-rename). Native text drags keep their default: only card
+// drags (dragging is set) are hijacked.
+const proseOver = ref(false)
+
+function onProseDragOver(event) {
+  if (!props.dragging) return
+  event.preventDefault()
+  proseOver.value = true
+}
+
+function onProseDrop(event) {
+  proseOver.value = false
+  if (!props.dragging) return
+  event.preventDefault()
+  emit('drop', event, { stem: props.node.parent ?? null })
+}
 </script>
 
 <template>
@@ -380,9 +400,13 @@ watch(
 
     <textarea
       class="prose"
+      :class="{ 'drop-parent': dragging && proseOver }"
       v-model="node.prose"
       @input="emit('prose-input')"
       @blur="emit('prose-blur')"
+      @dragover="onProseDragOver"
+      @dragleave="proseOver = false"
+      @drop="onProseDrop"
       placeholder="Free prose. Lines starting with “- ” declare subnodes."
     ></textarea>
 
