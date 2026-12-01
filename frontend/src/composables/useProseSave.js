@@ -3,7 +3,8 @@ import { api } from '../api'
 
 // the prose save: debounced on input, then flushed on navigation. the
 // server is asked what a save would do first: renames cascade silently,
-// deletions need the same confirm as the delete button
+// deletions need the same confirm as the delete button, and a note
+// deleted elsewhere while open is asked about — restore or discard
 export function useProseSave(node) {
   const dirty = ref(false)
   let lastSavedProse = ''
@@ -21,9 +22,26 @@ export function useProseSave(node) {
 
   async function flushSave() {
     clearTimeout(saveTimer)
-    if (!dirty.value || !node.value || !node.value.exists) return
-    const plan = await api.previewDiff(node.value.stem, node.value.prose)
-    if (plan.deletions.length) {
+    if (!dirty.value || !node.value) return
+    const stem = node.value.stem
+    const plan = await api.previewDiff(stem, node.value.prose)
+    if (!plan.exists) {
+      // the note is gone — deleted or renamed elsewhere while this tab
+      // had it open: ask, never guess. restore materializes it with
+      // the prose typed here; cancel discards that prose.
+      if (
+        !confirm(
+          'This note no longer exists — it was deleted or renamed in another view.\n\n' +
+            'Restore it here with the prose you typed?\n\n' +
+            'Cancel discards that prose.'
+        )
+      ) {
+        node.value.prose = ''
+        dirty.value = false
+        return
+      }
+      await api.resolve(stem)
+    } else if (plan.deletions.length) {
       // the removed nodes' stems are known from the last server read
       const byName = new Map(node.value.children.map((c) => [c.name, c.stem]))
       const sizes = await Promise.all(

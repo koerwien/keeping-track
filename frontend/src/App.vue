@@ -76,7 +76,7 @@ function withTransition(update) {
   }
 }
 
-async function openStem(stem) {
+async function openStem(stem, announce = true) {
   await flushSave()
   withTransition(async () => {
     let data = await api.node(stem)
@@ -88,16 +88,18 @@ async function openStem(stem) {
     setNode(data)
     view.value = 'node'
     api.setState(stem).catch(() => {})
+    if (announce) announceStem(stem) // every tab follows the navigation
   })
 }
 
-async function goHome() {
+async function goHome(announce = true) {
   await flushSave()
   withTransition(async () => {
     node.value = null
     view.value = 'home'
     await refreshHome()
     api.setState(null).catch(() => {})
+    if (announce) announceStem(null)
   })
 }
 
@@ -246,7 +248,18 @@ async function refresh() {
     await refreshSync() // the sync button tracks the dirty notes
   }
 }
-const { connectWs, closeWs } = useWebsocket(refresh)
+// following: every tab lands where the last navigation opened — the
+// tab's own echo is absorbed by the guard, and a mid-edit tab flushes
+// its prose first (openStem/goHome own the flush)
+function followStem(stem) {
+  if (stem) {
+    if (view.value === 'node' && node.value?.stem === stem) return
+    openStem(stem)
+  } else if (view.value !== 'home') {
+    goHome()
+  }
+}
+const { connectWs, closeWs, announceStem } = useWebsocket(refresh, followStem)
 
 onMounted(async () => {
   connectWs()
@@ -258,11 +271,11 @@ onMounted(async () => {
   autoSync.value = !!state.auto_sync
   if (state.last_position) {
     try {
-      await openStem(state.last_position)
-      return
+      await openStem(state.last_position, false) // not a navigation —
+      return // opening a fresh tab must not reorganize the others
     } catch {}
   }
-  await goHome()
+  await goHome(false)
 })
 
 onBeforeUnmount(() => {

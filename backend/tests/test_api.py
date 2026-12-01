@@ -1,3 +1,4 @@
+import json
 import subprocess
 import time
 
@@ -236,6 +237,25 @@ def test_close_sync_after_the_last_tab_leaves(tmp_path, monkeypatch):
         assert remote_commits(remote) == "1"
 
 
+def test_navigation_is_relayed_to_every_tab(tmp_path):
+    app = create_app(tmp_path / "nodes", tmp_path / "settings.json")
+    with TestClient(app) as c:
+        a = c.websocket_connect("/api/ws")
+        b = c.websocket_connect("/api/ws")
+        with a, b:
+            a.send_text(json.dumps({"type": "navigated", "stem": "roots/note"}))
+            # both tabs receive it, the sender's echo included — the
+            # frontend's follow guard absorbs its own announcement
+            assert json.loads(a.receive_text()) == {
+                "type": "navigated",
+                "stem": "roots/note",
+            }
+            assert json.loads(b.receive_text()) == {
+                "type": "navigated",
+                "stem": "roots/note",
+            }
+
+
 def test_settle_sync_after_the_last_edit(tmp_path, monkeypatch):
     monkeypatch.setattr(kt_main, "SETTLE_DELAY", 0.05)
     remote = bare_remote(tmp_path)
@@ -358,6 +378,7 @@ def test_preview_diff(client):
         "renames": [["kid", "renamed"]],
         "deletions": [],
         "insertions": [],
+        "exists": True,
     }
     plan = client.post("/api/node/root/preview-diff", json={"prose": ""}).json()
     assert plan == {"renames": [], "deletions": ["kid"], "insertions": []}

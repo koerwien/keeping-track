@@ -5,6 +5,7 @@ per-forest auto_sync toggle."""
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -324,7 +325,9 @@ def create_app(
     async def preview_diff(stem: str, body: ProseBody):
         raw = store.read_raw(stem)
         status, old_prose = forest.split_content(raw)
-        return store.diff_dash_lines(stem, old_prose, body.prose)
+        plan = store.diff_dash_lines(stem, old_prose, body.prose)
+        plan["exists"] = raw is not None
+        return plan
 
     @app.get("/api/node/{stem}/size")
     async def node_size(stem: str):
@@ -498,7 +501,14 @@ def create_app(
         cancel_close_sync()  # a tab is back: the close sync is not due
         try:
             while True:
-                await ws.receive_text()  # ignored; just hold the connection
+                try:
+                    message = json.loads(await ws.receive_text())
+                except json.JSONDecodeError:
+                    continue  # a stray message: hold the connection
+                # tabs announce their navigation; everyone follows — a
+                # tab mid-edit flushes its prose first, nothing is lost
+                if isinstance(message, dict) and message.get("type") == "navigated":
+                    await broadcast({"type": "navigated", "stem": message.get("stem")})
         except WebSocketDisconnect:
             pass
         finally:
