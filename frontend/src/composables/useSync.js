@@ -25,10 +25,12 @@ export function useSync({ flushSave }) {
 
   async function refresh() {
     try {
+      const previous = status.value?.remote || ''
       status.value = await api.syncStatus()
-      // an in-progress edit in the settings input is never clobbered —
-      // an external refresh only updates the saved value beneath it
-      if (!remoteDirty.value) remote.value = status.value.remote || ''
+      // an in-progress edit — the draft differs from the remote it was
+      // loaded with — is never clobbered. an empty input is not an
+      // edit: a fresh tab just never met the saved remote yet.
+      if (remote.value === previous) remote.value = status.value.remote || ''
     } catch (e) {
       message.value = e.message
     }
