@@ -87,7 +87,14 @@ const addChildInput = ref(null)
 function openAddChild(stem) {
   addChildStem.value = stem
   addChildName.value = ''
-  nextTick(() => addChildInput.value?.focus()) // straight into typing
+  nextTick(focusAddChild) // straight into typing
+}
+
+function focusAddChild() {
+  const list = Array.isArray(addChildInput.value)
+    ? addChildInput.value
+    : [addChildInput.value]
+  list.find(Boolean)?.focus?.()
 }
 
 function cancelAddChild() {
@@ -432,8 +439,15 @@ watch(expandedStem, (stem, previous) => {
       sim.alpha(0.35).restart()
     }
   }
-  if (entering) focusExpanded()
+  if (entering) {
+    focusExpanded()
+    nextTick(focusProse) // straight into editing
+  }
 })
+
+function focusProse() {
+  surface.value?.querySelector('.node-editor')?.focus?.()
+}
 
 // The view is hidden, not destroyed: pause the settle while classic is
 // up and resume exactly where it left off, so returning is the same
