@@ -574,11 +574,16 @@ watch(
         </div>
       </div>
 
-      <div class="tree-controls">
-        <button class="btn" title="fit the whole forest" @click="fitView">⤢</button>
-        <button class="btn" title="zoom in" @click="zoomBy(1.25)">+</button>
-        <button class="btn" title="zoom out" @click="zoomBy(0.8)">−</button>
-        <button class="btn" title="100 %, at the forest's centre" @click="resetView">1:1</button>
+      <div
+        class="tree-controls"
+        @pointerdown.stop
+        @pointerup.stop
+        @dblclick.stop
+      >
+        <button class="btn" title="fit the whole forest" @click.stop="fitView">⤢</button>
+        <button class="btn" title="zoom in" @click.stop="zoomBy(1.25)">+</button>
+        <button class="btn" title="zoom out" @click.stop="zoomBy(0.8)">−</button>
+        <button class="btn" title="100 %, at the forest's centre" @click.stop="resetView">1:1</button>
       </div>
 
       <p v-if="!simNodes.length" class="tree-empty">
