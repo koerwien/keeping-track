@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**70. The tree view opens a node's prose in place**
+Clicking a card on the map opens that node's prose as a fixed-height
+textarea inside the card — one at a time, per the plan. The box is the
+classic node's own payload: `expandInTree` fetches it (a ghost
+materializes first, as everywhere) and `setNode` shares it, so
+`dirty`/`flushSave` are the same guard the node page uses. Collapsing
+flushes; clicking another card flushes, closes, and opens; a background
+click or Escape collapses; the card itself toggles. Expansion pins the
+card at `fx`/`fy` and re-applies the size-dependent forces
+(`applySizes`) — d3 reads collision radii and link distances only once,
+so without that the grown box would overlap its neighbours. The camera
+animates to the card at 100 %, and the editor scrolls internally so
+typing never resizes the card or reheats the sim under the cursor. The
+↗ opens the full node page. A tree refresh closes the box when its node
+vanished and otherwise updates it unless the prose is dirty. The
+header comment no longer calls the view read-only.
+
 **69. The tree view appears: a force-laid forest you can pan and zoom**
 `GET /api/forest`'s payload becomes a map: `TreeView.vue` renders nodes
 as HTML cards and edges as SVG under one camera transform, with

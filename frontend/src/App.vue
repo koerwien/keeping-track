@@ -131,6 +131,23 @@ async function goClassic() {
   })
 }
 
+// --- the tree's one expanded node: the classic node's data, in a box ---
+const expandInTree = loud(async (stem) => {
+  if (node.value?.stem === stem) return // already open
+  await flushSave()
+  let data = await api.node(stem)
+  if (!data.exists) {
+    await api.resolve(stem) // a ghost materializes on open, as everywhere
+    data = await api.node(stem)
+  }
+  setNode(data)
+})
+
+const collapseInTree = loud(async () => {
+  await flushSave()
+  node.value = null
+})
+
 // the classic | tree switch — the per-forest preference is the mode
 const toggleHomeMode = loud(async () => {
   const { active } = await api.setPreference('tree_view', !treeView.value)
@@ -181,7 +198,7 @@ let settingsReturn = 'home' // where the gear was opened from
 
 async function goSettings() {
   // pending prose edits first — the settings view is a different page
-  if (view.value === 'node') await flushSave()
+  if (view.value === 'node' || view.value === 'tree') await flushSave()
   settingsReturn = view.value
   withTransition(async () => {
     view.value = 'settings'
@@ -283,6 +300,16 @@ async function refresh() {
     await refreshHome()
   } else if (view.value === 'tree') {
     await refreshForest()
+    if (!node.value) return
+    const stem = node.value.stem
+    if (!forestNodes.value.some((n) => n.stem === stem)) {
+      node.value = null // deleted elsewhere: the box closes
+      return
+    }
+    const data = await api.node(stem)
+    // the same guard as the node page: never clobber unsaved prose
+    if (node.value?.stem !== stem || dirty.value) return
+    setNode(data)
   } else if (view.value === 'settings') {
     await refreshSync() // the sync button tracks the dirty notes
   }
@@ -394,7 +421,7 @@ onBeforeUnmount(() => {
     />
 
     <NodePage
-      v-else-if="node"
+      v-else-if="view === 'node' && node"
       v-model:capture="capture"
       :node="node"
       :capture-todo="captureTodo"
@@ -428,7 +455,13 @@ onBeforeUnmount(() => {
     <TreeView
       v-else-if="view === 'tree'"
       :nodes="forestNodes"
+      :expanded="node"
       @rotate="rotateStatus"
+      @expand="expandInTree"
+      @collapse="collapseInTree"
+      @open-page="openStem"
+      @prose-input="onProseInput"
+      @prose-blur="flushSave"
       @toggle-mode="toggleHomeMode"
       @go-settings="goSettings"
     />

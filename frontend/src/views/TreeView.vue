@@ -1,7 +1,7 @@
 <script setup>
 // The tree view: the whole forest as force-laid-out nodes (TREE-VIEW.md).
-// Read-only in this step — pan, zoom, and the status chips; expanding a
-// node's prose in place lands next.
+// Pan and zoom the map; click a node to open its prose in place — one at a
+// time — with the status chip and the ↗ node page beside it.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   forceCollide,
@@ -12,21 +12,32 @@ import {
   forceY,
 } from 'd3-force'
 import { boxSize, collisionRadius, linkDistance, mergePositions } from '../graph/layout'
-import { movedBeyond, usePanZoom, wheelFactor } from '../composables/usePanZoom'
+import { centerOn, movedBeyond, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
 const props = defineProps({
   nodes: { type: Array, default: () => [] },
+  expanded: { type: Object, default: null },
 })
-const emit = defineEmits(['rotate', 'tap', 'toggle-mode', 'go-settings'])
+const emit = defineEmits([
+  'rotate',
+  'expand',
+  'collapse',
+  'open-page',
+  'prose-input',
+  'prose-blur',
+  'toggle-mode',
+  'go-settings',
+])
 
 const surface = ref(null)
 const viewport = reactive({ w: 0, h: 0 })
 const simNodes = reactive([])
 const links = ref([])
-const expandedStem = ref(null) // one expanded node at a time — the editor lands next
+// one expanded node at a time — the classic node's own payload, in a box
+const expandedStem = computed(() => props.expanded?.stem ?? null)
 const panning = ref(false)
 
-const { camera, pan, zoomAtPoint, fit, center } = usePanZoom()
+const { camera, pan, zoomAtPoint, fit, center, set: setCamera } = usePanZoom()
 
 const reduceMotion =
   typeof window !== 'undefined' &&
@@ -43,6 +54,21 @@ const worldStyle = computed(() => ({
 const edgesTransform = computed(
   () => `translate(${camera.value.x} ${camera.value.y}) scale(${camera.value.k})`,
 )
+
+// the size-dependent forces read the open box: d3 initializes collision
+// radii and link distances once, so an expand/collapse must re-apply them
+const collideRadius = (d) => collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
+const linkGap = (l) =>
+  linkDistance(
+    boxSize(l.source.stem, expandedStem.value),
+    boxSize(l.target.stem, expandedStem.value),
+  )
+
+function applySizes() {
+  if (!sim) return
+  sim.force('collide').radius(collideRadius)
+  sim.force('link').distance(linkGap)
+}
 
 function nodeStyle(n) {
   const size = boxSize(n.stem, expandedStem.value)
@@ -101,22 +127,12 @@ function build(payload, { animate = false } = {}) {
   sim = forceSimulation(simNodes)
     .force(
       'link',
-      forceLink(links.value)
-        .id((d) => d.stem)
-        .distance((l) =>
-          linkDistance(
-            boxSize(l.source.stem, expandedStem.value),
-            boxSize(l.target.stem, expandedStem.value),
-          ),
-        )
-        .strength(0.65),
+      forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(0.65),
     )
     .force('charge', forceManyBody().strength(-620).distanceMax(1100))
     .force(
       'collide',
-      forceCollide()
-        .radius((d) => collisionRadius(boxSize(d.stem, expandedStem.value)) + 10)
-        .strength(1),
+      forceCollide().radius(collideRadius).strength(1),
     )
     .force('x', forceX(0).strength(0.035))
     .force('y', forceY(0).strength(0.035))
@@ -155,11 +171,16 @@ function onPointerMove(event) {
 
 function onPointerUp(event) {
   if (!drag || event.pointerId !== drag.id) return
+  const wasClick = !drag.moved
   drag = null
   panning.value = false
+  // a background click (not a pan) collapses the open box
+  if (wasClick && props.expanded) emit('collapse')
 }
 
 function onWheel(event) {
+  if (event.target.closest?.('.node-editor')) return // the text scrolls, the map does not
+  event.preventDefault()
   const rect = surface.value.getBoundingClientRect()
   const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
   zoomAtPoint(point, wheelFactor(event.deltaY, event.ctrlKey ? 0.01 : 0.0015))
@@ -185,6 +206,72 @@ function resetView() {
   center({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, viewport, 1)
 }
 
+// The open box arrives with its own camera move: centre it at 100 %, so
+// the prose is readable whatever the overview zoom was.
+let cameraRaf = null
+
+function animateCamera(target, ms = 260) {
+  cancelAnimationFrame(cameraRaf)
+  if (reduceMotion) {
+    setCamera(target)
+    return
+  }
+  const from = { ...camera.value }
+  const started = performance.now()
+  const step = (now) => {
+    const t = Math.min(1, (now - started) / ms)
+    const eased = 1 - Math.pow(1 - t, 3)
+    setCamera({
+      x: from.x + (target.x - from.x) * eased,
+      y: from.y + (target.y - from.y) * eased,
+      k: from.k + (target.k - from.k) * eased,
+    })
+    if (t < 1) cameraRaf = requestAnimationFrame(step)
+  }
+  cameraRaf = requestAnimationFrame(step)
+}
+
+// Expanding pins the open node — its box grew, so the neighbours make
+// room instead of the card drifting off camera; collapsing releases it.
+// Only a change of stem triggers this, never a payload refresh.
+watch(expandedStem, (stem, previous) => {
+  const leaving = previous && simNodes.find((n) => n.stem === previous)
+  if (leaving) {
+    leaving.fx = null
+    leaving.fy = null
+  }
+  const entering = stem && simNodes.find((n) => n.stem === stem)
+  if (entering) {
+    entering.fx = entering.x
+    entering.fy = entering.y
+  }
+  applySizes()
+  if (sim) {
+    if (reduceMotion) {
+      for (let i = 0; i < 120; i++) sim.tick() // the neighbours part at once
+    } else {
+      sim.alpha(0.35).restart()
+    }
+  }
+  if (entering && viewport.w) {
+    animateCamera(centerOn({ x: entering.fx, y: entering.fy }, viewport, 1))
+  }
+})
+
+function onNodeClick(n) {
+  if (expandedStem.value === n.stem) emit('collapse')
+  else emit('expand', n.stem)
+}
+
+// Escape closes the open box (the map has no ↑ to fall back to); a
+// collapse flushes the prose, so typing gets no free pass
+function onKey(event) {
+  if (event.key !== 'Escape' || !props.expanded) return
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  event.preventDefault()
+  emit('collapse')
+}
+
 onMounted(() => {
   if (props.nodes.length) build(props.nodes)
   resizeObserver = new ResizeObserver(() => {
@@ -195,10 +282,13 @@ onMounted(() => {
     maybeFit()
   })
   resizeObserver.observe(surface.value)
+  window.addEventListener('keydown', onKey)
 })
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
+  window.removeEventListener('keydown', onKey)
+  cancelAnimationFrame(cameraRaf)
   sim?.stop()
 })
 
@@ -232,7 +322,7 @@ watch(
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
-      @wheel.prevent="onWheel"
+      @wheel="onWheel"
       @dblclick="fitView"
     >
       <svg class="tree-edges" aria-hidden="true">
@@ -253,13 +343,33 @@ watch(
           v-for="n in simNodes"
           :key="n.stem"
           class="graph-node"
-          :class="{ ghost: n.ghost, root: !n.parent }"
+          :class="{ ghost: n.ghost, root: !n.parent, expanded: expandedStem === n.stem }"
           :style="nodeStyle(n)"
-          :title="n.name"
-          @click.stop="emit('tap', n)"
+          @click.stop="onNodeClick(n)"
         >
-          <span class="node-dot" :class="n.status || 'plain'"></span>
-          <span class="node-name">{{ n.name }}</span>
+          <div class="node-head">
+            <span class="node-dot" :class="n.status || 'plain'"></span>
+            <span class="node-name" :title="n.name">{{ n.name }}</span>
+            <button
+              v-if="expandedStem === n.stem"
+              class="node-open"
+              title="open the node page — merge, rename, delete archived"
+              @click.stop="emit('open-page', n.stem)"
+            >↗</button>
+          </div>
+
+          <textarea
+            v-if="expandedStem === n.stem && expanded"
+            v-model="expanded.prose"
+            class="node-editor"
+            placeholder="Free prose. Lines starting with “- ” declare subnodes."
+            @input="emit('prose-input')"
+            @blur="emit('prose-blur')"
+            @click.stop
+            @pointerdown.stop
+            @wheel.stop
+          ></textarea>
+
           <span v-if="n.ghost" class="chip unwritten">unwritten</span>
           <span
             v-else-if="n.status"

@@ -1214,13 +1214,10 @@ a.btn {
 .graph-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: center;
-  align-items: center;
-  column-gap: 6px;
-  row-gap: 3px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
   padding: 5px 10px;
   background: var(--panel);
   border: 1.5px solid var(--line);
@@ -1229,6 +1226,56 @@ a.btn {
   cursor: pointer;
   user-select: none;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.graph-node.expanded {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.node-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.node-open {
+  margin-left: auto;
+  border: none;
+  background: none;
+  padding: 0 2px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.node-open:hover {
+  color: var(--ink);
+}
+
+/* the expanded prose: a fixed box that scrolls, so typing never resizes
+   the card and never reheats the simulation under the cursor */
+.node-editor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: #fffdf9;
+}
+
+.node-editor:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 .graph-node:hover {
@@ -1265,6 +1312,8 @@ a.btn {
 }
 
 .node-name {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   font-weight: 700;
   overflow: hidden;
@@ -1278,8 +1327,7 @@ a.btn {
 }
 
 .graph-node .chip {
-  grid-column: 2;
-  justify-self: start;
+  align-self: flex-start;
   padding: 0 7px;
   font-size: 10.5px;
   cursor: pointer;
@@ -1326,4 +1374,10 @@ a.btn {
 
 .graph-node.root .node-name {
   font-weight: 800;
+}
+
+.graph-node.expanded {
+  z-index: 2;
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
 }
