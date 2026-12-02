@@ -45,6 +45,7 @@ const emit = defineEmits([
   'add-child',
   'add-root',
   'toggle-pin',
+  'set-status',
   'del',
 ])
 
@@ -635,6 +636,12 @@ watch(
                 title="open the node page — merge, rename, delete archived"
                 @click.stop="emit('open-page', n.stem)"
               >↗</button>
+              <button
+                v-if="expandedStem === n.stem && !n.status"
+                class="node-todo"
+                title="make this note a todo"
+                @click.stop="emit('set-status', 'todo')"
+              >todo</button>
               <button
                 v-if="expandedStem === n.stem"
                 class="node-pin-toggle"

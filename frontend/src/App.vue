@@ -565,6 +565,7 @@ onBeforeUnmount(() => {
       @add-child="addChild"
       @add-root="addRoot"
       @toggle-pin="togglePin"
+      @set-status="setStatus"
       @del="delTreeNode"
     />
 

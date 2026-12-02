@@ -1303,6 +1303,7 @@ a.btn {
 
 .node-add,
 .node-pin-toggle,
+.node-todo,
 .node-del {
   border: none;
   background: none;
@@ -1322,6 +1323,10 @@ a.btn {
   font-size: 14px;
 }
 
+.node-todo {
+  font-size: 10.5px;
+}
+
 .node-del {
   font-size: 13px;
 }
@@ -1329,6 +1334,7 @@ a.btn {
 .node-actions .node-open,
 .node-add,
 .node-pin-toggle,
+.node-todo,
 .node-del {
   border-radius: 6px;
   transition: color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
@@ -1352,6 +1358,12 @@ a.btn {
   transform: translateY(-1px);
 }
 
+.node-todo:hover {
+  color: #7d90d9;
+  background: #eef1fb;
+  transform: translateY(-1px);
+}
+
 .node-del:hover {
   color: #c04b42;
   background: #fdf3f1;
@@ -1361,6 +1373,7 @@ a.btn {
 .node-actions .node-open:active,
 .node-add:active,
 .node-pin-toggle:active,
+.node-todo:active,
 .node-del:active {
   transform: translateY(0);
 }
