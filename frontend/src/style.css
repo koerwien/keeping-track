@@ -612,9 +612,12 @@ a.btn {
 /* the revealed family: cards + capture, expanding under the strip */
 .family {
   display: grid;
-  grid-template-rows: 0fr;
+  /* minmax(0, …): the track must collapse fully when closed — a bare
+     0fr's auto minimum includes the panel's own padding, which would
+     hold the row open a few pixels whatever the item's min-height says */
+  grid-template-rows: minmax(0, 0fr);
   transition: grid-template-rows 0.18s ease;
-  /* the closed panel's padding box must not peek out below the strip */
+  /* the closed panel must not peek out below the strip */
   overflow: hidden;
   /* the clip edge sits 4px high so the panel's top padding — room for
      the first card's hover lift — doesn't push the cards down: they
@@ -623,7 +626,7 @@ a.btn {
 }
 
 .family.open {
-  grid-template-rows: 1fr;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .family-panel {
