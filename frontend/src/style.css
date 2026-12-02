@@ -1417,29 +1417,6 @@ a.btn {
   background: #fbfdfb;
 }
 
-.node-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #c9c9c9;
-}
-
-.node-dot.todo {
-  background: #7d90d9;
-}
-
-.node-dot.doing {
-  background: #d4a15c;
-}
-
-.node-dot.done {
-  background: #6fb389;
-}
-
-.node-dot.archived {
-  background: #8f8f8f;
-}
-
 .node-name {
   flex: 1;
   min-width: 0;

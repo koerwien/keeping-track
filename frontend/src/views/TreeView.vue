@@ -3,7 +3,7 @@
 // Pan and zoom the map, drag a card to place it, and click a node to open
 // its prose in place — one at a time — with the status chip and the ↗ node
 // page beside it.
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   forceCollide,
   forceLink,
@@ -82,10 +82,12 @@ const draggingStem = ref(null)
 // one-line "add a child" input on an expanded node; the rest is cancel
 const addChildStem = ref(null)
 const addChildName = ref('')
+const addChildInput = ref(null)
 
 function openAddChild(stem) {
   addChildStem.value = stem
   addChildName.value = ''
+  nextTick(() => addChildInput.value?.focus()) // straight into typing
 }
 
 function cancelAddChild() {
@@ -561,7 +563,6 @@ watch(
           @click.stop="onNodeClick(n)"
         >
           <div class="node-head">
-            <span class="node-dot" :class="n.status || 'plain'"></span>
             <span class="node-name" :title="n.name">{{ n.name }}</span>
             <span class="node-actions">
               <button
@@ -587,6 +588,7 @@ watch(
 
           <div v-if="addChildStem === n.stem" class="add-child">
             <input
+              ref="addChildInput"
               v-model="addChildName"
               class="add-child-input"
               placeholder="new child name"

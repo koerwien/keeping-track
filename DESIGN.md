@@ -322,7 +322,7 @@ Consequences, accepted:
 │      ○──────○            ○──────○                            │
 │     /        \          /                                    │
 │ ┌──○────────┐   ○───────○                                    │
-│ │ the open  │    a card: name, dot, chip                     │
+│ │ the open  │    a card: name, chip                              │
 │ │ box: prose│                                                │
 │ │ chip · ↗  │                                                │
 │ └───────────┘                                                │
