@@ -147,8 +147,8 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   expanded editor is therefore native HTML — no `foreignObject`.
 - **Node visuals:** truncated name (≈22–26 chars, full name on hover),
   a status dot in the existing palette; ghosts drawn dashed with no
-  status. An unexpanded **root** gets a thicker (3 px) dashed border
-  and a bold name. A pinned note takes the home pinned section's warm wash and
+  status. An unexpanded **root** gets a thicker (3 px) solid
+  dark-gray border and a bold name. A pinned note takes the home pinned section's warm wash and
   darker border, with a yellow ★ in the card's lower-right corner (the
   ↗ open owns the upper right); the expanded box drops the star. The
   flag comes from the same pin list as the classic pinned section.

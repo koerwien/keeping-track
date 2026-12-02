@@ -1411,13 +1411,13 @@ a.btn {
 }
 
 .graph-node.root {
-  border-color: var(--line-strong);
+  border-color: #6b6b6b;
 }
 
-/* unexpanded roots read as trunks: a thicker, dashed edge */
+/* unexpanded roots read as trunks: a thicker solid edge */
 .graph-node.root:not(.expanded) {
   border-width: 3px;
-  border-style: dashed;
+  border-style: solid;
 }
 
 .graph-node.root .node-name {
