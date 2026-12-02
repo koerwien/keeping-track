@@ -140,5 +140,5 @@ export function useTreeActions({
     if (deleted) setNode(await api.node(node.value.stem))
   })
 
-  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived }
+  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived, confirmDelete }
 }

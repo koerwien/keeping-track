@@ -42,6 +42,8 @@ const emit = defineEmits([
   'prose-blur',
   'toggle-mode',
   'go-settings',
+  'add-child',
+  'del',
 ])
 
 const surface = ref(null)
@@ -77,6 +79,27 @@ let drag = null // the background pan
 let nodeDrag = null // a card pulled across the map
 let suppressNodeClick = false // a placement drag is not an open/collapse
 const draggingStem = ref(null)
+// one-line "add a child" input on an expanded node; the rest is cancel
+const addChildStem = ref(null)
+const addChildName = ref('')
+
+function openAddChild(stem) {
+  addChildStem.value = stem
+  addChildName.value = ''
+}
+
+function cancelAddChild() {
+  addChildStem.value = null
+  addChildName.value = ''
+}
+
+function submitAddChild(n) {
+  const name = addChildName.value.trim()
+  if (!name) return
+  emit('add-child', { parent: n.stem, name })
+  cancelAddChild()
+}
+
 let resizeObserver = null
 
 const worldStyle = computed(() => ({
@@ -537,12 +560,40 @@ watch(
           <div class="node-head">
             <span class="node-dot" :class="n.status || 'plain'"></span>
             <span class="node-name" :title="n.name">{{ n.name }}</span>
-            <button
-              v-if="expandedStem === n.stem"
-              class="node-open"
-              title="open the node page — merge, rename, delete archived"
-              @click.stop="emit('open-page', n.stem)"
-            >↗</button>
+            <span class="node-actions">
+              <button
+                v-if="expandedStem === n.stem"
+                class="node-add"
+                title="add a child node"
+                @click.stop="openAddChild(n.stem)"
+              >+</button>
+              <button
+                class="node-del"
+                :title="n.parent ? 'delete this subnode — its whole subtree is removed' : 'delete this root — its whole subtree is removed'"
+                @click.stop="emit('del', n)"
+              >✕</button>
+              <button
+                v-if="expandedStem === n.stem"
+                class="node-open"
+                title="open the node page — merge, rename, delete archived"
+                @click.stop="emit('open-page', n.stem)"
+              >↗</button>
+            </span>
+          </div>
+
+          <div v-if="addChildStem === n.stem" class="add-child">
+            <input
+              v-model="addChildName"
+              class="add-child-input"
+              placeholder="new child name"
+              aria-label="new child name"
+              @keydown.enter.stop.prevent="submitAddChild(n)"
+              @keydown.esc.stop.prevent="cancelAddChild"
+              @keydown.stop
+              @click.stop
+              @pointerdown.stop
+            />
+            <span class="add-child-hint">⏎ add · esc cancel</span>
           </div>
 
           <textarea

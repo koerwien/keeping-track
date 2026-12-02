@@ -371,12 +371,15 @@ one-node flow.
   layout under the cursor. Its immediate parent and children are washed
   red and green, so the direction of the relation reads at a glance.
 - **No new write paths.** The chip is the existing status `PATCH`, the
-  editor the existing prose save, the payload a read; clicking a ghost
+  editor the existing prose save, **+ child** the existing `POST
+  /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the
+  shared `confirmDelete`, the payload a read; clicking a ghost
   materializes it through the existing `resolve`, as opening a ghost does
   everywhere (principle 4 holds).
-- **Nothing else moves.** Capture, pinned notes, the orphan count and
-  sweep, and the settings page stay on classic home; the map carries no
-  counts. Switching classic ↔ tree keeps the layout and camera for the
+- **Nothing else moves.** Pinned notes, the orphan count and sweep, and
+  the settings page stay on classic home; the map carries no counts.
+  **+ child** adds a child in tree view; it does not re-parent.
+  Switching classic ↔ tree keeps the layout and camera for the
   session — disposable view state, never written to `settings.json`.
 - **Not in the map:** drag-to-reparent, multiple open boxes, search,
   filtering, a minimap, persisted camera, keyboard walking between

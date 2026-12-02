@@ -289,8 +289,36 @@ const openDir = loud(async (dir) => {
 })
 
 // --- edits to the tree: delete, rename, move, status ---
-const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived } =
+const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived, confirmDelete } =
   useTreeActions({ node, setNode, refreshHome, flushSave, openStem, goHome })
+
+// --- edits to the tree map: add a child, delete like a classic card ---
+const addChild = loud(async ({ parent, name }) => {
+  const title = name.trim()
+  if (!title) return
+  await flushSave() // pending prose first; capture appends to the parent
+  await api.capture(parent, title, null) // existing sanctioned write
+  await refreshForest()
+  if (node.value?.stem === parent) setNode(await api.node(parent))
+})
+
+const delTreeNode = loud(async (target) => {
+  if (!(await confirmDelete(target))) return // one home for delete confirms
+  const expanded = node.value?.stem ?? null
+  const restoreStem = expanded && expanded !== target.stem ? expanded : null
+  await flushSave() // pending prose first
+  await api.remove(target.stem)
+  await refreshForest()
+  if (expanded === target.stem) node.value = null
+  if (restoreStem) {
+    try {
+      setNode(await api.node(restoreStem))
+      api.setState(restoreStem).catch(() => {})
+    } catch {}
+  } else {
+    api.setState(null).catch(() => {})
+  }
+})
 
 // --- drag & drop: drop a card onto another to re-parent it ---
 const { dragging, dragOver, onDragStart, onDragEnd, onDrop: rawOnDrop } =
@@ -525,6 +553,8 @@ onBeforeUnmount(() => {
       @prose-blur="flushSave"
       @toggle-mode="toggleHomeMode"
       @go-settings="goSettings"
+      @add-child="addChild"
+      @del="delTreeNode"
     />
 
     <FolderBrowser

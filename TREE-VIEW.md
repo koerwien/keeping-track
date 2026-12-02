@@ -89,13 +89,15 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   the cards.
 - **Orphans are not in the payload.** The tree shows the forest the dash
   lines declare; the orphan count and sweep stay on classic home.
-- **No new write paths.** The map adds no write endpoint. Everything it
-  can write already exists: the status `PATCH`, the prose save, and —
-  the one write the map itself can cause — a ghost's `resolve` when its
-  card is clicked, which materializes the empty file exactly as opening
-  a ghost does everywhere else. Principle 4 ("the app writes only in
-  sanctioned ways") holds; "read-only" describes the payload, not every
-  click.
+- **No new write paths.** Everything uses sanctioned writes: the status
+  `PATCH`, the prose save, `POST /api/capture` for a **+ child** on an
+  expanded node, `DELETE /api/node/{stem}` for the **✕** cross, and a
+  ghost's `resolve` when its card is clicked, which materializes the
+  empty file exactly as opening a ghost does everywhere else. Principle
+  4 ("the app writes only in sanctioned ways") holds; "read-only"
+  describes the payload, not every click. **✕** uses the same
+  `confirmDelete` — subtree count, `flushSave`, `api.remove`, no
+  undo — as classic child cards.
 
 ## 4. The map
 
