@@ -1414,6 +1414,12 @@ a.btn {
   border-color: var(--line-strong);
 }
 
+/* unexpanded roots read as trunks: a thicker, dashed edge */
+.graph-node.root:not(.expanded) {
+  border-width: 3px;
+  border-style: dashed;
+}
+
 .graph-node.root .node-name {
   font-weight: 800;
 }
