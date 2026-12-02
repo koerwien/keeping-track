@@ -618,3 +618,18 @@ def test_pinned_order_endpoint(client):
     assert [p["name"] for p in r.json()["pinned"]] == ["b", "a"]
     assert [p["name"] for p in client.get("/api/pinned").json()["pinned"]] == ["b", "a"]
     assert client.post("/api/pinned/order", json={"order": ["a"]}).status_code == 400
+
+
+def test_forest_endpoint(client):
+    assert client.get("/api/forest").json() == {"roots": [], "nodes": []}
+
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "kid", "status": "todo"})
+    client.post("/api/capture", json={"parent": "root", "name": "ghost"})
+    payload = client.get("/api/forest").json()
+    assert payload["roots"] == ["root"]
+    nodes = {n["stem"]: n for n in payload["nodes"]}
+    assert nodes["root"]["n_children"] == 2
+    assert nodes["root_kid"]["parent"] == "root"
+    assert nodes["root_kid"]["status"] == "todo"
+    assert nodes["root_ghost"]["ghost"] is True

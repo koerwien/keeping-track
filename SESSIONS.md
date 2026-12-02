@@ -5,6 +5,21 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-12-02
+
+**67. The tree view gets a plan and its first brick**
+The graph experiment is pinned down in `TREE-VIEW.md` on its own branch
+(never merged) as a deliberate, scoped exception to DESIGN.md's "no
+global structure view": a separate force-laid-out screen that expands
+one node's prose at a time, never a sidebar. First brick:
+`store.forest_payload()` and `GET /api/forest` return the whole forest
+in one light read — roots in home order, every dash-line-reachable
+node, ghosts included, `hide_archived` filtered at the source, orphans
+absent. The walk follows the same truth path as home (dash lines
+declare children, only existing files are descended into), so the map
+can never disagree with the cards; no new writes. Payload and endpoint
+are covered by five store tests and one API test.
+
 ## 2026-12-01
 
 **66. Background fetch keeps the behind count fresh**

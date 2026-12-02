@@ -1421,3 +1421,72 @@ def test_pinned_order_reorders_without_adding_or_removing(store):
         store.set_pinned_order(["a", "a", "b"])
     with pytest.raises(ValueError):
         store.set_pinned_order(["a", "b", "c", "d"])
+
+
+# --- forest_payload (the tree view) ---
+
+def test_forest_payload_walks_the_whole_tree(store):
+    store.capture(None, "zulu")
+    store.capture(None, "alpha")
+    store.capture("alpha", "kid", "doing")
+    store.capture("alpha_kid", "keep_track")
+    store.resolve("alpha_kid")
+    store.resolve("alpha_kid_keep__track")
+
+    payload = store.forest_payload()
+    assert payload["roots"] == ["alpha", "zulu"]  # home order: alphabetical
+    by_stem = {n["stem"]: n for n in payload["nodes"]}
+    assert set(by_stem) == {
+        "alpha", "zulu", "alpha_kid", "alpha_kid_keep__track",
+    }
+    assert by_stem["alpha"]["parent"] is None
+    assert by_stem["alpha"]["n_children"] == 1
+    assert by_stem["alpha_kid"]["parent"] == "alpha"
+    assert by_stem["alpha_kid"]["status"] == "doing"
+    # the display name unescapes the stem's escape rule
+    assert by_stem["alpha_kid_keep__track"]["name"] == "keep_track"
+    assert by_stem["alpha_kid_keep__track"]["ghost"] is False
+
+
+def test_forest_payload_includes_ghosts(store):
+    store.capture(None, "root")
+    store.capture("root", "unwritten")
+    node = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root_unwritten")
+    assert node["ghost"] is True
+    assert node["status"] is None
+    assert node["n_children"] == 0
+
+
+def test_forest_payload_hides_archived_by_preference(store):
+    store.capture(None, "root")
+    store.capture("root", "put away", "archived")
+    store.capture("root", "live", "todo")
+
+    # on by default: the archived child is off the map too
+    payload = store.forest_payload()
+    assert [n["stem"] for n in payload["nodes"]] == ["root", "root_live"]
+    assert next(n for n in payload["nodes"] if n["stem"] == "root")["n_children"] == 1
+
+    store.set_preference("hide_archived", False)
+    payload = store.forest_payload()
+    assert {n["stem"] for n in payload["nodes"]} == {
+        "root", "root_live", "root_put away",
+    }
+
+
+def test_forest_payload_dedupes_lines_and_skips_orphans(store):
+    store.capture(None, "root")
+    store.capture("root", "child")
+    store.capture("root", "child")  # duplicate dash line, same node
+    status, prose = forest.split_content(store.read_raw("root"))
+    store.write_raw("root", forest.join_content(status, prose + "- Child\n"))
+    # a hand-made file nothing reaches: not a root, not derived from a line
+    store.write_raw("nowhere_kid", "orphan\n")
+
+    payload = store.forest_payload()
+    assert payload["roots"] == ["root"]
+    assert [n["stem"] for n in payload["nodes"]] == ["root", "root_child"]
+
+
+def test_forest_payload_empty_forest(store):
+    assert store.forest_payload() == {"roots": [], "nodes": []}

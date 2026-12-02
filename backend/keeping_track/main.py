@@ -275,6 +275,12 @@ def create_app(
             "instance": instance,
         }
 
+    @app.get("/api/forest")
+    async def forest_view():
+        """The tree view's whole forest: the roots and every node the
+        dash lines reach, ghosts included — one read for the map."""
+        return store.forest_payload()
+
     @app.post("/api/nodes-dir")
     async def set_nodes_dir(body: NodesDirBody):
         # leaving the forest: the pending batch syncs in the background

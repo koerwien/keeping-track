@@ -739,6 +739,59 @@ class Store:
         out.sort(key=lambda r: r["name"].lower())
         return out
 
+    def forest_payload(self) -> dict:
+        """The tree view's whole forest in one read: the roots in home
+        order, and every node reachable from them — ghosts included.
+
+        Light on purpose: the map needs name, parent, status and the
+        ghost flag; the prose and the children lists stay behind the
+        node endpoint, fetched only for the one expanded node. The walk
+        is the same truth path as home and the node page — dash lines
+        declare children, and only existing files are descended into —
+        so the map can never disagree with the cards."""
+        hide = self._preference("hide_archived")
+        nodes: list[dict] = []
+        seen: set[str] = set()
+
+        def visit(stem: str, name: str, parent: str | None, raw: str | None) -> None:
+            status, prose = forest.split_content(raw)
+            kids = []
+            for child_name in forest.child_names(prose):
+                cstem = forest.child_stem(stem, child_name)
+                key = forest.identity(cstem)
+                if key in seen:
+                    continue  # a name is one node, whatever case it was typed in
+                seen.add(key)
+                craw = self.read_raw(cstem)
+                cstatus, _ = forest.split_content(craw)
+                if hide and cstatus == "archived":
+                    continue  # the view preference: off the map too
+                kids.append((cstem, child_name, craw))
+            nodes.append({
+                "stem": stem,
+                "name": name,
+                "parent": parent,
+                "status": status,
+                "ghost": raw is None,
+                # direct children, written or not — the visible ones
+                "n_children": len(kids),
+            })
+            for cstem, child_name, craw in kids:
+                visit(cstem, child_name, stem, craw)
+
+        root_stems = []
+        for path in self.nodes.glob("*.txt"):
+            stem = forest.canonical_stem(path.stem)
+            key = forest.identity(stem)
+            if key in seen or not forest.is_root(stem):
+                continue
+            seen.add(key)
+            root_stems.append(stem)
+        root_stems.sort(key=lambda s: forest.parse(s)[0].lower())
+        for stem in root_stems:
+            visit(stem, forest.parse(stem)[0], None, self.read_raw(stem))
+        return {"roots": root_stems, "nodes": nodes}
+
     def orphans(self) -> list[str]:
         """Files in nodes/ that nothing in the tree reaches: not roots, and
         not derived from any dash line of any reachable node. These only
