@@ -614,6 +614,12 @@ a.btn {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.18s ease;
+  /* the closed panel's padding box must not peek out below the strip */
+  overflow: hidden;
+  /* the clip edge sits 4px high so the panel's top padding — room for
+     the first card's hover lift — doesn't push the cards down: they
+     keep the strip's distance from the prose */
+  margin-top: -4px;
 }
 
 .family.open {
@@ -624,8 +630,9 @@ a.btn {
   overflow: hidden;
   min-height: 0;
   /* room for the capture input's focus ring, which the overflow clip
-     would otherwise cut off at the panel's edges */
-  padding: 0 4px 4px;
+     would otherwise cut off at the panel's edges — and room above the
+     first card for its hover lift */
+  padding: 4px;
 }
 
 /* the first card sits flush with the panel's top: the same distance
