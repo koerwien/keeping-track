@@ -47,7 +47,9 @@ becomes "no tree *sidebar*; one optional full-forest view".
 - **No navigation broadcast** when switching modes or expanding a tree
   box: `last_position` is saved for *this* tab's refresh, but other tabs
   must not follow. A mode change in another tab is likewise ignored by
-  open tabs; the flag governs startup and ⌂.
+  open tabs. `tree_view` stays synced with the current view: classic
+  node → `false`, tree → `true`, classic home → `false`. **⌂ home**
+  returns home in the currently synced mode.
 - Tree view is **immune to cross-tab navigation announcements**
   (`followStem`): a background tab navigating must not yank a
   surveying tab out of the map. The map live-updates its data instead.

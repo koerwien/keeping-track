@@ -98,7 +98,7 @@ async function openStem(stem, announce = true) {
   })
 }
 
-// ⌂ home: the mode last chosen — the tree when tree_view is on, else the
+// ⌂ home: the mode last chosen — tree when tree_view is on, else the
 // classic roots. Both are home, so the position clears either way.
 async function goHome(announce = true) {
   await flushSave()
@@ -109,6 +109,13 @@ async function goHome(announce = true) {
     api.setState(null).catch(() => {})
     if (announce) announceStem(null)
   })
+}
+
+// opening a classic node page leaves tree mode, syncing tree_view
+async function openClassicFromTree(stem) {
+  const { active } = await api.setPreference('tree_view', false)
+  treeView.value = active
+  await openStem(stem)
 }
 
 // switching display modes is a view choice, not navigation: no other tab
@@ -502,7 +509,7 @@ onBeforeUnmount(() => {
       @rotate="rotateStatus"
       @expand="expandInTree"
       @collapse="collapseInTree"
-      @open-page="openStem"
+      @open-page="openClassicFromTree"
       @prose-input="onProseInput"
       @prose-blur="flushSave"
       @toggle-mode="toggleHomeMode"
