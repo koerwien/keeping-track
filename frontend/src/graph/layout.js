@@ -77,22 +77,29 @@ export function seedForest(nodes) {
   return mergePositions(null, nodes)
 }
 
-// Depth of every node in the payload: roots at 0, a child one level below
-// its parent. A parent missing from the payload (never in practice) counts
-// as a root. The tree view targets forceY by these bands, so parents settle
-// above their children without pinning y — the hierarchy stays legible
-// while x remains free (TREE-VIEW.md §4).
-export function depths(nodes) {
+// The two facts the map's layout needs from the parent chain, in one walk:
+// each node's depth (roots 0, a child one below its parent) and the root
+// stem of its tree. A parent missing from the payload (never in practice)
+// counts as a root. ForceY targets depth bands so parents settle above
+// their children; the root separates the trees (TREE-VIEW.md §4).
+export function ancestry(nodes) {
   const byStem = new Map(nodes.map((n) => [n.stem, n]))
-  const seen = new Map()
-  const depthOf = (stem) => {
-    if (seen.has(stem)) return seen.get(stem)
+  const depth = new Map()
+  const root = new Map()
+  const walk = (stem) => {
+    if (depth.has(stem)) return
     const node = byStem.get(stem)
-    const depth = node?.parent && byStem.has(node.parent) ? depthOf(node.parent) + 1 : 0
-    seen.set(stem, depth)
-    return depth
+    if (!node?.parent || !byStem.has(node.parent)) {
+      depth.set(stem, 0)
+      root.set(stem, stem)
+      return
+    }
+    walk(node.parent)
+    depth.set(stem, depth.get(node.parent) + 1)
+    root.set(stem, root.get(node.parent))
   }
-  return new Map(nodes.map((n) => [n.stem, depthOf(n.stem)]))
+  for (const n of nodes) walk(n.stem)
+  return { depth, root }
 }
 
 // Is a fresh payload the same forest the map already holds? A push

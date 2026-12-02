@@ -6,9 +6,9 @@ import { describe, it, expect } from 'vitest'
 import {
   COLLAPSED_SIZE,
   EXPANDED_SIZE,
+  ancestry,
   boxSize,
   collisionRadius,
-  depths,
   hash,
   linkDistance,
   mergePositions,
@@ -82,23 +82,36 @@ describe('mergePositions', () => {
   })
 })
 
-describe('depths', () => {
-  it('puts roots at 0 and each child one level below its parent', () => {
-    const d = depths(forest)
-    expect(d.get('a')).toBe(0)
-    expect(d.get('b')).toBe(0)
-    expect(d.get('a_x')).toBe(1)
-    expect(d.get('a_x_y')).toBe(2)
+describe('ancestry', () => {
+  it('puts roots at depth 0 and each child one level below its parent', () => {
+    const { depth } = ancestry(forest)
+    expect(depth.get('a')).toBe(0)
+    expect(depth.get('b')).toBe(0)
+    expect(depth.get('a_x')).toBe(1)
+    expect(depth.get('a_x_y')).toBe(2)
+  })
+
+  it('names the root of every tree', () => {
+    const { root } = ancestry(forest)
+    expect(root.get('a')).toBe('a')
+    expect(root.get('b')).toBe('b')
+    expect(root.get('a_x')).toBe('a')
+    expect(root.get('a_x_y')).toBe('a')
   })
 
   it('treats a node whose parent is absent as a root', () => {
-    expect(depths([{ stem: 'lost_child', parent: 'lost' }]).get('lost_child')).toBe(0)
+    const { depth, root } = ancestry([{ stem: 'lost_child', parent: 'lost' }])
+    expect(depth.get('lost_child')).toBe(0)
+    expect(root.get('lost_child')).toBe('lost_child')
   })
 
   it('does not depend on the payload order', () => {
-    const one = depths(forest)
-    const two = depths([...forest].reverse())
-    for (const n of forest) expect(two.get(n.stem)).toBe(one.get(n.stem))
+    const one = ancestry(forest)
+    const two = ancestry([...forest].reverse())
+    for (const n of forest) {
+      expect(two.depth.get(n.stem)).toBe(one.depth.get(n.stem))
+      expect(two.root.get(n.stem)).toBe(one.root.get(n.stem))
+    }
   })
 })
 

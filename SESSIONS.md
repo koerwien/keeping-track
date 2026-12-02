@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**77. Different trees repel each other**
+The map's trees no longer mingle: a custom pairwise force (`graph/forces.js`)
+pushes nodes whose root stems differ apart within a 2000 px radius, with
+strength 4 and the same alpha scaling as d3's forces. Same-tree pairs
+are untouched, so each tree still takes its shape from link, charge and
+collision. The offline sweep set the expectations: local repulsion at a
+900 px radius barely moved the needle, a cross-map radius separated
+perfectly but roughly doubled the width; the chosen middle ground cut
+the share of nodes whose nearest neighbour sits in another tree from
+62/93 to 17/93 at ~20 % extra width. The parent walk is now one pure
+`ancestry()` helper returning depth *and* root, used by the depth bands
+and the new force alike. `TREE-VIEW.md` §4/§8/§9 and `DESIGN.md` §3.5
+record the repulsion; vitest covers the force itself.
+
 **76. The open node's kin wear the hierarchy's colors**
 Expanding a card now colors its immediate relations: the parent gets a
 red border and a faint red wash, the children green ones, so "up" and

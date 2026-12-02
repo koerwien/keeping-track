@@ -14,13 +14,14 @@ import {
 } from 'd3-force'
 import {
   DEPTH_GAP,
+  ancestry,
   boxSize,
   collisionRadius,
-  depths,
   linkDistance,
   mergePositions,
   sameForest,
 } from '../graph/layout'
+import { forceTreeRepel } from '../graph/forces'
 import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
 const props = defineProps({
@@ -139,7 +140,7 @@ function build(payload, { animate = false } = {}) {
   const first = !simNodes.length
   const known = new Map(simNodes.map((n) => [n.stem, n]))
   const seeded = mergePositions(known, payload)
-  const depth = depths(payload)
+  const { depth, root } = ancestry(payload)
   const next = payload.map((n) => {
     const prev = known.get(n.stem)
     if (prev) {
@@ -176,6 +177,9 @@ function build(payload, { animate = false } = {}) {
     )
     .force('x', forceX(0).strength(0.035))
     .force('y', forceY((d) => depth.get(d.stem) * DEPTH_GAP).strength(DEPTH_STRENGTH))
+    // nodes of different trees push apart; a tree's own shape still comes
+    // from link, charge and collision
+    .force('trees', forceTreeRepel(root))
     .stop()
 
   if (animate && !first) {

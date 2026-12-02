@@ -117,6 +117,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   Depth is a pure `graph/layout.js` helper, tested before it steers a
   pixel. A strong band still loses an occasional pair in a very wide,
   dense level; accepted, and a drag can always place a card by hand.
+- **Different trees repel each other.** A custom pairwise force pushes
+  nodes whose root stems differ apart across a 2000 px radius, fading
+  to nothing beyond it; same-tree pairs are untouched, so each tree's
+  own shape still comes from link, charge and collision. The roots (a
+  pure `ancestry` walk, tested) are what tell the force whose tree is
+  whose. The effect is deliberately moderate — the map widens a little;
+  more strength separates more but zooms the cards smaller.
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted for the experiment.
 - **Dragging is placement, not re-parenting.** A card can be pulled
@@ -218,9 +225,11 @@ node, so the existing machinery is reused unchanged:
   header switch + ⚙. One file; a `GraphNode.vue` split waits until the
   box owns a second responsibility, not for a line count.
 - `composables/useForestGraph.js` — fetch + refresh the payload.
-- `graph/layout.js` — deterministic seeding, position merging, depth
-  bands, box sizing, and the payload comparison that skips a no-op
-  rebuild (pure).
+- `graph/layout.js` — deterministic seeding, position merging, `ancestry`
+  (depth bands + tree roots), box sizing, and the payload comparison that
+  skips a no-op rebuild (pure).
+- `graph/forces.js` — the cross-tree repulsion (a pure d3 force; the
+  alpha scaling and pairwise push are tested).
 - `composables/usePanZoom.js` — transform state and math (pure helpers
   + reactive camera).
 - `App.vue` — the `'tree'` branch, flush wiring, `tree_view` toggle,
@@ -244,8 +253,11 @@ forest size, reactivity costs nothing and keeps the render honest.
 - **vitest** — the pure math:
   - deterministic seeding: same stems → same coordinates, parents
     before children;
-  - depth bands: roots at 0, each child one below its parent, order
-    irrelevant, a missing parent counts as a root;
+  - ancestry: roots at depth 0, each child one below its parent, the
+    root named for every node, order irrelevant, a missing parent counts
+    as a root;
+  - cross-tree repulsion: same-tree pairs untouched, different trees
+    pushed apart symmetrically, no push beyond the radius;
   - zoom-at-cursor keeps the point under the pointer fixed, across
     clamps;
   - fit computes a viewport containing every node;
