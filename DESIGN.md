@@ -351,9 +351,10 @@ one-node flow.
   children while x stays free, and a moderate cross-tree repulsion keeps
   one root's subtree from mingling with another's. Background drag pans;
   the wheel (or trackpad pinch) zooms at the cursor; fit / + / − / 1:1
-  are the controls. **A card drag places, never
-  re-parents** — dragging moves the card, which stays where it is dropped
-  for the session, while the forest's stems and dash lines stay untouched;
+  are the controls. **A card drag places, never re-parents** — dragging
+  moves the card; by default it rejoins the forces on release, and the
+  `pin_dragged_nodes` preference keeps it where it was dropped
+  (session-only). The forest's stems and dash lines stay untouched;
   re-parenting stays a deliberate act, not a slip of the mouse.
 - **Expanding is opening.** A click fetches the node and shows its prose
   textarea in the card, with the status chip and **↗** (the node page,
@@ -405,7 +406,8 @@ one-node flow.
   gitignored): a **forests list** — every nodes folder ever chosen,
   each entry carrying its own last position, its **view
   preferences** (hide archived, capture as todo, verbose merges, child
-  panel always open, the home mode classic|tree), a local
+  panel always open, the home mode classic|tree, whether dragged map
+  cards stay pinned), a local
   **`pinned_stems`** jump list (orthogonal to `status`, remapped on
   rename/move/cascade, dropped on delete), and its optional git `remote`
   — plus which one is current, and the `kt` launcher's instance token.

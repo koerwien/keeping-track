@@ -11,6 +11,7 @@ defineProps({
   captureTodo: { type: Boolean, default: false },
   verboseMerge: { type: Boolean, default: false },
   childPanelAlwaysOpen: { type: Boolean, default: false },
+  pinDraggedNodes: { type: Boolean, default: false },
   syncStatus: { type: Object, default: null },
   syncBusy: { type: Boolean, default: false },
   syncMessage: { type: String, default: '' },
@@ -29,6 +30,7 @@ const emit = defineEmits([
   'toggle-capture-todo',
   'toggle-verbose-merge',
   'toggle-child-panel-always-open',
+  'toggle-pin-dragged-nodes',
   'update:sync-remote',
   'save-sync-remote',
   'reset-sync-remote',
@@ -173,6 +175,28 @@ const emit = defineEmits([
         :aria-checked="childPanelAlwaysOpen"
         :title="childPanelAlwaysOpen ? 'the child panel stays open — use ↑ to go up' : 'the child panel opens on hover and closes when the mouse leaves'"
         @click="emit('toggle-child-panel-always-open')"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <hr class="settings-sep" />
+
+    <div class="setting-row">
+      <span class="setting-text">
+        Dragged cards stay pinned
+        <InfoTip>
+          On the tree map, a card you drag keeps its new spot instead of
+          drifting back toward its tree. Off, the forces reclaim it when
+          you let go.
+        </InfoTip>
+      </span>
+      <button
+        class="switch"
+        :class="{ active: pinDraggedNodes }"
+        role="switch"
+        :aria-checked="pinDraggedNodes"
+        :title="pinDraggedNodes ? 'a dropped card stays where you put it' : 'a dropped card rejoins the force layout'"
+        @click="emit('toggle-pin-dragged-nodes')"
       >
         <span class="knob"></span>
       </button>

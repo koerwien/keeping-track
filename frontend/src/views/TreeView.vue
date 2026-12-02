@@ -30,6 +30,8 @@ const props = defineProps({
   // the mode switch keeps this view mounted — hidden while classic is up,
   // so positions and camera survive the round trip (TREE-VIEW.md §2)
   visible: { type: Boolean, default: false },
+  // off: a dropped card rejoins the forces; on: it stays where placed
+  pinDraggedNodes: { type: Boolean, default: false },
 })
 const emit = defineEmits([
   'rotate',
@@ -243,10 +245,18 @@ function endNodeDrag() {
   draggingStem.value = null
   suppressNodeClick = moved // the click that follows is the tail of the drag
   if (!moved) return
-  // the placed card stays put for the session (memory only); an open box
-  // is pinned anyway, so the camera still finds it there
-  node.fx = node.x
-  node.fy = node.y
+  // an open box stays pinned regardless, so the camera still finds it;
+  // otherwise the preference decides whether the drop keeps its exact
+  // spot or the forces reclaim the card
+  if (props.pinDraggedNodes || node.stem === expandedStem.value) {
+    node.fx = node.x
+    node.fy = node.y
+  } else {
+    node.fx = null
+    node.fy = null
+    node.vx = 0
+    node.vy = 0
+  }
   if (sim) {
     sim.alphaTarget(0)
     if (reduceMotion) {

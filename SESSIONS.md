@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**78. A dropped card rejoins the forces, unless the preference says stay**
+Dragging used to pin every dropped card for the session. That was
+deliberate — it stopped the forces undoing a placement — but it also
+froze the card out of every later layout change. So pinning is now the
+per-forest preference **`pin_dragged_nodes`**, default **off**: on
+release the card gets `fx`/`fy` cleared (and its velocity zeroed) and
+the forces reclaim it; the expanded box stays pinned regardless so the
+camera can find it. The toggle sits on the settings page beside the
+other view preferences. Backend: one key in `PREFERENCE_DEFAULTS` and
+`PREFERENCE_KEYS`, with an API test; frontend: `App.vue` state and
+wiring, a `TreeView` prop, and the release branch. `TREE-VIEW.md`
+§4/§7, `DESIGN.md` §3.5 and its preference list record it. Server
+restarted per AGENTS.md.
+
 **77. Different trees repel each other**
 The map's trees no longer mingle: a custom pairwise force (`graph/forces.js`)
 pushes nodes whose root stems differ apart within a 2000 px radius, with

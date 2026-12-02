@@ -381,7 +381,12 @@ def test_preview_diff(client):
         "exists": True,
     }
     plan = client.post("/api/node/root/preview-diff", json={"prose": ""}).json()
-    assert plan == {"renames": [], "deletions": ["kid"], "insertions": []}
+    assert plan == {
+        "renames": [],
+        "deletions": ["kid"],
+        "insertions": [],
+        "exists": True,
+    }
 
 
 def test_move_to_root_endpoint(client):
@@ -640,3 +645,10 @@ def test_tree_view_preference(client):
     r = client.put("/api/preferences/tree_view", json={"active": True})
     assert r.status_code == 200
     assert client.get("/api/state").json()["tree_view"] is True
+
+
+def test_pin_dragged_nodes_preference(client):
+    assert client.get("/api/state").json()["pin_dragged_nodes"] is False
+    r = client.put("/api/preferences/pin_dragged_nodes", json={"active": True})
+    assert r.status_code == 200
+    assert client.get("/api/state").json()["pin_dragged_nodes"] is True

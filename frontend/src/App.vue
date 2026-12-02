@@ -276,6 +276,7 @@ const hideArchived = ref(false) // the current forest's view preference
 const captureTodo = ref(false) // the current forest's capture preference
 const verboseMerge = ref(false) // the current forest's merge preference
 const childPanelAlwaysOpen = ref(false) // the current forest's panel preference
+const pinDraggedNodes = ref(false) // the current forest's drag-placement preference
 const autoSync = ref(true) // the current forest's auto-sync preference
 const treeView = ref(false) // the home mode: classic cards or the tree map
 
@@ -293,6 +294,7 @@ const toggleHideArchived = preferenceToggle('hide_archived', hideArchived)
 const toggleCaptureTodo = preferenceToggle('capture_todo', captureTodo)
 const toggleVerboseMerge = preferenceToggle('verbose_merge', verboseMerge)
 const toggleChildPanelAlwaysOpen = preferenceToggle('child_panel_always_open', childPanelAlwaysOpen)
+const togglePinDraggedNodes = preferenceToggle('pin_dragged_nodes', pinDraggedNodes)
 const toggleAutoSync = preferenceToggle('auto_sync', autoSync)
 
 const submitCapture = loud(async (status) => {
@@ -359,6 +361,7 @@ onMounted(async () => {
   captureTodo.value = !!state.capture_todo
   verboseMerge.value = !!state.verbose_merge
   childPanelAlwaysOpen.value = !!state.child_panel_always_open
+  pinDraggedNodes.value = !!state.pin_dragged_nodes
   autoSync.value = !!state.auto_sync
   treeView.value = !!state.tree_view
   if (state.last_position) {
@@ -414,6 +417,7 @@ onBeforeUnmount(() => {
       :capture-todo="captureTodo"
       :verbose-merge="verboseMerge"
       :child-panel-always-open="childPanelAlwaysOpen"
+      :pin-dragged-nodes="pinDraggedNodes"
       :sync-status="syncStatus"
       :sync-busy="syncBusy"
       :sync-message="syncMessage"
@@ -428,6 +432,7 @@ onBeforeUnmount(() => {
       @toggle-capture-todo="toggleCaptureTodo"
       @toggle-verbose-merge="toggleVerboseMerge"
       @toggle-child-panel-always-open="toggleChildPanelAlwaysOpen"
+      @toggle-pin-dragged-nodes="togglePinDraggedNodes"
       @toggle-auto-sync="toggleAutoSync"
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
@@ -477,6 +482,7 @@ onBeforeUnmount(() => {
       :nodes="forestNodes"
       :expanded="node"
       :visible="view === 'tree'"
+      :pin-dragged-nodes="pinDraggedNodes"
       @rotate="rotateStatus"
       @expand="expandInTree"
       @collapse="collapseInTree"

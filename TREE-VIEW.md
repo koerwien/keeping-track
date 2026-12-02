@@ -127,11 +127,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted for the experiment.
 - **Dragging is placement, not re-parenting.** A card can be pulled
-  anywhere on the map: it follows the pointer, the simulation warms so
-  its neighbours make room, and it stays where it was dropped for the
-  session (memory only, like the camera). A press that never passes the
-  4 px click slop is still a click, so dragging never swallows the
-  expand/collapse gesture. The drag writes nothing and changes no parent.
+  anywhere on the map: it follows the pointer and the simulation warms
+  so its neighbours make room. On release it rejoins the forces by
+  default; the per-forest **`pin_dragged_nodes`** preference keeps it
+  exactly where it was dropped for the session (memory only, like the
+  camera). An open box always stays pinned so the camera can find it. A
+  press that never passes the 4 px click slop is still a click, so
+  dragging never swallows the expand/collapse gesture. The drag writes
+  nothing and changes no parent.
 - **Rendering:** nodes are absolutely-positioned HTML divs, edges are
   SVG; both live under one `translate(x, y) scale(k)` transform. The
   expanded editor is therefore native HTML — no `foreignObject`.
@@ -208,7 +211,7 @@ node, so the existing machinery is reused unchanged:
 | click node | expand it, camera to node at zoom ≈ 1 |
 | click expanded node | collapse (flush) |
 | click outside (no drag) | collapse (flush) |
-| drag node | place the card; it stays where dropped (never re-parents) |
+| drag node | place the card; it rejoins the forces unless pinned (never re-parents) |
 | drag background | pan |
 | wheel / pinch | zoom at cursor |
 | double-click background | fit the forest |

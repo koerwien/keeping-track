@@ -28,6 +28,7 @@ PREFERENCE_KEYS = (
     "verbose_merge",
     "child_panel_always_open",
     "tree_view",
+    "pin_dragged_nodes",
     "auto_sync",
 )
 

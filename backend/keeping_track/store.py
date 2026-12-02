@@ -31,6 +31,7 @@ PREFERENCE_DEFAULTS = {
     "verbose_merge": False,
     "child_panel_always_open": False,
     "tree_view": False,
+    "pin_dragged_nodes": False,
     "auto_sync": True,
 }
 
