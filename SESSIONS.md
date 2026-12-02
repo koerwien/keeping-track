@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**81. Stiffer links so a dragged card takes its kin along**
+Dragging a card left its parent and children behind while the edges
+stretched, so the link force is now **0.9** (was 0.65), a named
+`LINK_STRENGTH` beside the depth band. An offline sweep over single
+trees at several breadth/depth shapes put the direct neighbours' travel
+at about 45–77 % of the drag at 0.9 versus roughly 42–66 % at 0.65,
+without changing the resting link length (`linkGap`). `TREE-VIEW.md` §4
+and `DESIGN.md` §3.5 record the stiffness.
+
 **80. The map's pinned star grows up into the home theme**
 A 12 px star read as a speck, so the map now leans on the home screen's
 pinned cards for the whole look: the same `#fff8e1` wash and `#d8b870`

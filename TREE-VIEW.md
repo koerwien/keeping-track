@@ -117,6 +117,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   Depth is a pure `graph/layout.js` helper, tested before it steers a
   pixel. A strong band still loses an occasional pair in a very wide,
   dense level; accepted, and a drag can always place a card by hand.
+- **Stiff links.** The link force runs at strength 0.9: when a card is
+  dragged, its parent and children travel with it instead of the edges
+  stretching as the card slides out of its branch. `linkGap` still sets
+  the resting length; the stiffness decides how quickly kin follow.
 - **Different trees repel each other.** A custom pairwise force pushes
   nodes whose root stems differ apart across a 2000 px radius, fading
   to nothing beyond it; same-tree pairs are untouched, so each tree's

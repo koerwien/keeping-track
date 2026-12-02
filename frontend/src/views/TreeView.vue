@@ -101,6 +101,10 @@ function applySizes() {
   sim.force('link').distance(linkGap)
 }
 
+// A stiff link keeps a dragged card's kin travelling with it; too weak
+// and the edges stretch while the card slides away.
+const LINK_STRENGTH = 0.9
+
 function nodeStyle(n) {
   const size = boxSize(n.stem, expandedStem.value)
   return {
@@ -171,7 +175,7 @@ function build(payload, { animate = false } = {}) {
   sim = forceSimulation(simNodes)
     .force(
       'link',
-      forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(0.65),
+      forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH),
     )
     .force('charge', forceManyBody().strength(-620).distanceMax(1100))
     .force(

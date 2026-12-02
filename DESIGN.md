@@ -348,7 +348,8 @@ one-node flow.
   camera. Seeding is deterministic from the stem, positions are keyed by
   stem and survive watcher refreshes, and the first build settles before
   paint. A depth-targeted vertical band keeps parents above their
-  children while x stays free, and a moderate cross-tree repulsion keeps
+  children while x stays free, stiff links keep a dragged card's kin
+  travelling with it, and a moderate cross-tree repulsion keeps
   one root's subtree from mingling with another's. Pinned notes take the
   home pinned section's warm wash, with a yellow ★ in the lower-right
   corner (not while expanded). Background drag pans;
