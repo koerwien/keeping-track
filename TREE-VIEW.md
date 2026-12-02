@@ -32,8 +32,9 @@ becomes "no tree *sidebar*; one optional full-forest view".
 - `view` grows from `'home' | 'node' | 'settings'` to include `'tree'`.
   `'node'` pages stay classic.
 - A **classic | tree** switch sits in the classic home header and the
-  tree header. The node page's ⋯ menu gains one item, **◇ tree**, which
-  flushes prose and opens the map.
+  tree header. The node page reaches the map through the **↗** in the
+  prose's upper-right corner, which flushes prose and opens the map at
+  that node.
 - The switch records the boolean per-forest preference **`tree_view`**
   (default **false**), so it rides the existing mechanism:
   `PREFERENCE_DEFAULTS` in `store.py`, `set_preference`, and
@@ -247,7 +248,7 @@ node, so the existing machinery is reused unchanged:
   websocket refresh (forest always; expanded node only while not
   `dirty`), follow/announce immunity.
 - `HomeView.vue` — the classic | tree switch; `NodePage.vue` — the
-  ◇ tree menu item.
+  ↗ in the prose corner.
 - `style.css` — node, edge, surface and control styling in the existing
   paper-and-ink palette.
 
@@ -288,7 +289,7 @@ forest size, reactivity costs nothing and keeps the render honest.
 4. Expansion: fetch node, camera move, prose editor, ↗ open,
    collapse/flush wiring.
 5. The switch: `tree_view` preference, `App.vue` branch, caching,
-   websocket/follow wiring, node-page menu item.
+   websocket/follow wiring, node-page prose ↗.
 6. Docs: DESIGN.md section + §5 amendment, SESSIONS.md entry.
 
 Each step commits on the branch; nothing merges to `main` from here.

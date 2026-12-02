@@ -329,13 +329,6 @@ function onProseDrop(event) {
         </button>
         <div class="menu" :class="{ open: menuOpen }" :inert="!menuOpen">
           <button
-            class="btn"
-            title="show this node on the tree map"
-            @click="emit('tree')"
-          >
-            ◇ tree
-          </button>
-          <button
             v-if="node.parent"
             class="btn"
             title="move this node to the root level — its subtree follows"
@@ -406,17 +399,24 @@ function onProseDrop(event) {
       </div>
     </div>
 
-    <textarea
-      class="prose"
-      :class="{ 'drop-parent': dragging && proseOver }"
-      v-model="node.prose"
-      @input="emit('prose-input')"
-      @blur="emit('prose-blur')"
-      @dragover="onProseDragOver"
-      @dragleave="proseOver = false"
-      @drop="onProseDrop"
-      placeholder="Free prose. Lines starting with “- ” declare subnodes."
-    ></textarea>
+    <div class="prose-wrap">
+      <textarea
+        class="prose"
+        :class="{ 'drop-parent': dragging && proseOver }"
+        v-model="node.prose"
+        @input="emit('prose-input')"
+        @blur="emit('prose-blur')"
+        @dragover="onProseDragOver"
+        @dragleave="proseOver = false"
+        @drop="onProseDrop"
+        placeholder="Free prose. Lines starting with “- ” declare subnodes."
+      ></textarea>
+      <button
+        class="prose-open"
+        title="show this node on the tree map"
+        @click="emit('tree')"
+      >↗</button>
+    </div>
 
     <div class="family-zone" @mouseleave="onZoneLeave">
       <div class="strip-wrap" :class="{ open: familyOpen }">

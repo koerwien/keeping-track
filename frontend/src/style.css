@@ -507,6 +507,10 @@ a.btn {
   background: #f3efe8;
 }
 
+.prose-wrap {
+  position: relative;
+}
+
 .prose {
   width: 100%;
   min-height: 180px;
@@ -515,7 +519,8 @@ a.btn {
   border: 1.5px solid var(--line);
   border-radius: 16px;
   background: var(--panel);
-  padding: 15px 16px;
+  /* the right padding keeps prose clear of the ↗ in the upper-right */
+  padding: 15px 46px 15px 16px;
   font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--ink);
   resize: vertical;
@@ -1231,8 +1236,10 @@ a.btn {
   min-width: 0;
 }
 
-.node-open {
-  margin-left: auto;
+/* the ↗ that leaves for another view — the classic prose corner and the
+   tree's expanded card share the look, each with its own spot */
+.node-open,
+.prose-open {
   border: none;
   background: none;
   padding: 0 2px;
@@ -1243,7 +1250,19 @@ a.btn {
   cursor: pointer;
 }
 
-.node-open:hover {
+.node-open {
+  margin-left: auto;
+}
+
+.prose-open {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+  padding: 2px 4px;
+}
+
+.node-open:hover,
+.prose-open:hover {
   color: var(--ink);
 }
 

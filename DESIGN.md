@@ -242,7 +242,9 @@ never a pane beside the work.
   inserted lines stay ghosts, a deleted line deletes its subtree
   behind the same confirm, as before).
   Hand edits in an external editor are only *followed*, so there
-  they still orphan + ghost — home sweeps those.
+  they still orphan + ghost — home sweeps those. A small **↗** in the
+  prose's upper-right corner opens the tree map at this node — the
+  mirror of the tree box's ↗ to the node page.
 - **Subnodes** are rendered from the dash lines, in line order, each
   showing the status read from its file. Children without a status
   show no marker; ghosts render as unwritten. Text and links
@@ -329,8 +331,8 @@ Consequences, accepted:
 ```
 
 A second way to see the same forest — a **separate screen**, reached by
-the **classic | tree** switch in the home header and by **◇ tree** in
-the node page's ⋯ menu. It is never a sidebar and never replaces the
+the **classic | tree** switch in the home header and by the **↗** in a
+node page's prose corner. It is never a sidebar and never replaces the
 one-node flow.
 
 - **The mode is a preference.** `tree_view` (default off) rides the

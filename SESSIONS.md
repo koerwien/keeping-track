@@ -7,6 +7,17 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**83. The prose corner gets the tree arrow**
+Getting from a classic node page to the map meant opening the ⋯ menu
+and choosing **◇ tree**. That item is gone: the prose now carries a
+small **↗** in its upper-right corner (the same symbol the tree box
+uses to reach the node page), which flushes the prose and opens the map
+at this node. Both arrows share one visual rule; each keeps its own
+placement. The textarea gains right padding so prose never runs under
+the button. `showOnMap` is unchanged, including its orphan check.
+`TREE-VIEW.md` §2/§8/§10 and `DESIGN.md` §3.2/§3.5 record the new
+route.
+
 **82. The node menu sits flush over the dots**
 The ⋯ menu used to open 8 px to the left of the dots, with an invisible
 `::after` bridge across the gap. A diagonal mouse path could still slip
