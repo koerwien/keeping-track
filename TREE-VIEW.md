@@ -1,0 +1,263 @@
+# keeping-track — the tree view (experiment)
+
+> Status: **planned experiment** on branch `experiment/graphical-tree-view`
+> (branched from `main` at `ff47211`), not merged. `DESIGN.md` stays the
+> plan of record for the app; this file is the plan of record for the
+> experiment until — and if — it graduates.
+
+## 0. What it is
+
+A second way to see the forest: the whole tree as force-laid-out,
+connected nodes — pan, zoom, and click a node to expand its prose editor
+in place. It is a **view**, not a new format: every edit still goes
+through the existing sanctioned writes (the status line, the prose
+save), so the files remain the truth and the tree remains a lens.
+
+## 1. Why this bends DESIGN.md
+
+DESIGN.md §3 states there is "no tree sidebar and no global structure
+view, not even by implication", and §5 repeats it as a non-goal. The
+tree view is a deliberate, scoped exception: **a separate screen you
+switch to** — never a persistent sidebar, never a replacement for the
+one-node-at-a-time flow. Classic home, node pages, capture, pinned
+notes and the orphan sweep are untouched; the tree carries none of that
+furniture.
+
+If this graduates, DESIGN.md gains its own section and §5's non-goal
+becomes "no tree *sidebar*; one optional full-forest view".
+
+## 2. Mode and navigation
+
+- `view` grows from `'home' | 'node' | 'settings'` to include `'tree'`.
+  `'node'` pages stay classic.
+- A **classic | tree** switch sits in the classic home header and the
+  tree header. The node page's ⋯ menu gains one item, **◇ tree**, which
+  flushes prose and opens the map.
+- The switch records the boolean per-forest preference **`tree_view`**
+  (default **false**), so it rides the existing mechanism:
+  `PREFERENCE_DEFAULTS` in `store.py`, `set_preference`, and
+  `PUT /api/preferences/{key}`. No new state machinery.
+- **Start:** `last_position` still wins — a resuming tab opens that
+  node. **⌂ home** opens the tree when `tree_view` is on, else classic
+  home. "Remember the last mode" is simply the stored flag.
+- **No navigation broadcast** when switching modes: the tree is not a
+  position, so other tabs must not follow into it. A mode change in
+  another tab is likewise ignored by open tabs; the flag governs
+  startup and ⌂.
+- Tree view is **immune to cross-tab navigation announcements**
+  (`followStem`): a background tab navigating must not yank a
+  surveying tab out of the map. The map live-updates its data instead.
+- Switching classic ↔ tree keeps the layout and camera cached for the
+  session (memory only, disposable); the simulation pauses while the
+  view is hidden, so returning is the same place, not a re-run.
+
+## 3. Data contract
+
+One new read-only endpoint, **no new writes**:
+
+```
+GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
+```
+
+```json
+{
+  "roots": ["Fokus", "Keep in mind", "mystuff"],
+  "nodes": [
+    { "stem": "Fokus", "name": "Fokus", "parent": null,
+      "status": null, "ghost": false, "n_children": 5 },
+    { "stem": "Fokus_today", "name": "today", "parent": "Fokus",
+      "status": "doing", "ghost": false, "n_children": 3 }
+  ]
+}
+```
+
+- Built by a new `store.forest_payload()` that walks the **same truth
+  path as home and the node page**: `roots()` for the root list, then
+  `forest.child_names(prose)` per node, recursing only into existing
+  files. Dedupe by `forest.identity` exactly as `read_node` does.
+- **Ghosts included**: a declared child with no file appears with
+  `ghost: true`, `status: null`, `n_children: 0`, and is expandable
+  like any node (opening materializes it through `resolve`, as today).
+- **`hide_archived` applies** exactly as in `read_node`/`roots()` —
+  archived children are filtered at the source, so the map agrees with
+  the cards.
+- **Orphans are not in the payload.** The tree shows the forest the dash
+  lines declare; the orphan count and sweep stay on classic home.
+- No new file writes anywhere. Principle 4 ("the app writes only in
+  sanctioned ways") holds automatically.
+
+## 4. The map
+
+- Force-directed via **`d3-force`** — the only new dependency. No
+  `d3-selection`, no `d3-zoom`, no canvas: the app stays SVG + Vue.
+- **Force-directed costs, accepted:**
+  - sibling *line order* is invisible in the map (it remains in the
+    files and on the node page);
+  - the layout is not authored, so stability has to be engineered:
+    - **deterministic seeding**: initial x/y from `hash(stem)` — parents
+      seeded before children, siblings spread by their index — so cold
+      starts and reloads reproduce the same picture;
+    - **positions keyed by stem** across payload refreshes; new nodes
+      spawn near their parent; a refresh reheats gently
+      (`alpha ≈ 0.3`) instead of restarting at 1;
+    - **pre-tick ~250 iterations** before first paint, so the graph
+      appears settled instead of exploding;
+    - respect `prefers-reduced-motion` for the settle animation.
+- A rename that cascades changes stems; those branches respawn near
+  their parent rather than staying put. Accepted for the experiment.
+- **Rendering:** nodes are absolutely-positioned HTML divs, edges are
+  SVG; both live under one `translate(x, y) scale(k)` transform. The
+  expanded editor is therefore native HTML — no `foreignObject`.
+- **Node visuals:** truncated name (≈22–26 chars, full name on hover),
+  a status dot in the existing palette; ghosts drawn dashed with no
+  status. `n_children` is not re-rendered as a count — the map shows
+  structure; the cards own the counts.
+- **Status chip** rotates through `todo → doing → done → archived → todo`
+  with `@click.stop`, using the existing optimistic `PATCH` and letting
+  the push reconcile. Ghosts have no chip (no file, no status line).
+- **Labels are the legibility risk:** collision is sized to the rendered
+  box, not the dot, so long names do not overlap. If pure force still
+  hairballs at depth 4, the fallback is a weak radial/depth bias —
+  still force-directed and draggable, just guided.
+
+## 5. Pan and zoom
+
+Hand-rolled on the shared transform — ~40 lines, all math testable:
+
+- **Pan:** drag on the background; `touch-action: none` on the surface.
+  Background shows `grab` / `grabbing`, nodes show `pointer`.
+- **Zoom:** wheel anchored at the cursor —
+  `x' = mx − (mx − x) · (k'/k)`, same for y — clamped to roughly
+  `0.2 … 4`. Trackpad pinch arrives as `ctrl + wheel` and is handled.
+- Buttons **+ / − / fit / reset**; double-click on the background fits
+  the whole forest.
+- Wheel over the expanded textarea scrolls the text (stop propagation),
+  never zooms the map.
+
+## 6. Expansion
+
+**One node expanded at a time**, always. Expanding *is* opening that
+node, so the existing machinery is reused unchanged:
+
+- Click a node → `api.node(stem)`, set `node.value`, `markSaved`, and
+  animate the camera to centre it at zoom ≈ 1. Ghosts materialize first
+  via the existing `resolve`.
+- The box contains the **prose textarea**, the **status chip**, and a
+  small **↗ open** that navigates to the classic node page (merge,
+  rename, delete archived and everything else live there).
+- The textarea keeps the **fixed height** it gets on expand and scrolls
+  internally: typing never resizes the box, never reheats the sim, and
+  the map never shivers under the cursor.
+- Save, flush, rename cascade, the delete confirm and the
+  deleted-elsewhere restore prompt all come from `useProseSave` — the
+  tree binds the same `node` ref and emits the same
+  `prose-input` / `prose-blur` events. One home for save semantics.
+- **Collapse rules:**
+  - outside click: flush + collapse — but only a *click*, not a pan
+    (4 px movement threshold);
+  - click another node: flush + collapse + expand that one;
+  - click the expanded node itself: toggle collapse;
+  - clicks **inside** the box never collapse (textarea, chip, ↗);
+  - Escape collapses (instead of navigating up) while a node is
+    expanded in tree mode;
+  - switching to classic or ↗ open flushes first.
+- Box size feeds collision (`radius = max(w, h) / 2`, over-reserving
+  but honest at this scale); edges get `distance = r₁ + r₂ + gap` so
+  they never hide under boxes. Reheat only on expand/collapse.
+- If the expanded node is deleted or renamed in another view, the next
+  payload collapses the box; a pending prose save still asks
+  restore-or-discard, exactly as today.
+
+## 7. Interaction reference
+
+| Gesture | Effect |
+|---|---|
+| click node | expand it, camera to node at zoom ≈ 1 |
+| click expanded node | collapse (flush) |
+| click outside (no drag) | collapse (flush) |
+| drag node | nothing — nodes are inert by design |
+| drag background | pan |
+| wheel / pinch | zoom at cursor |
+| double-click background | fit the forest |
+| click chip | rotate status (never opens/collapses) |
+| click ↗ | open the classic node page |
+| Escape | collapse the expanded node |
+| + / − / fit / reset | camera controls |
+
+## 8. Frontend shape
+
+- `views/TreeView.vue` — the map: surface, edges, nodes, camera
+  controls, empty-forest hint ("capture your first root on the classic
+  home"), header switch + ⚙.
+- `components/GraphNode.vue` — one node box: label, dot, chip, and the
+  expanded textarea + ↗.
+- `composables/useForestGraph.js` — fetch + refresh the payload; merge
+  positions by stem.
+- `graph/layout.js` — deterministic seeding and box sizing (pure).
+- `composables/usePanZoom.js` — transform state and math (pure helpers
+  + reactive camera).
+- `App.vue` — the `'tree'` branch, flush wiring, `tree_view` toggle,
+  websocket refresh (forest always; expanded node only while not
+  `dirty`), follow/announce immunity.
+- `HomeView.vue` — the classic | tree switch; `NodePage.vue` — the
+  ◇ tree menu item.
+- `style.css` — node, edge, surface and control styling in the existing
+  paper-and-ink palette.
+
+Simulation state stays **out of Vue reactivity** (`markRaw` / plain
+objects), ticked by `requestAnimationFrame`; only the camera and the
+expanded stem are reactive.
+
+## 9. Testing
+
+- **pytest** — `GET /api/forest`: roots order, parent/child wiring,
+  depth, ghosts present, non-existent files excluded, duplicate and
+  case-variant dash lines collapse, `hide_archived` filtering, empty
+  forest.
+- **vitest** — the pure math:
+  - deterministic seeding: same stems → same coordinates, parents
+    before children;
+  - zoom-at-cursor keeps the point under the pointer fixed, across
+    clamps;
+  - fit computes a viewport containing every node;
+  - box-size collision radii.
+- A real-browser pass for the feel: pan, zoom, expand, type, outside
+  click, chip rotate, ghost materialization, switch round-trip.
+
+## 10. Build order
+
+1. `store.forest_payload()` + `GET /api/forest` + pytest. Backend
+   changes restart the server (AGENTS.md).
+2. `graph/layout.js` and `usePanZoom.js` with vitest — the math proven
+   before any pixels.
+3. Read-only `TreeView.vue`: force layout, edges, nodes, labels, status
+   dots, ghosts, pan/zoom, camera controls, chip rotation.
+4. Expansion: fetch node, camera move, prose editor, ↗ open,
+   collapse/flush wiring.
+5. The switch: `tree_view` preference, `App.vue` branch, caching,
+   websocket/follow wiring, node-page menu item.
+6. Docs: DESIGN.md section + §5 amendment, SESSIONS.md entry.
+
+Each step commits on the branch; nothing merges to `main` from here.
+
+## 11. Not in V1
+
+- Drag a node to re-parent it (the backend `move` exists; a spatial UI
+  invites accidents — a later experiment).
+- Multiple expanded nodes at once.
+- Capture, pinned markers, the orphan pill or settings shortcuts in the
+  map — all stay on classic home.
+- Search, filtering, minimap, cross-tree status views.
+- Persisting camera or node positions in `settings.json`: view state
+  stays disposable and session-only.
+- Canvas/WebGL; keyboard navigation of the map; arrow-key walking
+  between nodes.
+
+## 12. Open questions
+
+- If the force layout hairballs at depth 4, which bias: radial by
+  depth, or a weak y-band per depth? (Fallback only; try pure force
+  first.)
+- Should the expanded box later grow the segmented control and the bulk
+  buttons, or does the ↗ node page remain the only place for them?
+- Does the map need a keyboard story (Tab across nodes, Enter expand)?
