@@ -130,7 +130,6 @@ watch(
       n.vx = 0
       n.vy = 0
     }
-    sim?.alpha(0.35).restart()
   },
 )
 
