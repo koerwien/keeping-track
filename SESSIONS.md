@@ -7,6 +7,18 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**68. The tree view's math, before its pixels**
+Two pure modules land ahead of the view. `src/graph/layout.js`: FNV
+seeding from the stem, so a reload or a remount paints the same forest;
+`mergePositions` keeps known stems where they are across watcher
+payloads and spawns newcomers next to their parent; box sizes,
+collision radii, and link distances for collapsed and expanded nodes.
+`usePanZoom.js`: world↔screen transforms, zoom anchored at the cursor
+(the clamped ratio keeps the anchor honest at the limits), the wheel
+factor, fit with a 1.6 cap so a lone node never balloons, and the 4 px
+slop that separates a background click from a pan. 22 vitest cases;
+with the prose-save race test, 27 green.
+
 **67. The tree view gets a plan and its first brick**
 The graph experiment is pinned down in `TREE-VIEW.md` on its own branch
 (never merged) as a deliberate, scoped exception to DESIGN.md's "no

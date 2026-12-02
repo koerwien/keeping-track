@@ -1,0 +1,91 @@
+// The tree view's pure geometry: where the force simulation starts, how
+// big a node box is, and how nodes keep their places across refreshes.
+// Nothing here touches the DOM, and nothing may use Math.random(): the
+// map's stability rests on these functions being deterministic
+// (TREE-VIEW.md §4).
+
+const SPREAD = 620 // roots seed inside this square
+const CHILD_RADIUS = 110 // a child starts about this far from its parent
+
+export const COLLAPSED_SIZE = { w: 168, h: 34 }
+export const EXPANDED_SIZE = { w: 320, h: 250 }
+
+// FNV-1a, 32-bit: tiny, stable across platforms, no dependency
+export function hash(text) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+// [0, 1) from a hash — a stable stand-in for Math.random
+function unit(h) {
+  return (h % 100000) / 100000
+}
+
+// The seed point for one stem. A root lands on a stable spot of its own;
+// a child lands on a ring around its parent, fanned by its own name. The
+// force simulation takes it from there.
+export function seedPosition(stem, parent = null) {
+  const h = hash(stem)
+  if (!parent) {
+    return {
+      x: (unit(h) * 2 - 1) * SPREAD,
+      y: (unit(hash(`${stem}#y`)) * 2 - 1) * SPREAD,
+    }
+  }
+  const angle = unit(hash(`${stem}#angle`)) * Math.PI * 2
+  const radius = CHILD_RADIUS * (0.8 + 0.4 * unit(hash(`${stem}#radius`)))
+  return {
+    x: parent.x + Math.cos(angle) * radius,
+    y: parent.y + Math.sin(angle) * radius,
+  }
+}
+
+// Positions for a payload: known stems keep the position they had, so a
+// watcher refresh nudges rather than reshuffles; newcomers spawn next to
+// their parent, seeded first when the parent is new too. Order never
+// matters, and stems the payload no longer holds are dropped.
+export function mergePositions(previous, nodes) {
+  const next = new Map()
+  for (const node of nodes) {
+    if (previous?.has(node.stem)) next.set(node.stem, previous.get(node.stem))
+  }
+  const pending = nodes.filter((n) => !next.has(n.stem))
+  let placed = true
+  while (pending.length && placed) {
+    placed = false
+    for (let i = pending.length - 1; i >= 0; i--) {
+      const n = pending[i]
+      if (n.parent && !next.has(n.parent)) continue // its parent comes first
+      next.set(n.stem, seedPosition(n.stem, n.parent ? next.get(n.parent) : null))
+      pending.splice(i, 1)
+      placed = true
+    }
+  }
+  // a payload whose parent is missing (never in practice: a visible child
+  // has a visible parent) still gets a place instead of vanishing
+  for (const n of pending) next.set(n.stem, seedPosition(n.stem))
+  return next
+}
+
+export function seedForest(nodes) {
+  return mergePositions(null, nodes)
+}
+
+export function boxSize(stem, expandedStem) {
+  return stem === expandedStem ? EXPANDED_SIZE : COLLAPSED_SIZE
+}
+
+// d3-force collides circles, so a box's reserved circle must reach its
+// farthest corner — inert-looking, but every overlap bug starts here
+export function collisionRadius(size) {
+  return Math.max(size.w, size.h) / 2
+}
+
+// edges must never hide under the two boxes they join
+export function linkDistance(sizeA, sizeB, gap = 26) {
+  return collisionRadius(sizeA) + collisionRadius(sizeB) + gap
+}
