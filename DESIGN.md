@@ -180,11 +180,12 @@ bookkeeping line) bought.
 
 ## 3. Interface — one node at a time
 
-There is **no tree sidebar and no global structure view, not even by
-implication**. The app renders exactly two things: the **home view**
-(the roots) and **one node page**. You navigate by descending (child
-links) and ascending (breadcrumb, `↑ up`, `⌂ home`) — never by
-surveying.
+There is **no tree sidebar.** The working flow is the **home view** (the
+roots) and **one node page**: you navigate by descending (child links)
+and ascending (breadcrumb, `↑ up`, `⌂ home`), never by keeping a
+structure view on screen. The one deliberate exception is the **optional
+tree view** (§3.5) — a full-forest map you switch to and away from,
+never a pane beside the work.
 
 ### 3.1 Home — a view, not a file
 
@@ -205,8 +206,9 @@ surveying.
   top-level hierarchy, or just a stray note if that's what you want.
   New roots start with no status: the segmented control decides later.
 - **First screen:** the last position recorded in `settings.json`,
-  falling back to home — and if that file no longer exists, also
-  home. `↑ up` from any root leads here.
+  falling back to home in the mode last chosen — classic cards, or the
+  tree map (§3.5) — and if that file no longer exists, also home.
+  `↑ up` from any root leads here.
 
 ### 3.2 The node page
 
@@ -309,6 +311,61 @@ Consequences, accepted:
 - A **root** cannot merge (there is no parent); the button only shows
   under a parent.
 
+### 3.5 The tree view — an optional whole-forest lens
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ keeping-track                 [ classic | tree ]  ⚙          │
+│──────────────────────────────────────────────────────────────│
+│      ○──────○            ○──────○                            │
+│     /        \          /                                    │
+│ ┌──○────────┐   ○───────○                                    │
+│ │ the open  │    a card: name, dot, chip                     │
+│ │ box: prose│                                                │
+│ │ chip · ↗  │                                                │
+│ └───────────┘                                                │
+│     one box at a time — pan, zoom, click to open             │
+└──────────────────────────────────────────────────────────────┘
+```
+
+A second way to see the same forest — a **separate screen**, reached by
+the **classic | tree** switch in the home header and by **◇ tree** in
+the node page's ⋯ menu. It is never a sidebar and never replaces the
+one-node flow.
+
+- **The mode is a preference.** `tree_view` (default off) rides the
+  existing per-forest mechanism (`PREFERENCE_DEFAULTS`,
+  `PUT /api/preferences/tree_view`). `⌂ home` opens the remembered mode;
+  startup still prefers `last_position` when one is recorded.
+- **The data is read-only and whole.** `GET /api/forest` returns
+  `{roots, nodes[]}` in one light call — `stem`, `name`, `parent`,
+  `status`, `ghost`, `n_children` — built by the same truth path as home
+  and the node page (`roots()`, dash lines, ghost resolution,
+  `hide_archived`). Orphans are absent: the map shows the forest the
+  dash lines declare.
+- **The map** is force-directed (`d3-force` — the only new
+  dependency): nodes are HTML cards, edges are SVG, both under one
+  camera. Seeding is deterministic from the stem, positions are keyed by
+  stem and survive watcher refreshes, and the first build settles before
+  paint. Background drag pans; the wheel (or trackpad pinch) zooms at the
+  cursor; fit / + / − / 1:1 are the controls. **Nodes are inert on drag**
+  — re-parenting stays a deliberate act, not a slip of the mouse.
+- **Expanding is opening.** A click fetches the node and shows its prose
+  textarea in the card, with the status chip and **↗** (the node page,
+  where merge, rename, delete-archived and the rest live). One box at a
+  time; clicking another node opens it; a background click or Escape
+  collapses and flushes; typing never resizes the box or reheats the
+  layout under the cursor.
+- **No new writes.** The chip is the existing status `PATCH`, the editor
+  the existing prose save, the payload a read (principle 4 holds).
+- **Nothing else moves.** Capture, pinned notes, the orphan count and
+  sweep, and the settings page stay on classic home; the map carries no
+  counts. Switching classic ↔ tree keeps the layout and camera for the
+  session — disposable view state, never written to `settings.json`.
+- **Not in the map:** drag-to-reparent, multiple open boxes, search,
+  filtering, a minimap, persisted camera, keyboard walking between
+  nodes.
+
 ## 4. Stack
 
 ```text
@@ -316,6 +373,7 @@ Consequences, accepted:
 │  FastAPI (uvicorn)                                             │
 │   ├── REST:                                                   │
 │   │     GET    /api/home         → the roots                   │
+│   │     GET    /api/forest       → the whole map (tree view)   │
 │   │     GET    /api/node/<stem>  → status, prose, children     │
 │   │     PUT    /api/node/<stem>  ← prose save                  │
 │   │     PATCH  status · POST capture · DELETE = two-file delete│
@@ -326,7 +384,7 @@ Consequences, accepted:
 │  the SPA re-renders. One author, one machine: last write wins. │
 └────────────────────────────────────────────────────────────────┘
           ▲ HTTP + WS
-   Vue 3 + Vite — the single page: home or one node page
+   Vue 3 + Vite — the single page: home, one node page, the map
 ```
 
 - **Backend:** Python, FastAPI, uvicorn, `watchfiles` — one ecosystem.
@@ -339,11 +397,11 @@ Consequences, accepted:
   gitignored): a **forests list** — every nodes folder ever chosen,
   each entry carrying its own last position, its **view
   preferences** (hide archived, capture as todo, verbose merges, child
-  panel always open), a local **`pinned_stems`** jump list (orthogonal
-  to `status`, remapped on rename/move/cascade, dropped on delete), and
-  its optional git `remote` — plus which one is
-  current, and the `kt` launcher's
-  instance token. Switching back to a forest restores its position; a
+  panel always open, the home mode classic|tree), a local
+  **`pinned_stems`** jump list (orthogonal to `status`, remapped on
+  rename/move/cascade, dropped on delete), and its optional git `remote`
+  — plus which one is current, and the `kt` launcher's instance token.
+  Switching back to a forest restores its position; a
   fresh forest starts without one. With hide-archived on, archived
   children are filtered at the source (`read_node` and `roots()`), so
   bullets, cards, and counts agree everywhere; the delete-archived
@@ -418,7 +476,9 @@ manufacture diffs.
 
 ## 5. Non-goals (V1, deliberately absent)
 
-- No tree sidebar, no global tree view — home + one node at a time.
+- No tree sidebar and no persistent structure view — the working flow
+  stays home + one node at a time. The **optional tree map** (§3.5) is
+  the one exception: a screen you switch to, never a pane.
 - No cross-tree queries ("all `doing`"), no fuzzy jump palette.
 - No due dates, tags, priorities, reminders, recurrence.
 - No `dropped` status, no trash, no undelete — a delete is permanent,

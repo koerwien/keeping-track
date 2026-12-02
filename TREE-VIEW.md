@@ -1,9 +1,10 @@
 # keeping-track — the tree view (experiment)
 
-> Status: **planned experiment** on branch `experiment/graphical-tree-view`
-> (branched from `main` at `ff47211`), not merged. `DESIGN.md` stays the
-> plan of record for the app; this file is the plan of record for the
-> experiment until — and if — it graduates.
+> Status: **built experiment** on branch `experiment/graphical-tree-view`
+> (branched from `main` at `ff47211`), all six build steps done, not
+> merged. `DESIGN.md` §3.5 now carries the design as it would read if the
+> experiment graduates; until it merges, `main` has no tree view. This
+> file stays the working plan and the record of the trade-offs behind it.
 
 ## 0. What it is
 

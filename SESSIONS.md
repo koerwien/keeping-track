@@ -7,6 +7,21 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**72. DESIGN.md learns about the map**
+The experiment's design lands where a graduated feature's would live:
+`DESIGN.md` §3 gains **3.5 The tree view — an optional whole-forest
+lens** (the switch and `tree_view`, the read-only `/api/forest` payload,
+the force layout and camera, expansion-as-opening, no new writes, and
+what deliberately stays off the map), and §3's opening no longer claims
+there is no structure view at all — it says no tree sidebar, with the
+map as the one screen you switch to. §5's non-goal is amended the way
+the plan promised. The stack section lists the new endpoint, and the
+per-forest preference list names the home mode; §3.1's first-screen
+rule says the remembered mode decides. `TREE-VIEW.md`'s status line now says
+*build* rather than *plan*, and points at §3.5 as the design of record
+if it merges — `main` still has no tree view, which is the point of a
+branch.
+
 **71. The map keeps its place, and the node page can point at it**
 The mode switch no longer rebuilds anything. `TreeView` is always
 mounted and `v-show` hides it, so the simulation, the positions and the
