@@ -45,9 +45,11 @@ export function zoomAt(camera, point, factor, { min = MIN_ZOOM, max = MAX_ZOOM }
   }
 }
 
-// the wheel's delta → a zoom factor: up (negative delta) zooms in
-export function wheelFactor(deltaY) {
-  return Math.exp(-deltaY * 0.0015)
+// the wheel's delta → a zoom factor: up (negative delta) zooms in. A
+// trackpad pinch arrives as ctrl+wheel with tiny deltas, so it asks for
+// a stronger speed.
+export function wheelFactor(deltaY, speed = 0.0015) {
+  return Math.exp(-deltaY * speed)
 }
 
 export function movedBeyond(start, end, slop = CLICK_SLOP) {

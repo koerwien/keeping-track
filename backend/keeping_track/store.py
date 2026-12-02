@@ -30,6 +30,7 @@ PREFERENCE_DEFAULTS = {
     "capture_todo": True,
     "verbose_merge": False,
     "child_panel_always_open": False,
+    "tree_view": False,
     "auto_sync": True,
 }
 

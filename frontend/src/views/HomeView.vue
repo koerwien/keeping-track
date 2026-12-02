@@ -25,6 +25,7 @@ const emit = defineEmits([
   'unpin',
   'go-settings',
   'reorder-pinned',
+  'toggle-mode',
 ])
 
 const pinnedReorder = usePinnedReorder(
@@ -37,13 +38,19 @@ const pinnedReorder = usePinnedReorder(
   <div>
     <header class="top">
       <span class="brand">keeping-track</span>
-      <button
-        class="btn gear"
-        title="settings — the nodes folder lives here"
-        @click="emit('go-settings')"
-      >
-        ⚙
-      </button>
+      <div class="home-actions">
+        <div class="segmented mode-switch" role="group" aria-label="home display mode">
+          <button class="seg active" aria-pressed="true" title="the roots as cards">classic</button>
+          <button class="seg" title="the forest as a map" @click="emit('toggle-mode')">tree</button>
+        </div>
+        <button
+          class="btn gear"
+          title="settings — the nodes folder lives here"
+          @click="emit('go-settings')"
+        >
+          ⚙
+        </button>
+      </div>
     </header>
     <section v-if="pinned.length" class="pinned-section" aria-label="pinned notes">
       <h2 class="section-label">★ pinned ({{ pinned.length }})</h2>

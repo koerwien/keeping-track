@@ -633,3 +633,10 @@ def test_forest_endpoint(client):
     assert nodes["root_kid"]["parent"] == "root"
     assert nodes["root_kid"]["status"] == "todo"
     assert nodes["root_ghost"]["ghost"] is True
+
+
+def test_tree_view_preference(client):
+    assert client.get("/api/state").json()["tree_view"] is False
+    r = client.put("/api/preferences/tree_view", json={"active": True})
+    assert r.status_code == 200
+    assert client.get("/api/state").json()["tree_view"] is True

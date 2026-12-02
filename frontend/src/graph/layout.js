@@ -7,8 +7,8 @@
 const SPREAD = 620 // roots seed inside this square
 const CHILD_RADIUS = 110 // a child starts about this far from its parent
 
-export const COLLAPSED_SIZE = { w: 168, h: 34 }
-export const EXPANDED_SIZE = { w: 320, h: 250 }
+export const COLLAPSED_SIZE = { w: 190, h: 48 }
+export const EXPANDED_SIZE = { w: 340, h: 270 }
 
 // FNV-1a, 32-bit: tiny, stable across platforms, no dependency
 export function hash(text) {

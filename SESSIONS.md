@@ -7,6 +7,22 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**69. The tree view appears: a force-laid forest you can pan and zoom**
+`GET /api/forest`'s payload becomes a map: `TreeView.vue` renders nodes
+as HTML cards and edges as SVG under one camera transform, with
+`d3-force` charging, linking and colliding them. The first build ticks
+280 times before paint, so the map appears settled instead of
+exploding; a later payload (a chip rotate, a watcher event) keeps every
+known stem's place and reheats gently. Panning is background-drag only
+— nodes are inert, as planned — zoom is anchored at the cursor, and
+the controls are fit / + / − / 1:1. Ghosts are dashed, roots carry a
+stronger border, and the chip rotates in place. The classic|tree switch
+landed early: `tree_view` joins `PREFERENCE_DEFAULTS` and
+`PREFERENCE_KEYS`, ⌂ home opens the remembered mode, and the map
+ignores cross-tab navigation while live-updating its data. Clicking a
+node does nothing yet — expanding its prose is next. Headless Chrome
+confirmed 53 nodes render and two cold loads paint the same picture.
+
 **68. The tree view's math, before its pixels**
 Two pure modules land ahead of the view. `src/graph/layout.js`: FNV
 seeding from the stem, so a reload or a remount paints the same forest;

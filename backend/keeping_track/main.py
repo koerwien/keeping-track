@@ -27,6 +27,7 @@ PREFERENCE_KEYS = (
     "capture_todo",
     "verbose_merge",
     "child_panel_always_open",
+    "tree_view",
     "auto_sync",
 )
 

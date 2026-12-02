@@ -1139,3 +1139,191 @@ a.btn {
   color: var(--faint);
   margin: 0 0 8px;
 }
+
+/* --- the tree view: the whole forest as a map (TREE-VIEW.md) --- */
+
+.home-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-switch .seg {
+  padding: 4px 11px;
+}
+
+.mode-switch .seg.active {
+  color: var(--ink);
+  background: #f3efe8;
+}
+
+.tree-view {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--base-bg);
+}
+
+.tree-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 2px dashed var(--line);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(6px);
+}
+
+.tree-surface {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.tree-surface.panning {
+  cursor: grabbing;
+}
+
+.tree-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.tree-edges line {
+  stroke: #c9dccf;
+  stroke-width: 1.5;
+}
+
+.tree-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.graph-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 3px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.graph-node:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+.graph-node.ghost {
+  border-style: dashed;
+  background: #fbfdfb;
+}
+
+.node-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #c9c9c9;
+}
+
+.node-dot.todo {
+  background: #7d90d9;
+}
+
+.node-dot.doing {
+  background: #d4a15c;
+}
+
+.node-dot.done {
+  background: #6fb389;
+}
+
+.node-dot.archived {
+  background: #8f8f8f;
+}
+
+.node-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-node.ghost .node-name {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.graph-node .chip {
+  grid-column: 2;
+  justify-self: start;
+  padding: 0 7px;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.graph-node .chip.unwritten {
+  cursor: default;
+}
+
+.graph-node .chip:hover {
+  filter: brightness(0.96);
+}
+
+.tree-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tree-controls .btn {
+  min-width: 36px;
+  padding: 4px 9px;
+  font-size: 15px;
+}
+
+.tree-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.graph-node.root {
+  border-color: var(--line-strong);
+}
+
+.graph-node.root .node-name {
+  font-weight: 800;
+}

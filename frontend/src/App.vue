@@ -16,9 +16,11 @@ import { useKeyboard } from './composables/useKeyboard'
 import HomeView from './views/HomeView.vue'
 import SettingsView from './views/SettingsView.vue'
 import NodePage from './views/NodePage.vue'
+import TreeView from './views/TreeView.vue'
 import FolderBrowser from './views/FolderBrowser.vue'
+import { useForestGraph } from './composables/useForestGraph'
 
-const view = ref('home') // 'home' | 'node' | 'settings'
+const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
 const capture = ref('') // shared by both capture inputs
 
@@ -64,6 +66,9 @@ function setNode(data) {
 // --- home data: the roots, the orphans, and their actions ---
 const { roots, pinned, orphans, refreshHome, sweep, promoteOrphan } = useHome(nodesDir)
 
+// --- the tree view's data: the whole forest in one light payload ---
+const { nodes: forestNodes, refresh: refreshForest } = useForestGraph()
+
 // smooth navigation: the browser cross-fades the old and new states
 // (View Transition API; instant where unsupported)
 function withTransition(update) {
@@ -93,16 +98,46 @@ async function openStem(stem, announce = true) {
   })
 }
 
+// ⌂ home: the mode last chosen — the tree when tree_view is on, else the
+// classic roots. Both are home, so the position clears either way.
 async function goHome(announce = true) {
+  await flushSave()
+  withTransition(async () => {
+    node.value = null
+    view.value = treeView.value ? 'tree' : 'home'
+    await (treeView.value ? refreshForest() : refreshHome())
+    api.setState(null).catch(() => {})
+    if (announce) announceStem(null)
+  })
+}
+
+// switching display modes is a view choice, not navigation: no position
+// is recorded and no other tab is told to follow
+async function goTree() {
+  await flushSave()
+  withTransition(async () => {
+    node.value = null
+    view.value = 'tree'
+    await refreshForest()
+  })
+}
+
+async function goClassic() {
   await flushSave()
   withTransition(async () => {
     node.value = null
     view.value = 'home'
     await refreshHome()
-    api.setState(null).catch(() => {})
-    if (announce) announceStem(null)
   })
 }
+
+// the classic | tree switch — the per-forest preference is the mode
+const toggleHomeMode = loud(async () => {
+  const { active } = await api.setPreference('tree_view', !treeView.value)
+  treeView.value = active
+  if (active) await goTree()
+  else await goClassic()
+})
 
 function goUp() {
   if (!node.value) return
@@ -206,6 +241,7 @@ const captureTodo = ref(false) // the current forest's capture preference
 const verboseMerge = ref(false) // the current forest's merge preference
 const childPanelAlwaysOpen = ref(false) // the current forest's panel preference
 const autoSync = ref(true) // the current forest's auto-sync preference
+const treeView = ref(false) // the home mode: classic cards or the tree map
 
 // --- settings: the per-forest toggles, one factory ---
 function preferenceToggle(key, current) {
@@ -245,14 +281,18 @@ async function refresh() {
     setNode(data)
   } else if (view.value === 'home') {
     await refreshHome()
+  } else if (view.value === 'tree') {
+    await refreshForest()
   } else if (view.value === 'settings') {
     await refreshSync() // the sync button tracks the dirty notes
   }
 }
 // following: every tab lands where the last navigation opened — the
 // tab's own echo is absorbed by the guard, and a mid-edit tab flushes
-// its prose first (openStem/goHome own the flush)
+// its prose first (openStem/goHome own the flush). The tree is a survey,
+// not a position: it live-updates its data and never follows.
 function followStem(stem) {
+  if (view.value === 'tree') return
   if (stem) {
     if (view.value === 'node' && node.value?.stem === stem) return
     openStem(stem)
@@ -274,11 +314,16 @@ onMounted(async () => {
   verboseMerge.value = !!state.verbose_merge
   childPanelAlwaysOpen.value = !!state.child_panel_always_open
   autoSync.value = !!state.auto_sync
+  treeView.value = !!state.tree_view
   if (state.last_position) {
     try {
       await openStem(state.last_position, false) // not a navigation —
       return // opening a fresh tab must not reorganize the others
     } catch {}
+  }
+  if (treeView.value) {
+    await goTree()
+    return
   }
   await goHome(false)
 })
@@ -312,6 +357,7 @@ onBeforeUnmount(() => {
       @reorder-pinned="reorderPinned"
       @submit-capture="submitCapture"
       @go-settings="goSettings"
+      @toggle-mode="toggleHomeMode"
     />
 
     <SettingsView
@@ -377,6 +423,14 @@ onBeforeUnmount(() => {
       @dragover="dragOver = $event"
       @drop="onDrop"
       @submit-capture="submitCapture"
+    />
+
+    <TreeView
+      v-else-if="view === 'tree'"
+      :nodes="forestNodes"
+      @rotate="rotateStatus"
+      @toggle-mode="toggleHomeMode"
+      @go-settings="goSettings"
     />
 
     <FolderBrowser

@@ -23,6 +23,7 @@ const enc = encodeURIComponent
 
 export const api = {
   home: () => request('/api/home'),
+  forest: () => request('/api/forest'),
   node: (stem) => request(`/api/node/${enc(stem)}`),
   pinned: () => request('/api/pinned'),
   togglePin: (stem) => request(`/api/node/${enc(stem)}/pin`, { method: 'POST' }),
