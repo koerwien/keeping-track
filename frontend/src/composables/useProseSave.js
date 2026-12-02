@@ -24,7 +24,8 @@ export function useProseSave(node) {
     clearTimeout(saveTimer)
     if (!dirty.value || !node.value) return
     const stem = node.value.stem
-    const plan = await api.previewDiff(stem, node.value.prose)
+    const prose = node.value.prose
+    const plan = await api.previewDiff(stem, prose)
     if (!plan.exists) {
       // the note is gone — deleted or renamed elsewhere while this tab
       // had it open: ask, never guess. restore materializes it with
@@ -36,7 +37,7 @@ export function useProseSave(node) {
             'Cancel discards that prose.'
         )
       ) {
-        node.value.prose = ''
+        if (node.value?.stem === stem) node.value.prose = ''
         dirty.value = false
         return
       }
@@ -59,17 +60,18 @@ export function useProseSave(node) {
         withSubtrees + '\n\n' +
         'Those nodes and their whole subtrees will be deleted permanently. Proceed?'
       if (!confirm(msg)) {
-        node.value.prose = lastSavedProse // put the lines back
+        if (node.value?.stem === stem) node.value.prose = lastSavedProse // put the lines back
         dirty.value = false
         return
       }
     }
     dirty.value = false
-    // the PUT returns the parsed node — the ghost appears instantly,
-    // without waiting for the websocket push
-    const data = await api.saveProse(node.value.stem, node.value.prose)
+    // the (stem, prose) pair was captured at entry: navigation meanwhile
+    // must never redirect the save onto another node, and the PUT's
+    // parsed node must never clobber the node the user has since opened
+    const data = await api.saveProse(stem, prose)
     lastSavedProse = data.prose
-    if (!dirty.value) node.value = data
+    if (!dirty.value && node.value?.stem === stem) node.value = data
   }
 
   return { dirty, markSaved, onProseInput, flushSave }
