@@ -7,6 +7,27 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**71. The map keeps its place, and the node page can point at it**
+The mode switch no longer rebuilds anything. `TreeView` is always
+mounted and `v-show` hides it, so the simulation, the positions and the
+camera survive the round trip; the sim is stopped while hidden and
+resumed only if its settle was cut short, and the first build now ticks
+to the sim's own `alphaMin` so a finished map is never nudged again.
+`sameForest` (pure, tested) rejects an unchanged payload, so a trip with
+nothing new runs no ticks at all — CDP showed the same camera and the
+same 54 positions before and after. Entering the view measures the
+surface explicitly, because a `ResizeObserver` cannot see a
+`display:none` box; with a box left open, the camera centres it again.
+The node page's ⋯ menu gains **◇ tree**: flush, refresh the forest,
+record the mode, and open that node in place. Orphans are refused loudly
+(§3 keeps them off the map) instead of showing a map that cannot point
+at them. The window Escape handler ignores keys while the map is
+hidden — otherwise it would collapse the node page's node out from
+under it. Verified over CDP, not just a screenshot: ◇ tree centres the
+box at k=1 with the editor readable, a node click expands it, Escape
+closes it, Escape on the node page still goes up, and classic → tree
+changes nothing.
+
 **70. The tree view opens a node's prose in place**
 Clicking a card on the map opens that node's prose as a fixed-height
 textarea inside the card — one at a time, per the plan. The box is the

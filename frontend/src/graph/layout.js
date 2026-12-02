@@ -75,6 +75,26 @@ export function seedForest(nodes) {
   return mergePositions(null, nodes)
 }
 
+// Is a fresh payload the same forest the map already holds? A push
+// repeats the payload even when nothing changed; an identical one earns
+// no rebuild, so a classic↔tree round trip never re-runs the simulation.
+// Order is irrelevant — the map is keyed by stem.
+export function sameForest(next, current) {
+  if (next.length !== current.length) return false
+  const byStem = new Map(current.map((n) => [n.stem, n]))
+  return next.every((n) => {
+    const old = byStem.get(n.stem)
+    return (
+      !!old &&
+      old.name === n.name &&
+      old.parent === n.parent &&
+      old.status === n.status &&
+      old.ghost === n.ghost &&
+      old.n_children === n.n_children
+    )
+  })
+}
+
 export function boxSize(stem, expandedStem) {
   return stem === expandedStem ? EXPANDED_SIZE : COLLAPSED_SIZE
 }

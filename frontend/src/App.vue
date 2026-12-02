@@ -148,6 +148,25 @@ const collapseInTree = loud(async () => {
   node.value = null
 })
 
+// the node page's ◇ tree: flush, switch to the map, and open this node in
+// place. Orphans are not on the map, so say so rather than open a map
+// that cannot point at the node (TREE-VIEW.md §3).
+const showOnMap = loud(async (stem) => {
+  await flushSave()
+  await refreshForest() // the map's truth, and the orphan check below
+  if (!forestNodes.value.some((n) => n.stem === stem)) {
+    throw new Error(
+      'The tree shows the forest its dash lines declare — this node is an orphan, so it is not on the map.'
+    )
+  }
+  const { active } = await api.setPreference('tree_view', true)
+  treeView.value = active
+  if (node.value?.stem !== stem) await expandInTree(stem)
+  withTransition(async () => {
+    view.value = 'tree'
+  })
+})
+
 // the classic | tree switch — the per-forest preference is the mode
 const toggleHomeMode = loud(async () => {
   const { active } = await api.setPreference('tree_view', !treeView.value)
@@ -432,6 +451,7 @@ onBeforeUnmount(() => {
       @home="goHome"
       @up="goUp"
       @open="openStem"
+      @tree="showOnMap(node.stem)"
       @move-to-root="moveToRoot"
       @merge="mergeIntoParent"
       @rename="renameNode"
@@ -453,9 +473,10 @@ onBeforeUnmount(() => {
     />
 
     <TreeView
-      v-else-if="view === 'tree'"
+      v-show="view === 'tree'"
       :nodes="forestNodes"
       :expanded="node"
+      :visible="view === 'tree'"
       @rotate="rotateStatus"
       @expand="expandInTree"
       @collapse="collapseInTree"

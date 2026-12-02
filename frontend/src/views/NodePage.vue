@@ -19,6 +19,7 @@ const emit = defineEmits([
   'home',
   'up',
   'open',
+  'tree',
   'move-to-root',
   'merge',
   'rename',
@@ -327,6 +328,13 @@ function onProseDrop(event) {
           </svg>
         </button>
         <div class="menu" :class="{ open: menuOpen }" :inert="!menuOpen">
+          <button
+            class="btn"
+            title="show this node on the tree map"
+            @click="emit('tree')"
+          >
+            ◇ tree
+          </button>
           <button
             v-if="node.parent"
             class="btn"

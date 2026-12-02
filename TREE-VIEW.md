@@ -186,14 +186,14 @@ node, so the existing machinery is reused unchanged:
 
 ## 8. Frontend shape
 
-- `views/TreeView.vue` — the map: surface, edges, nodes, camera
-  controls, empty-forest hint ("capture your first root on the classic
-  home"), header switch + ⚙.
-- `components/GraphNode.vue` — one node box: label, dot, chip, and the
-  expanded textarea + ↗.
-- `composables/useForestGraph.js` — fetch + refresh the payload; merge
-  positions by stem.
-- `graph/layout.js` — deterministic seeding and box sizing (pure).
+- `views/TreeView.vue` — the map: surface, edges, the node boxes
+  themselves (label, dot, chip, expanded textarea + ↗), camera controls,
+  empty-forest hint ("capture your first root on the classic home"),
+  header switch + ⚙. One file; a `GraphNode.vue` split waits until the
+  box owns a second responsibility, not for a line count.
+- `composables/useForestGraph.js` — fetch + refresh the payload.
+- `graph/layout.js` — deterministic seeding, position merging, box
+  sizing, and the payload comparison that skips a no-op rebuild (pure).
 - `composables/usePanZoom.js` — transform state and math (pure helpers
   + reactive camera).
 - `App.vue` — the `'tree'` branch, flush wiring, `tree_view` toggle,
@@ -204,9 +204,9 @@ node, so the existing machinery is reused unchanged:
 - `style.css` — node, edge, surface and control styling in the existing
   paper-and-ink palette.
 
-Simulation state stays **out of Vue reactivity** (`markRaw` / plain
-objects), ticked by `requestAnimationFrame`; only the camera and the
-expanded stem are reactive.
+Simulation state is plain reactive data — `d3-force` mutates the node
+objects and Vue renders them; the camera is one reactive object. At this
+forest size, reactivity costs nothing and keeps the render honest.
 
 ## 9. Testing
 

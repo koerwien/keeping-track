@@ -11,12 +11,15 @@ import {
   forceX,
   forceY,
 } from 'd3-force'
-import { boxSize, collisionRadius, linkDistance, mergePositions } from '../graph/layout'
+import { boxSize, collisionRadius, linkDistance, mergePositions, sameForest } from '../graph/layout'
 import { centerOn, movedBeyond, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
 const props = defineProps({
   nodes: { type: Array, default: () => [] },
   expanded: { type: Object, default: null },
+  // the mode switch keeps this view mounted — hidden while classic is up,
+  // so positions and camera survive the round trip (TREE-VIEW.md §2)
+  visible: { type: Boolean, default: false },
 })
 const emit = defineEmits([
   'rotate',
@@ -87,6 +90,15 @@ function boxes() {
   })
 }
 
+// The observer cannot see a display:none surface, so entering the view
+// measures it explicitly; the observer covers window resizes after that.
+function measure() {
+  if (!surface.value) return
+  const rect = surface.value.getBoundingClientRect()
+  viewport.w = rect.width
+  viewport.h = rect.height
+}
+
 function maybeFit() {
   if (fitted || !simNodes.length || !viewport.w || !viewport.h) return
   fitted = true
@@ -96,8 +108,10 @@ function maybeFit() {
 // Rebuild the simulation for a payload: known stems keep their spots, a
 // newcomer spawns beside its parent, and the map nudges rather than
 // reshuffles. The first build ticks out the settle before paint; later
-// payloads reheat gently.
+// payloads reheat gently. An unchanged payload earns no rebuild at all.
 function build(payload, { animate = false } = {}) {
+  if (sameForest(payload, simNodes)) return
+  const first = !simNodes.length
   const known = new Map(simNodes.map((n) => [n.stem, n]))
   const seeded = mergePositions(known, payload)
   const next = payload.map((n) => {
@@ -138,10 +152,13 @@ function build(payload, { animate = false } = {}) {
     .force('y', forceY(0).strength(0.035))
     .stop()
 
-  if (animate) {
+  if (animate && !first) {
     sim.alpha(0.4).restart()
   } else {
-    for (let i = 0; i < 280; i++) sim.tick()
+    // the first build ticks the settle out before paint; a hidden view
+    // settles the same way, so nothing animates behind classic. Run
+    // until the sim's own end, so a later resume finds it done.
+    for (let i = 0; i < 400 && sim.alpha() > sim.alphaMin(); i++) sim.tick()
     maybeFit()
   }
 }
@@ -231,6 +248,17 @@ function animateCamera(target, ms = 260) {
   cameraRaf = requestAnimationFrame(step)
 }
 
+// centre the open box at 100 % — also on return from classic, where the
+// box was already open and the expansion watcher did not re-fire
+function focusExpanded() {
+  const stem = expandedStem.value
+  const n = stem && simNodes.find((x) => x.stem === stem)
+  if (!n || !viewport.w) return
+  if (n.fx == null) n.fx = n.x
+  if (n.fy == null) n.fy = n.y
+  animateCamera(centerOn({ x: n.fx, y: n.fy }, viewport, 1))
+}
+
 // Expanding pins the open node — its box grew, so the neighbours make
 // room instead of the card drifting off camera; collapsing releases it.
 // Only a change of stem triggers this, never a payload refresh.
@@ -247,16 +275,36 @@ watch(expandedStem, (stem, previous) => {
   }
   applySizes()
   if (sim) {
-    if (reduceMotion) {
-      for (let i = 0; i < 120; i++) sim.tick() // the neighbours part at once
+    if (reduceMotion || !props.visible) {
+      // no frames to animate in, and none needed: settle on the spot
+      for (let i = 0; i < 120; i++) sim.tick()
     } else {
       sim.alpha(0.35).restart()
     }
   }
-  if (entering && viewport.w) {
-    animateCamera(centerOn({ x: entering.fx, y: entering.fy }, viewport, 1))
-  }
+  if (entering) focusExpanded()
 })
+
+// The view is hidden, not destroyed: pause the settle while classic is
+// up and resume exactly where it left off, so returning is the same
+// place, not a re-run (TREE-VIEW.md §2).
+watch(
+  () => props.visible,
+  (visible) => {
+    if (!visible) {
+      sim?.stop()
+      return
+    }
+    // flush: post — the surface has a box again, so measure it now
+    measure()
+    maybeFit()
+    // a box left open earns the camera; otherwise the cached one stands
+    if (props.expanded) focusExpanded()
+    // resume only a settle that was cut short by leaving, never a finished one
+    if (sim && sim.alpha() > sim.alphaMin()) sim.restart()
+  },
+  { flush: 'post' },
+)
 
 function onNodeClick(n) {
   if (expandedStem.value === n.stem) emit('collapse')
@@ -264,9 +312,11 @@ function onNodeClick(n) {
 }
 
 // Escape closes the open box (the map has no ↑ to fall back to); a
-// collapse flushes the prose, so typing gets no free pass
+// collapse flushes the prose, so typing gets no free pass. The handler
+// listens on the window, so it must ignore keys while the map is hidden
+// — the node page's own Escape belongs to the node page.
 function onKey(event) {
-  if (event.key !== 'Escape' || !props.expanded) return
+  if (!props.visible || event.key !== 'Escape' || !props.expanded) return
   if (event.ctrlKey || event.metaKey || event.altKey) return
   event.preventDefault()
   emit('collapse')
@@ -275,11 +325,12 @@ function onKey(event) {
 onMounted(() => {
   if (props.nodes.length) build(props.nodes)
   resizeObserver = new ResizeObserver(() => {
-    if (!surface.value) return
-    const rect = surface.value.getBoundingClientRect()
-    viewport.w = rect.width
-    viewport.h = rect.height
+    const firstLayout = !viewport.w || !viewport.h
+    measure()
     maybeFit()
+    // shown again with a box already open: bring it into view (a return
+    // with nothing open keeps the cached camera)
+    if (firstLayout && props.visible && props.expanded) focusExpanded()
   })
   resizeObserver.observe(surface.value)
   window.addEventListener('keydown', onKey)
@@ -296,7 +347,7 @@ watch(
   () => props.nodes,
   (payload) => {
     if (!payload.length && !simNodes.length) return
-    build(payload, { animate: !reduceMotion })
+    build(payload, { animate: !reduceMotion && props.visible })
   },
 )
 </script>

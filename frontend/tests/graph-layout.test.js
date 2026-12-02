@@ -11,6 +11,7 @@ import {
   hash,
   linkDistance,
   mergePositions,
+  sameForest,
   seedForest,
   seedPosition,
 } from '../src/graph/layout'
@@ -100,5 +101,42 @@ describe('boxes', () => {
     expect(largest).toBeGreaterThan(
       collisionRadius(COLLAPSED_SIZE) + collisionRadius(EXPANDED_SIZE),
     )
+  })
+})
+
+describe('sameForest', () => {
+  const payload = [
+    { stem: 'a', name: 'a', parent: null, status: null, ghost: false, n_children: 1 },
+    { stem: 'a_b', name: 'b', parent: 'a', status: 'todo', ghost: false, n_children: 0 },
+    { stem: 'a_c', name: 'c', parent: 'a', status: null, ghost: true, n_children: 0 },
+  ]
+
+  it('calls a repeated payload the same forest, whatever its order', () => {
+    expect(sameForest(payload, payload.map((n) => ({ ...n })))).toBe(true)
+    expect(sameForest([...payload].reverse(), payload)).toBe(true)
+  })
+
+  it('notices any field that changes what the map draws', () => {
+    const changed = (patch) =>
+      payload.map((n) => (n.stem === 'a_b' ? { ...n, ...patch } : { ...n }))
+    for (const patch of [
+      { name: 'renamed' },
+      { status: 'done' },
+      { ghost: true },
+      { parent: null },
+      { n_children: 2 },
+    ]) {
+      expect(sameForest(changed(patch), payload)).toBe(false)
+    }
+  })
+
+  it('notices a node arriving or leaving', () => {
+    expect(sameForest(payload.slice(0, 2), payload)).toBe(false)
+    expect(
+      sameForest(
+        [...payload, { stem: 'gone', name: 'gone', parent: null, status: null, ghost: false, n_children: 0 }],
+        payload,
+      ),
+    ).toBe(false)
   })
 })
