@@ -93,6 +93,9 @@ function cancelAddChild() {
   addChildName.value = ''
 }
 
+// collapsing (or switching nodes) closes an open add-child input
+watch(expandedStem, () => cancelAddChild())
+
 function submitAddChild(n) {
   const name = addChildName.value.trim()
   if (!name) return
@@ -568,16 +571,17 @@ watch(
                 @click.stop="openAddChild(n.stem)"
               >+</button>
               <button
-                class="node-del"
-                :title="n.parent ? 'delete this subnode — its whole subtree is removed' : 'delete this root — its whole subtree is removed'"
-                @click.stop="emit('del', n)"
-              >✕</button>
-              <button
                 v-if="expandedStem === n.stem"
                 class="node-open"
                 title="open the node page — merge, rename, delete archived"
                 @click.stop="emit('open-page', n.stem)"
               >↗</button>
+              <button
+                v-if="expandedStem === n.stem"
+                class="node-del"
+                :title="n.parent ? 'delete this subnode — its whole subtree is removed' : 'delete this root — its whole subtree is removed'"
+                @click.stop="emit('del', n)"
+              >✕</button>
             </span>
           </div>
 

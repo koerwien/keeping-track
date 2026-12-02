@@ -1279,6 +1279,7 @@ a.btn {
 
 .node-actions .node-open {
   margin-left: 0;
+  font-size: 15px;
 }
 
 .node-add,
@@ -1287,11 +1288,18 @@ a.btn {
   background: none;
   padding: 0 3px;
   font: inherit;
-  font-size: 13px;
   font-weight: 700;
   line-height: 1;
   color: var(--faint);
   cursor: pointer;
+}
+
+.node-add {
+  font-size: 16px;
+}
+
+.node-del {
+  font-size: 13px;
 }
 
 .node-actions .node-open,
@@ -1302,8 +1310,8 @@ a.btn {
 }
 
 .node-actions .node-open:hover {
-  color: var(--accent);
-  background: #fdf1e8;
+  color: #d99a00;
+  background: #fff8e1;
   transform: translateY(-1px);
 }
 
