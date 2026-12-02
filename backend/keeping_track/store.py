@@ -12,6 +12,7 @@ from __future__ import annotations
 import difflib
 import io
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -927,6 +928,8 @@ class Store:
             "remote": entry.get("remote"),
             # pinned notes are per-forest, local view state — never in notes
             "pinned_stems": [s for s in entry.get("pinned_stems", []) if isinstance(s, str)],
+            # tree map layout: only root placements; children re-settle
+            "tree_root_positions": entry.get("tree_root_positions", {}),
             **{
                 key: bool(entry.get(key, default))
                 for key, default in PREFERENCE_DEFAULTS.items()
@@ -943,6 +946,29 @@ class Store:
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)
+
+    def set_tree_root_positions(self, positions: dict) -> dict:
+        """Persist per-forest root x/y seeds; children are not stored."""
+        clean: dict[str, dict] = {}
+        for stem, pos in positions.items():
+            if not isinstance(stem, str) or not forest.valid_name(stem) or not isinstance(pos, dict):
+                continue
+            try:
+                x = float(pos.get("x"))
+                y = float(pos.get("y"))
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(x) or not math.isfinite(y):
+                continue
+            clean[stem] = {"x": x, "y": y}
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        entry["tree_root_positions"] = clean
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+        return clean
 
     def set_preference(self, key: str, active: bool) -> None:
         """Record a per-forest view preference — the whole file is

@@ -89,7 +89,7 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   the cards.
 - **Orphans are not in the payload.** The tree shows the forest the dash
   lines declare; the orphan count and sweep stay on classic home.
-- **No new write paths.** Everything uses sanctioned writes: the status
+- **No new forest-write paths.** Everything uses sanctioned writes: the status
   `PATCH`, the prose save, `POST /api/capture` for a **+ child** on an
   expanded node, `DELETE /api/node/{stem}` for the **✕** cross, and a
   ghost's `resolve` when its card is clicked, which materializes the
@@ -98,6 +98,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   describes the payload, not every click. **✕** uses the same
   `confirmDelete` — subtree count, `flushSave`, `api.remove`, no
   undo — as classic child cards.
+- **Root layout persistence is app state, not forest content.** Per-forest
+  `tree_root_positions` in `settings.json` stores only root `{stem,x,y}`
+  seeds via `PUT /api/tree-root-positions`. Children re-seed and re-settle;
+  no root pinning (`fx/fy`), camera, or child positions are saved.
 
 ## 4. The map
 

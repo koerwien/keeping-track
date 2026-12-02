@@ -655,3 +655,22 @@ def test_pin_dragged_nodes_preference(client):
     r = client.put("/api/preferences/pin_dragged_nodes", json={"active": True})
     assert r.status_code == 200
     assert client.get("/api/state").json()["pin_dragged_nodes"] is True
+
+
+def test_tree_root_positions_persist(client):
+    assert client.get("/api/state").json()["tree_root_positions"] == {}
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    r = client.put(
+        "/api/tree-root-positions",
+        json={"positions": {"root": {"x": 12.5, "y": -4}}},
+    )
+    assert r.status_code == 200
+    assert r.json()["positions"] == {"root": {"x": 12.5, "y": -4.0}}
+    assert client.get("/api/state").json()["tree_root_positions"] == {
+        "root": {"x": 12.5, "y": -4.0}
+    }
+    # position updates are app state; last_position writes do not clear them
+    client.put("/api/state", json={"last_position": None})
+    assert client.get("/api/state").json()["tree_root_positions"] == {
+        "root": {"x": 12.5, "y": -4.0}
+    }

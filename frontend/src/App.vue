@@ -250,7 +250,10 @@ async function leaveSettings() {
     // the switch made the return position meaningless — the new
     // forest's own last position takes over, exactly like an app start
     dirSwitched.value = false
-    stem = (await api.state()).last_position
+    const switched = await api.state()
+    stem = switched.last_position
+    treeRootPositions.value = switched.tree_root_positions ?? {}
+    treeView.value = !!switched.tree_view
   } else if (settingsReturn === 'node' && node.value) {
     stem = node.value.stem
   } else if (settingsReturn === 'tree' && node.value?.stem) {
@@ -330,6 +333,13 @@ const delTreeNode = loud(async (target) => {
 })
 
 // --- drag & drop: drop a card onto another to re-parent it ---
+
+// tree map layout: persist only root x/y in this forest's settings.json
+const treeRootPositions = ref({})
+const saveRootPositions = loud(async (positions) => {
+  treeRootPositions.value = positions
+  await api.setTreeRootPositions(positions)
+})
 const { dragging, dragOver, onDragStart, onDragEnd, onDrop: rawOnDrop } =
   useDragDrop({ view, node, setNode, refreshHome, flushSave })
 const onDrop = loud(rawOnDrop)
@@ -427,6 +437,7 @@ onMounted(async () => {
   pinDraggedNodes.value = !!state.pin_dragged_nodes
   autoSync.value = !!state.auto_sync
   treeView.value = !!state.tree_view
+  treeRootPositions.value = state.tree_root_positions ?? {}
   // last_position picks the node, tree_view picks the view: a recorded
   // node reopens classic on one side and expanded-in-tree on the other
   const last = state.last_position
@@ -567,6 +578,8 @@ onBeforeUnmount(() => {
       @toggle-pin="togglePin"
       @set-status="setStatus"
       @del="delTreeNode"
+      @root-positions="saveRootPositions"
+      :root-positions="treeRootPositions"
     />
 
     <FolderBrowser

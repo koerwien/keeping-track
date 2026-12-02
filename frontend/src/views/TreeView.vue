@@ -32,6 +32,8 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   // off: a dropped card rejoins the forces; on: it stays where placed
   pinDraggedNodes: { type: Boolean, default: false },
+  // per-forest saved root placements (settings.json); children re-settle
+  rootPositions: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits([
   'rotate',
@@ -47,6 +49,7 @@ const emit = defineEmits([
   'toggle-pin',
   'set-status',
   'del',
+  'root-positions',
 ])
 
 const surface = ref(null)
@@ -112,6 +115,24 @@ function cancelAddChild() {
 
 // collapsing (or switching nodes) closes an open add-child input
 watch(expandedStem, () => cancelAddChild())
+
+// a saved-roots update applies only to roots not currently in-session
+watch(
+  () => props.rootPositions,
+  (positions) => {
+    for (const n of simNodes) {
+      if (n.parent) continue
+      const saved = positions?.[n.stem]
+      if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.y)) continue
+      if (n.x === saved.x && n.y === saved.y) continue
+      n.x = saved.x
+      n.y = saved.y
+      n.vx = 0
+      n.vy = 0
+    }
+    sim?.alpha(0.35).restart()
+  },
+)
 
 function submitAddChild(n) {
   const name = addChildName.value.trim()
@@ -209,6 +230,7 @@ function build(payload, { animate = false } = {}) {
   const known = new Map(simNodes.map((n) => [n.stem, n]))
   const seeded = mergePositions(known, payload)
   const { depth, root } = ancestry(payload)
+  const savedRoots = props.rootPositions ?? {}
   const next = payload.map((n) => {
     const prev = known.get(n.stem)
     if (prev) {
@@ -223,7 +245,10 @@ function build(payload, { animate = false } = {}) {
       return prev
     }
     const seed = seeded.get(n.stem)
-    return reactive({ ...n, x: seed.x, y: seed.y, vx: 0, vy: 0 })
+    const saved = !n.parent && !known.has(n.stem) ? savedRoots[n.stem] : null
+    const x = !n.parent && Number.isFinite(saved?.x) ? saved.x : seed.x
+    const y = !n.parent && Number.isFinite(saved?.y) ? saved.y : seed.y
+    return reactive({ ...n, x, y, vx: 0, vy: 0 })
   })
   simNodes.splice(0, simNodes.length, ...next)
   links.value = payload
@@ -232,7 +257,10 @@ function build(payload, { animate = false } = {}) {
 
   sim?.stop()
   sim = null
-  if (!simNodes.length) return
+  if (!simNodes.length) {
+    emitRootPositions() // prune deleted roots
+    return
+  }
 
   sim = forceSimulation(simNodes)
     .force(
@@ -249,6 +277,7 @@ function build(payload, { animate = false } = {}) {
     // nodes of different trees push apart; a tree's own shape still comes
     // from link, charge and collision
     .force('trees', forceTreeRepel(root))
+    .on('end', emitRootPositions)
     .stop()
 
   if (animate && !first) {
@@ -259,7 +288,18 @@ function build(payload, { animate = false } = {}) {
     // until the sim's own end, so a later resume finds it done.
     for (let i = 0; i < 400 && sim.alpha() > sim.alphaMin(); i++) sim.tick()
     maybeFit()
+    emitRootPositions()
   }
+}
+
+// persist only roots; children re-seed and re-settle next time
+function emitRootPositions() {
+  const positions = {}
+  for (const n of simNodes) {
+    if (n.parent || !Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
+    positions[n.stem] = { x: n.x, y: n.y }
+  }
+  emit('root-positions', positions)
 }
 
 // --- pan & zoom: the background pans, a card drags itself ---
@@ -331,6 +371,7 @@ function endNodeDrag() {
       sim.stop()
     }
   }
+  emitRootPositions() // roots may have moved during/after the drag
 }
 
 function onPointerDown(event) {
@@ -484,6 +525,7 @@ watch(
   (visible) => {
     if (!visible) {
       sim?.stop()
+      emitRootPositions() // capture the layout before leaving tree view
       return
     }
     // flush: post — the surface has a box again, so measure it now
@@ -533,6 +575,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  emitRootPositions()
   resizeObserver?.disconnect()
   window.removeEventListener('keydown', onKey)
   cancelAnimationFrame(cameraRaf)

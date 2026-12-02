@@ -71,6 +71,10 @@ class StateBody(BaseModel):
     last_position: str | None = None
 
 
+class TreeRootPositionsBody(BaseModel):
+    positions: dict
+
+
 class NodesDirBody(BaseModel):
     dir: str
 
@@ -470,6 +474,11 @@ def create_app(
             raise HTTPException(status_code=400, detail="invalid stem")
         store.set_state(lp)
         return store.get_state()
+
+    @app.put("/api/tree-root-positions")
+    async def put_tree_root_positions(body: TreeRootPositionsBody):
+        positions = store.set_tree_root_positions(body.positions)
+        return {"positions": positions}
 
     # --- per-forest git sync (explicit push, pull on startup) ---
 
