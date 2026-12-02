@@ -43,6 +43,7 @@ const emit = defineEmits([
   'toggle-mode',
   'go-settings',
   'add-child',
+  'add-root',
   'del',
 ])
 
@@ -83,8 +84,13 @@ const draggingStem = ref(null)
 const addChildStem = ref(null)
 const addChildName = ref('')
 const addChildInput = ref(null)
+// header "add a root" — same one-line flow, no parent
+const addRootOpen = ref(false)
+const addRootName = ref('')
+const addRootInput = ref(null)
 
 function openAddChild(stem) {
+  cancelAddRoot()
   addChildStem.value = stem
   addChildName.value = ''
   nextTick(focusAddChild) // straight into typing
@@ -110,6 +116,25 @@ function submitAddChild(n) {
   if (!name) return
   emit('add-child', { parent: n.stem, name })
   cancelAddChild()
+}
+
+function openAddRoot() {
+  cancelAddChild()
+  addRootOpen.value = true
+  addRootName.value = ''
+  nextTick(() => addRootInput.value?.focus?.())
+}
+
+function cancelAddRoot() {
+  addRootOpen.value = false
+  addRootName.value = ''
+}
+
+function submitAddRoot() {
+  const name = addRootName.value.trim()
+  if (!name) return
+  emit('add-root', name)
+  cancelAddRoot()
 }
 
 let resizeObserver = null
@@ -526,6 +551,24 @@ watch(
     <header class="tree-top">
       <span class="brand">keeping-track</span>
       <div class="home-actions">
+        <div v-if="addRootOpen" class="add-root">
+          <input
+            ref="addRootInput"
+            v-model="addRootName"
+            class="add-root-input"
+            placeholder="new root name"
+            aria-label="new root name"
+            @keydown.enter.stop.prevent="submitAddRoot"
+            @keydown.esc.stop.prevent="cancelAddRoot"
+            @keydown.stop
+            @click.stop
+          />
+        </div>
+        <button
+          class="btn add-root-button"
+          title="add a root node"
+          @click.stop="openAddRoot"
+        >+</button>
         <div class="segmented mode-switch" role="group" aria-label="home display mode">
           <button class="seg" title="the roots as cards" @click="emit('toggle-mode')">classic</button>
           <button class="seg active" aria-pressed="true" title="the forest as a map">tree</button>

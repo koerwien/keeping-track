@@ -1180,6 +1180,25 @@ a.btn {
   cursor: grab;
 }
 
+.tree-top .add-root-button {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 10px;
+  border-radius: 8px;
+}
+
+.tree-top .add-root-input {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fffdf9;
+  color: var(--ink);
+  min-width: 150px;
+}
+
 .tree-surface.panning {
   cursor: grabbing;
 }

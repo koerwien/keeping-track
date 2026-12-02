@@ -302,6 +302,14 @@ const addChild = loud(async ({ parent, name }) => {
   if (node.value?.stem === parent) setNode(await api.node(parent))
 })
 
+const addRoot = loud(async (name) => {
+  const title = name.trim()
+  if (!title) return
+  await flushSave()
+  await api.capture(null, title, null) // existing root capture
+  await refreshForest()
+})
+
 const delTreeNode = loud(async (target) => {
   if (!(await confirmDelete(target))) return // one home for delete confirms
   const expanded = node.value?.stem ?? null
@@ -554,6 +562,7 @@ onBeforeUnmount(() => {
       @toggle-mode="toggleHomeMode"
       @go-settings="goSettings"
       @add-child="addChild"
+      @add-root="addRoot"
       @del="delTreeNode"
     />
 
