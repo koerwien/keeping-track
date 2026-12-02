@@ -140,9 +140,9 @@ describe('boxes', () => {
 
 describe('sameForest', () => {
   const payload = [
-    { stem: 'a', name: 'a', parent: null, status: null, ghost: false, n_children: 1 },
-    { stem: 'a_b', name: 'b', parent: 'a', status: 'todo', ghost: false, n_children: 0 },
-    { stem: 'a_c', name: 'c', parent: 'a', status: null, ghost: true, n_children: 0 },
+    { stem: 'a', name: 'a', parent: null, status: null, ghost: false, n_children: 1, pinned: false },
+    { stem: 'a_b', name: 'b', parent: 'a', status: 'todo', ghost: false, n_children: 0, pinned: false },
+    { stem: 'a_c', name: 'c', parent: 'a', status: null, ghost: true, n_children: 0, pinned: true },
   ]
 
   it('calls a repeated payload the same forest, whatever its order', () => {
@@ -159,6 +159,7 @@ describe('sameForest', () => {
       { ghost: true },
       { parent: null },
       { n_children: 2 },
+      { pinned: true },
     ]) {
       expect(sameForest(changed(patch), payload)).toBe(false)
     }
@@ -168,7 +169,7 @@ describe('sameForest', () => {
     expect(sameForest(payload.slice(0, 2), payload)).toBe(false)
     expect(
       sameForest(
-        [...payload, { stem: 'gone', name: 'gone', parent: null, status: null, ghost: false, n_children: 0 }],
+        [...payload, { stem: 'gone', name: 'gone', parent: null, status: null, ghost: false, n_children: 0, pinned: false }],
         payload,
       ),
     ).toBe(false)

@@ -341,9 +341,13 @@ class Store:
         state["forests"] = forests
         self._write_state(state)
 
+    def _pinned_keys(self) -> set[str]:
+        """The pin list as identity keys, for callers that ask about many
+        stems from one read (the map's payload)."""
+        return {self._pinned_key(s) for s in self._read_pinned()}
+
     def is_pinned(self, stem: str) -> bool:
-        key = self._pinned_key(stem)
-        return any(self._pinned_key(s) == key for s in self._read_pinned())
+        return self._pinned_key(stem) in self._pinned_keys()
 
     def pinned(self) -> list[dict]:
         """Pinned materialized nodes in pin order; stale entries are dropped."""
@@ -752,6 +756,7 @@ class Store:
         declare children, and only existing files are descended into —
         so the map can never disagree with the cards."""
         hide = self._preference("hide_archived")
+        pinned = self._pinned_keys()
         nodes: list[dict] = []
         seen: set[str] = set()
 
@@ -777,6 +782,8 @@ class Store:
                 "ghost": raw is None,
                 # direct children, written or not — the visible ones
                 "n_children": len(kids),
+                # the map's yellow star; orthogonal to status
+                "pinned": self._pinned_key(stem) in pinned,
             })
             for cstem, child_name, craw in kids:
                 visit(cstem, child_name, stem, craw)

@@ -65,9 +65,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   "roots": ["Fokus", "Keep in mind", "mystuff"],
   "nodes": [
     { "stem": "Fokus", "name": "Fokus", "parent": null,
-      "status": null, "ghost": false, "n_children": 5 },
+      "status": null, "ghost": false, "n_children": 5, "pinned": false },
     { "stem": "Fokus_today", "name": "today", "parent": "Fokus",
-      "status": "doing", "ghost": false, "n_children": 3 }
+      "status": "doing", "ghost": false, "n_children": 3, "pinned": true }
   ]
 }
 ```
@@ -140,7 +140,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   expanded editor is therefore native HTML — no `foreignObject`.
 - **Node visuals:** truncated name (≈22–26 chars, full name on hover),
   a status dot in the existing palette; ghosts drawn dashed with no
-  status. `n_children` is not re-rendered as a count — the map shows
+  status. A pinned note wears a small **yellow ★** in the card's
+  lower-right corner (the ↗ open owns the upper right); the flag comes
+  from the same pin list as the classic pinned section. `n_children` is
+  not re-rendered as a count — the map shows
   structure; the cards own the counts.
 - **The open node's kin are colored.** While a node is expanded, its
   immediate parent takes a red border and a faint red wash, its
@@ -251,8 +254,8 @@ forest size, reactivity costs nothing and keeps the render honest.
 
 - **pytest** — `GET /api/forest`: roots order, parent/child wiring,
   depth, ghosts present, non-existent files excluded, duplicate and
-  case-variant dash lines collapse, `hide_archived` filtering, empty
-  forest.
+  case-variant dash lines collapse, `hide_archived` filtering, the
+  `pinned` flag, empty forest.
 - **vitest** — the pure math:
   - deterministic seeding: same stems → same coordinates, parents
     before children;

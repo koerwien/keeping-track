@@ -631,12 +631,15 @@ def test_forest_endpoint(client):
     client.post("/api/capture", json={"parent": None, "name": "root"})
     client.post("/api/capture", json={"parent": "root", "name": "kid", "status": "todo"})
     client.post("/api/capture", json={"parent": "root", "name": "ghost"})
+    client.post("/api/node/root/pin")
     payload = client.get("/api/forest").json()
     assert payload["roots"] == ["root"]
     nodes = {n["stem"]: n for n in payload["nodes"]}
     assert nodes["root"]["n_children"] == 2
+    assert nodes["root"]["pinned"] is True
     assert nodes["root_kid"]["parent"] == "root"
     assert nodes["root_kid"]["status"] == "todo"
+    assert nodes["root_kid"]["pinned"] is False
     assert nodes["root_ghost"]["ghost"] is True
 
 

@@ -7,6 +7,19 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**79. Pinned notes wear a yellow star on the map**
+The tree view now shows the pin state the classic home already knew:
+`forest_payload()` reads the pin list **once** per request (a
+`_pinned_keys()` set, also behind `is_pinned`) and stamps each light
+node with `pinned`. `TreeView` renders a small yellow ★ in the card's
+lower-right corner — the ↗ open owns the upper right — with
+`pointer-events: none`, so it never steals a click or a drag. The star
+is display-only; pinning still happens on the node page, and no write
+path was added. `sameForest` compares the flag, so a pin toggle rebuilds
+the map's nodes instead of being mistaken for an identical payload.
+`TREE-VIEW.md` §3/§4/§9 and `DESIGN.md` §3.5 record it; the payload test
+covers the flag.
+
 **78. A dropped card rejoins the forces, unless the preference says stay**
 Dragging used to pin every dropped card for the session. That was
 deliberate — it stopped the forces undoing a placement — but it also

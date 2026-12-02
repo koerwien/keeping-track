@@ -152,6 +152,7 @@ function build(payload, { animate = false } = {}) {
         status: n.status,
         ghost: n.ghost,
         n_children: n.n_children,
+        pinned: n.pinned,
       })
       return prev
     }
@@ -559,6 +560,7 @@ watch(
             title="click to rotate the status"
             @click.stop="emit('rotate', n)"
           >{{ n.status }}</span>
+          <span v-if="n.pinned" class="node-pin" role="img" aria-label="pinned">★</span>
         </div>
       </div>
 

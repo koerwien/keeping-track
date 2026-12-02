@@ -339,7 +339,7 @@ one-node flow.
   startup still prefers `last_position` when one is recorded.
 - **The data is read-only and whole.** `GET /api/forest` returns
   `{roots, nodes[]}` in one light call — `stem`, `name`, `parent`,
-  `status`, `ghost`, `n_children` — built by the same truth path as home
+  `status`, `ghost`, `n_children`, `pinned` — built by the same truth path as home
   and the node page (`roots()`, dash lines, ghost resolution,
   `hide_archived`). Orphans are absent: the map shows the forest the
   dash lines declare.
@@ -349,7 +349,8 @@ one-node flow.
   stem and survive watcher refreshes, and the first build settles before
   paint. A depth-targeted vertical band keeps parents above their
   children while x stays free, and a moderate cross-tree repulsion keeps
-  one root's subtree from mingling with another's. Background drag pans;
+  one root's subtree from mingling with another's. Pinned notes wear a
+  yellow ★ in the lower-right corner. Background drag pans;
   the wheel (or trackpad pinch) zooms at the cursor; fit / + / − / 1:1
   are the controls. **A card drag places, never re-parents** — dragging
   moves the card; by default it rejoins the forces on release, and the

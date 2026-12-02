@@ -117,7 +117,8 @@ export function sameForest(next, current) {
       old.parent === n.parent &&
       old.status === n.status &&
       old.ghost === n.ghost &&
-      old.n_children === n.n_children
+      old.n_children === n.n_children &&
+      old.pinned === n.pinned
     )
   })
 }

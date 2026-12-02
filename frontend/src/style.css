@@ -1278,6 +1278,23 @@ a.btn {
   outline-offset: 1px;
 }
 
+/* keep the last line clear of the pinned star */
+.graph-node.expanded .node-editor {
+  padding-bottom: 18px;
+}
+
+/* a pinned note's star: lower right is the free corner (the ↗ open owns
+   the upper right), and it never steals a click or a drag */
+.node-pin {
+  position: absolute;
+  right: 7px;
+  bottom: 3px;
+  font-size: 12px;
+  line-height: 1;
+  color: #e5a700;
+  pointer-events: none;
+}
+
 .graph-node:hover {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-lift);
