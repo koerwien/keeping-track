@@ -44,6 +44,7 @@ const emit = defineEmits([
   'go-settings',
   'add-child',
   'add-root',
+  'toggle-pin',
   'del',
 ])
 
@@ -634,6 +635,12 @@ watch(
                 title="open the node page — merge, rename, delete archived"
                 @click.stop="emit('open-page', n.stem)"
               >↗</button>
+              <button
+                v-if="expandedStem === n.stem"
+                class="node-pin-toggle"
+                :title="n.pinned ? 'unpin this note' : 'pin this note for quick access'"
+                @click.stop="emit('toggle-pin')"
+              >{{ n.pinned ? '★' : '☆' }}</button>
               <button
                 v-if="expandedStem === n.stem"
                 class="node-del"

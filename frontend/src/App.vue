@@ -202,6 +202,7 @@ const togglePin = loud(async () => {
   await api.togglePin(node.value.stem)
   setNode(await api.node(node.value.stem))
   await refreshHome()
+  if (view.value === 'tree') await refreshForest() // the card's star
 })
 
 const unpin = loud(async (item) => {
@@ -563,6 +564,7 @@ onBeforeUnmount(() => {
       @go-settings="goSettings"
       @add-child="addChild"
       @add-root="addRoot"
+      @toggle-pin="togglePin"
       @del="delTreeNode"
     />
 
