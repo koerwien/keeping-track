@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**76. The open node's kin wear the hierarchy's colors**
+Expanding a card now colors its immediate relations: the parent gets a
+red border and a faint red wash, the children green ones, so "up" and
+"down" read without tracing the edges. One level only — the color
+marks relation, not status; the dot and chip keep status. The classes
+are computed from the existing payload (`parent` plus the children
+filter), no new data, and the styles sit after the ghost/root rules so
+a ghost child keeps its dashed outline in green. `TREE-VIEW.md` §4 and
+`DESIGN.md` §3.5 record the cue.
+
 **75. Depth bands put parents above their children**
 The map's edges no longer read directionless: every node's `forceY`
 targets `depth × 200 px`, roots at the top and each level below its

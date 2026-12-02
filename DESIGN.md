@@ -359,7 +359,8 @@ one-node flow.
   where merge, rename, delete-archived and the rest live). One box at a
   time; clicking another node opens it; a background click or Escape
   collapses and flushes; typing never resizes the box or reheats the
-  layout under the cursor.
+  layout under the cursor. Its immediate parent and children are washed
+  red and green, so the direction of the relation reads at a glance.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, the payload a read; clicking a ghost
   materializes it through the existing `resolve`, as opening a ghost does

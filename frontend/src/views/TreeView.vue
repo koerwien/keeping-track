@@ -47,6 +47,14 @@ const simNodes = reactive([])
 const links = ref([])
 // one expanded node at a time — the classic node's own payload, in a box
 const expandedStem = computed(() => props.expanded?.stem ?? null)
+// the open node's immediate kin: its parent (red) and children (green),
+// so direction reads without tracing the edges
+const parentStem = computed(
+  () => simNodes.find((n) => n.stem === expandedStem.value)?.parent ?? null,
+)
+const childStems = computed(
+  () => new Set(simNodes.filter((n) => n.parent === expandedStem.value).map((n) => n.stem)),
+)
 const panning = ref(false)
 
 const { camera, pan, zoomAtPoint, fit, center, set: setCamera } = usePanZoom()
@@ -499,6 +507,8 @@ watch(
             root: !n.parent,
             expanded: expandedStem === n.stem,
             dragging: draggingStem === n.stem,
+            'kin-parent': n.stem === parentStem,
+            'kin-child': childStems.has(n.stem),
           }"
           :style="nodeStyle(n)"
           :data-stem="n.stem"

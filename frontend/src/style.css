@@ -1389,3 +1389,15 @@ a.btn {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-lift);
 }
+
+/* the open node's immediate kin: the parent reads red, the children
+   green — direction without tracing every edge (TREE-VIEW.md §4) */
+.graph-node.kin-parent {
+  border-color: #c04b42;
+  background: #fdf3f1;
+}
+
+.graph-node.kin-child {
+  border-color: #6fb389;
+  background: #ecf7f0;
+}

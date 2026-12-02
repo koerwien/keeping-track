@@ -132,6 +132,11 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   a status dot in the existing palette; ghosts drawn dashed with no
   status. `n_children` is not re-rendered as a count — the map shows
   structure; the cards own the counts.
+- **The open node's kin are colored.** While a node is expanded, its
+  immediate parent takes a red border and a faint red wash, its
+  immediate children green ones — direction at a glance, without
+  tracing every edge. One level only, and color marks relation, never
+  status: the dot and chip keep that job.
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting
   the push reconcile. Ghosts have no chip (no file, no status line).
