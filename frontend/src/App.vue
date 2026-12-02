@@ -244,6 +244,7 @@ async function goSettings() {
 async function leaveSettings() {
   resetSyncRemote() // leaving cancels an in-progress remote edit
   let stem = null
+  let returnToTree = false
   if (dirSwitched.value) {
     // the switch made the return position meaningless — the new
     // forest's own last position takes over, exactly like an app start
@@ -251,9 +252,19 @@ async function leaveSettings() {
     stem = (await api.state()).last_position
   } else if (settingsReturn === 'node' && node.value) {
     stem = node.value.stem
+  } else if (settingsReturn === 'tree' && node.value?.stem) {
+    // a node open in tree stays open across settings
+    returnToTree = true
+    stem = node.value.stem
   }
   settingsReturn = 'home'
-  if (stem) {
+  if (returnToTree && stem) {
+    withTransition(async () => {
+      view.value = 'tree'
+      await refreshForest()
+      await expandInTree(stem)
+    })
+  } else if (stem) {
     await openStem(stem) // owns its transition, freshens the node
   } else {
     await goHome()
