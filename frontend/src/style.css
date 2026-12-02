@@ -1223,7 +1223,7 @@ a.btn {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  cursor: pointer;
+  cursor: grab;
   user-select: none;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1378,6 +1378,14 @@ a.btn {
 
 .graph-node.expanded {
   z-index: 2;
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+/* a card being placed sits above everything, open box included */
+.graph-node.dragging {
+  z-index: 3;
+  cursor: grabbing;
   border-color: var(--line-strong);
   box-shadow: var(--shadow-lift);
 }

@@ -111,6 +111,12 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
     - respect `prefers-reduced-motion` for the settle animation.
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted for the experiment.
+- **Dragging is placement, not re-parenting.** A card can be pulled
+  anywhere on the map: it follows the pointer, the simulation warms so
+  its neighbours make room, and it stays where it was dropped for the
+  session (memory only, like the camera). A press that never passes the
+  4 px click slop is still a click, so dragging never swallows the
+  expand/collapse gesture. The drag writes nothing and changes no parent.
 - **Rendering:** nodes are absolutely-positioned HTML divs, edges are
   SVG; both live under one `translate(x, y) scale(k)` transform. The
   expanded editor is therefore native HTML — no `foreignObject`.
@@ -131,7 +137,8 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 Hand-rolled on the shared transform — ~40 lines, all math testable:
 
 - **Pan:** drag on the background; `touch-action: none` on the surface.
-  Background shows `grab` / `grabbing`, nodes show `pointer`.
+  Background shows `grab` / `grabbing`; cards show `grab` too — a card
+  drags itself, the surface drags the map.
 - **Zoom:** wheel anchored at the cursor —
   `x' = mx − (mx − x) · (k'/k)`, same for y — clamped to roughly
   `0.2 … 4`. Trackpad pinch arrives as `ctrl + wheel` and is handled.
@@ -181,7 +188,7 @@ node, so the existing machinery is reused unchanged:
 | click node | expand it, camera to node at zoom ≈ 1 |
 | click expanded node | collapse (flush) |
 | click outside (no drag) | collapse (flush) |
-| drag node | nothing — nodes are inert by design |
+| drag node | place the card; it stays where dropped (never re-parents) |
 | drag background | pan |
 | wheel / pinch | zoom at cursor |
 | double-click background | fit the forest |
@@ -248,8 +255,9 @@ Each step commits on the branch; nothing merges to `main` from here.
 
 ## 11. Not in V1
 
-- Drag a node to re-parent it (the backend `move` exists; a spatial UI
-  invites accidents — a later experiment).
+- Drag a node to re-parent it — placing a card is allowed, but it never
+  rewires the forest (the backend `move` exists; a spatial UI invites
+  accidents — a later experiment).
 - Multiple expanded nodes at once.
 - Capture, pinned markers, the orphan pill or settings shortcuts in the
   map — all stay on classic home.

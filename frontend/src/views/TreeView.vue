@@ -1,7 +1,8 @@
 <script setup>
 // The tree view: the whole forest as force-laid-out nodes (TREE-VIEW.md).
-// Pan and zoom the map; click a node to open its prose in place — one at a
-// time — with the status chip and the ↗ node page beside it.
+// Pan and zoom the map, drag a card to place it, and click a node to open
+// its prose in place — one at a time — with the status chip and the ↗ node
+// page beside it.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   forceCollide,
@@ -12,7 +13,7 @@ import {
   forceY,
 } from 'd3-force'
 import { boxSize, collisionRadius, linkDistance, mergePositions, sameForest } from '../graph/layout'
-import { centerOn, movedBeyond, usePanZoom, wheelFactor } from '../composables/usePanZoom'
+import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
 const props = defineProps({
   nodes: { type: Array, default: () => [] },
@@ -48,7 +49,10 @@ const reduceMotion =
 
 let sim = null
 let fitted = false
-let drag = null
+let drag = null // the background pan
+let nodeDrag = null // a card pulled across the map
+let suppressNodeClick = false // a placement drag is not an open/collapse
+const draggingStem = ref(null)
 let resizeObserver = null
 
 const worldStyle = computed(() => ({
@@ -163,11 +167,80 @@ function build(payload, { animate = false } = {}) {
   }
 }
 
-// --- pan & zoom: the background pans, nodes are inert on drag ---
+// --- pan & zoom: the background pans, a card drags itself ---
+// Dragging a card only places it: no re-parenting, no file write, and no
+// open/collapse — a press that never passes the click slop is still a click.
+
+function beginNodeDrag(event, card) {
+  const node = simNodes.find((n) => n.stem === card.dataset.stem)
+  if (!node) return
+  suppressNodeClick = false
+  nodeDrag = {
+    id: event.pointerId,
+    node,
+    card,
+    start: { x: event.clientX, y: event.clientY },
+    moved: false,
+    base: null,
+  }
+}
+
+// The first movement past the slop promotes the press to a drag: pin the
+// card under the pointer and warm the sim so its neighbours make room.
+function moveNodeDrag(event) {
+  const now = { x: event.clientX, y: event.clientY }
+  if (!nodeDrag.moved) {
+    if (!movedBeyond(nodeDrag.start, now)) return
+    nodeDrag.moved = true
+    nodeDrag.base = { x: nodeDrag.node.x ?? 0, y: nodeDrag.node.y ?? 0 }
+    nodeDrag.node.fx = nodeDrag.base.x
+    nodeDrag.node.fy = nodeDrag.base.y
+    nodeDrag.card.setPointerCapture?.(event.pointerId)
+    draggingStem.value = nodeDrag.node.stem
+    cancelAnimationFrame(cameraRaf) // the camera must not glide under the finger
+    sim?.alphaTarget(0.3).restart()
+  }
+  // screen travel ÷ zoom = world travel; the client-coordinate offset
+  // cancels in the subtraction
+  const from = toWorld(camera.value, nodeDrag.start)
+  const to = toWorld(camera.value, now)
+  const n = nodeDrag.node
+  n.fx = nodeDrag.base.x + (to.x - from.x)
+  n.fy = nodeDrag.base.y + (to.y - from.y)
+  n.x = n.fx
+  n.y = n.fy
+}
+
+function endNodeDrag() {
+  const { node, moved } = nodeDrag
+  nodeDrag = null
+  draggingStem.value = null
+  suppressNodeClick = moved // the click that follows is the tail of the drag
+  if (!moved) return
+  // the placed card stays put for the session (memory only); an open box
+  // is pinned anyway, so the camera still finds it there
+  node.fx = node.x
+  node.fy = node.y
+  if (sim) {
+    sim.alphaTarget(0)
+    if (reduceMotion) {
+      for (let i = 0; i < 120; i++) sim.tick()
+      sim.stop()
+    }
+  }
+}
 
 function onPointerDown(event) {
   if (event.button !== 0) return
-  if (event.target.closest?.('.graph-node')) return
+  const card = event.target.closest?.('.graph-node')
+  if (card) {
+    // the editor, the chip and ↗ keep their own gestures; anywhere else
+    // on the card starts a drag candidate that is still a click
+    if (!event.target.closest?.('.node-editor, .chip, button')) {
+      beginNodeDrag(event, card)
+    }
+    return
+  }
   drag = {
     id: event.pointerId,
     start: { x: event.clientX, y: event.clientY },
@@ -179,6 +252,10 @@ function onPointerDown(event) {
 }
 
 function onPointerMove(event) {
+  if (nodeDrag && event.pointerId === nodeDrag.id) {
+    moveNodeDrag(event)
+    return
+  }
   if (!drag || event.pointerId !== drag.id) return
   const now = { x: event.clientX, y: event.clientY }
   if (!drag.moved && movedBeyond(drag.start, now)) drag.moved = true
@@ -187,6 +264,10 @@ function onPointerMove(event) {
 }
 
 function onPointerUp(event) {
+  if (nodeDrag && event.pointerId === nodeDrag.id) {
+    endNodeDrag()
+    return
+  }
   if (!drag || event.pointerId !== drag.id) return
   const wasClick = !drag.moved
   drag = null
@@ -307,6 +388,11 @@ watch(
 )
 
 function onNodeClick(n) {
+  // a drag also ends in a click event; placing a card must not open it
+  if (suppressNodeClick) {
+    suppressNodeClick = false
+    return
+  }
   if (expandedStem.value === n.stem) emit('collapse')
   else emit('expand', n.stem)
 }
@@ -394,8 +480,14 @@ watch(
           v-for="n in simNodes"
           :key="n.stem"
           class="graph-node"
-          :class="{ ghost: n.ghost, root: !n.parent, expanded: expandedStem === n.stem }"
+          :class="{
+            ghost: n.ghost,
+            root: !n.parent,
+            expanded: expandedStem === n.stem,
+            dragging: draggingStem === n.stem,
+          }"
           :style="nodeStyle(n)"
+          :data-stem="n.stem"
           @click.stop="onNodeClick(n)"
         >
           <div class="node-head">

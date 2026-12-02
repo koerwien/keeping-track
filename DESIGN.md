@@ -348,8 +348,10 @@ one-node flow.
   camera. Seeding is deterministic from the stem, positions are keyed by
   stem and survive watcher refreshes, and the first build settles before
   paint. Background drag pans; the wheel (or trackpad pinch) zooms at the
-  cursor; fit / + / − / 1:1 are the controls. **Nodes are inert on drag**
-  — re-parenting stays a deliberate act, not a slip of the mouse.
+  cursor; fit / + / − / 1:1 are the controls. **A card drag places, never
+  re-parents** — dragging moves the card, which stays where it is dropped
+  for the session, while the forest's stems and dash lines stay untouched;
+  re-parenting stays a deliberate act, not a slip of the mouse.
 - **Expanding is opening.** A click fetches the node and shows its prose
   textarea in the card, with the status chip and **↗** (the node page,
   where merge, rename, delete-archived and the rest live). One box at a

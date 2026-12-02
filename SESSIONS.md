@@ -7,6 +7,18 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**74. A card can be dragged to place it**
+The map's cards are no longer inert: a press past the same 4 px slop
+that separates a background click from a pan promotes the press to a
+placement drag, pins the card under the pointer, warms the sim so the
+neighbours make room, and leaves the card where it was dropped (session
+memory only, like the camera). The drag writes nothing and changes no
+parent; a press that stays inside the slop is still the click that
+opens or collapses the box, and the click the browser fires at the end
+of a real drag is swallowed so it cannot open the card it just moved.
+The chip, the ↗ and the prose editor keep their own gestures.
+`TREE-VIEW.md` §4/§5/§7/§11 and `DESIGN.md` §3.5 lose "nodes are inert".
+
 **73. "No new writes" becomes "no new write paths"**
 The docs claimed the map added no file writes anywhere, but clicking a
 ghost card calls the existing `resolve` and materializes its empty file
