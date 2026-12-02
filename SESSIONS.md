@@ -7,6 +7,14 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**82. The node menu sits flush over the dots**
+The ⋯ menu used to open 8 px to the left of the dots, with an invisible
+`::after` bridge across the gap. A diagonal mouse path could still slip
+through and fire the zone's `mouseleave`, closing the menu on the way
+in. The panel is now right-aligned with the dots (`right: 0`) and simply
+covers them, so there is no gap to cross; the bridge is gone. The menu
+still extends leftward, since the dots sit at the header's right edge.
+
 **81. Stiffer links so a dragged card takes its kin along**
 Dragging a card left its parent and children behind while the edges
 stretched, so the link force is now **0.9** (was 0.65), a named
