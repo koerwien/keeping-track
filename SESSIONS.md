@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**80. The map's pinned star grows up into the home theme**
+A 12 px star read as a speck, so the map now leans on the home screen's
+pinned cards for the whole look: the same `#fff8e1` wash and `#d8b870`
+border (`graph-node.pinned`), and a 17 px gold star in the lower-right
+corner. The star disappears while the box is expanded — the ↗ open owns
+the upper right and the prose needs the room — but the warm theme stays,
+so the pin is still legible. `TREE-VIEW.md` §4 and `DESIGN.md` §3.5
+record the theme; no backend change.
+
 **79. Pinned notes wear a yellow star on the map**
 The tree view now shows the pin state the classic home already knew:
 `forest_payload()` reads the pin list **once** per request (a

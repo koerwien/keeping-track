@@ -520,6 +520,7 @@ watch(
           :class="{
             ghost: n.ghost,
             root: !n.parent,
+            pinned: n.pinned,
             expanded: expandedStem === n.stem,
             dragging: draggingStem === n.stem,
             'kin-parent': n.stem === parentStem,
@@ -560,7 +561,12 @@ watch(
             title="click to rotate the status"
             @click.stop="emit('rotate', n)"
           >{{ n.status }}</span>
-          <span v-if="n.pinned" class="node-pin" role="img" aria-label="pinned">★</span>
+          <span
+            v-if="n.pinned && expandedStem !== n.stem"
+            class="node-pin"
+            role="img"
+            aria-label="pinned"
+          >★</span>
         </div>
       </div>
 

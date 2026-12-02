@@ -1278,20 +1278,27 @@ a.btn {
   outline-offset: 1px;
 }
 
-/* keep the last line clear of the pinned star */
-.graph-node.expanded .node-editor {
-  padding-bottom: 18px;
+/* a pinned note takes the home screen's pinned-card theme: the same
+   warm wash and darker border, with the star in the free lower-right
+   corner (the ↗ open owns the upper right) */
+.graph-node.pinned {
+  background: #fff8e1;
+  border-color: #d8b870;
 }
 
-/* a pinned note's star: lower right is the free corner (the ↗ open owns
-   the upper right), and it never steals a click or a drag */
+/* hover may lift the shadow, but the pinned border keeps its color */
+.graph-node.pinned:hover {
+  border-color: #d8b870;
+}
+
+/* the star never steals a click or a drag; the open box drops it */
 .node-pin {
   position: absolute;
-  right: 7px;
-  bottom: 3px;
-  font-size: 12px;
+  right: 8px;
+  bottom: 2px;
+  font-size: 17px;
   line-height: 1;
-  color: #e5a700;
+  color: #d99a00;
   pointer-events: none;
 }
 
