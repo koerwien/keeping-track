@@ -7,6 +7,12 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**86. classic from tree reopens the open node**
+With a box expanded in the tree, clicking **classic** used to drop you
+on classic home. `goClassic` now captures the expanded stem and reopens
+it as a classic node page (without re-broadcasting); home is only the
+fallback when nothing is open. Symmetric with the tree's own ↗ back.
+
 **85. `last_position` applies to both views**
 A resuming tab used to prefer `last_position`, which could reopen a
 classic node page even with `tree_view: true`. The first fix checked

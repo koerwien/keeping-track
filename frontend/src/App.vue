@@ -123,6 +123,12 @@ async function goTree() {
 }
 
 async function goClassic() {
+  // a node expanded in tree reopens as that node in classic, not home
+  const stem = node.value?.stem ?? null
+  if (stem) {
+    await openStem(stem, false) // already saving; not a re-broadcast
+    return
+  }
   await flushSave()
   withTransition(async () => {
     node.value = null
@@ -149,7 +155,7 @@ const collapseInTree = loud(async () => {
   api.setState(null).catch(() => {}) // no node remembered
 })
 
-// the node page's ◇ tree: flush, switch to the map, and open this node in
+// the node page's ↗ tree: flush, switch to the map, and open this node in
 // place. Orphans are not on the map, so say so rather than open a map
 // that cannot point at the node (TREE-VIEW.md §3).
 const showOnMap = loud(async (stem) => {
