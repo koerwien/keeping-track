@@ -9,6 +9,8 @@ const CHILD_RADIUS = 110 // a child starts about this far from its parent
 
 export const COLLAPSED_SIZE = { w: 190, h: 48 }
 export const EXPANDED_SIZE = { w: 340, h: 270 }
+// one tree level's vertical distance in the map's depth bands
+export const DEPTH_GAP = 200
 
 // FNV-1a, 32-bit: tiny, stable across platforms, no dependency
 export function hash(text) {
@@ -73,6 +75,24 @@ export function mergePositions(previous, nodes) {
 
 export function seedForest(nodes) {
   return mergePositions(null, nodes)
+}
+
+// Depth of every node in the payload: roots at 0, a child one level below
+// its parent. A parent missing from the payload (never in practice) counts
+// as a root. The tree view targets forceY by these bands, so parents settle
+// above their children without pinning y — the hierarchy stays legible
+// while x remains free (TREE-VIEW.md §4).
+export function depths(nodes) {
+  const byStem = new Map(nodes.map((n) => [n.stem, n]))
+  const seen = new Map()
+  const depthOf = (stem) => {
+    if (seen.has(stem)) return seen.get(stem)
+    const node = byStem.get(stem)
+    const depth = node?.parent && byStem.has(node.parent) ? depthOf(node.parent) + 1 : 0
+    seen.set(stem, depth)
+    return depth
+  }
+  return new Map(nodes.map((n) => [n.stem, depthOf(n.stem)]))
 }
 
 // Is a fresh payload the same forest the map already holds? A push

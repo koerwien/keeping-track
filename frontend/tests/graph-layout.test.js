@@ -8,6 +8,7 @@ import {
   EXPANDED_SIZE,
   boxSize,
   collisionRadius,
+  depths,
   hash,
   linkDistance,
   mergePositions,
@@ -78,6 +79,26 @@ describe('mergePositions', () => {
     ])
     const after = mergePositions(before, [{ stem: 'a', parent: null }])
     expect([...after.keys()]).toEqual(['a'])
+  })
+})
+
+describe('depths', () => {
+  it('puts roots at 0 and each child one level below its parent', () => {
+    const d = depths(forest)
+    expect(d.get('a')).toBe(0)
+    expect(d.get('b')).toBe(0)
+    expect(d.get('a_x')).toBe(1)
+    expect(d.get('a_x_y')).toBe(2)
+  })
+
+  it('treats a node whose parent is absent as a root', () => {
+    expect(depths([{ stem: 'lost_child', parent: 'lost' }]).get('lost_child')).toBe(0)
+  })
+
+  it('does not depend on the payload order', () => {
+    const one = depths(forest)
+    const two = depths([...forest].reverse())
+    for (const n of forest) expect(two.get(n.stem)).toBe(one.get(n.stem))
   })
 })
 

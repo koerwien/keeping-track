@@ -347,8 +347,10 @@ one-node flow.
   dependency): nodes are HTML cards, edges are SVG, both under one
   camera. Seeding is deterministic from the stem, positions are keyed by
   stem and survive watcher refreshes, and the first build settles before
-  paint. Background drag pans; the wheel (or trackpad pinch) zooms at the
-  cursor; fit / + / − / 1:1 are the controls. **A card drag places, never
+  paint. A depth-targeted vertical band keeps parents above their
+  children while x stays free. Background drag pans; the wheel (or
+  trackpad pinch) zooms at the cursor; fit / + / − / 1:1 are the
+  controls. **A card drag places, never
   re-parents** — dragging moves the card, which stays where it is dropped
   for the session, while the forest's stems and dash lines stay untouched;
   re-parenting stays a deliberate act, not a slip of the mouse.

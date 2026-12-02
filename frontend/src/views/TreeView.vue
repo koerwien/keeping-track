@@ -12,7 +12,15 @@ import {
   forceX,
   forceY,
 } from 'd3-force'
-import { boxSize, collisionRadius, linkDistance, mergePositions, sameForest } from '../graph/layout'
+import {
+  DEPTH_GAP,
+  boxSize,
+  collisionRadius,
+  depths,
+  linkDistance,
+  mergePositions,
+  sameForest,
+} from '../graph/layout'
 import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
 const props = defineProps({
@@ -46,6 +54,11 @@ const { camera, pan, zoomAtPoint, fit, center, set: setCamera } = usePanZoom()
 const reduceMotion =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// A firm depth band: parents settle above their children, while x stays
+// free — the map keeps its force-directed feel but the hierarchy reads
+// top-down. Too weak and children scatter above their parents.
+const DEPTH_STRENGTH = 0.5
 
 let sim = null
 let fitted = false
@@ -118,6 +131,7 @@ function build(payload, { animate = false } = {}) {
   const first = !simNodes.length
   const known = new Map(simNodes.map((n) => [n.stem, n]))
   const seeded = mergePositions(known, payload)
+  const depth = depths(payload)
   const next = payload.map((n) => {
     const prev = known.get(n.stem)
     if (prev) {
@@ -153,7 +167,7 @@ function build(payload, { animate = false } = {}) {
       forceCollide().radius(collideRadius).strength(1),
     )
     .force('x', forceX(0).strength(0.035))
-    .force('y', forceY(0).strength(0.035))
+    .force('y', forceY((d) => depth.get(d.stem) * DEPTH_GAP).strength(DEPTH_STRENGTH))
     .stop()
 
   if (animate && !first) {

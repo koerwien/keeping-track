@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**75. Depth bands put parents above their children**
+The map's edges no longer read directionless: every node's `forceY`
+targets `depth × 200 px`, roots at the top and each level below its
+parent, with a firm 0.5 strength so the link force cannot drag a child
+above it. X stays free, so it is still a force-directed map — just a
+top-down one. Depth is a pure `depths()` helper in `graph/layout.js`
+(roots 0, missing parent treated as a root, order irrelevant) with
+vitest coverage. An offline sweep of synthetic forests showed the
+strength matters: 0.08 left a quarter of children above their parents,
+0.4–0.5 put nearly all of them below. A very wide, dense level can
+still lose the odd pair to collision; dragging can always place a card
+by hand. The §12 open question about a y-band fallback is resolved and
+removed; `TREE-VIEW.md` §4/§8/§9 and `DESIGN.md` §3.5 record the bands.
+
 **74. A card can be dragged to place it**
 The map's cards are no longer inert: a press past the same 4 px slop
 that separates a background click from a pan promotes the press to a

@@ -109,6 +109,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
     - **pre-tick ~250 iterations** before first paint, so the graph
       appears settled instead of exploding;
     - respect `prefers-reduced-motion` for the settle animation.
+- **Depth bands make the hierarchy readable.** Each node's `forceY`
+  targets `depth × 200 px` (roots at 0, a child one band below its
+  parent), with a firm strength so the link force cannot pull a child
+  above its parent. X stays free, so the layout remains force-directed;
+  the result is a top-down forest rather than a directionless hairball.
+  Depth is a pure `graph/layout.js` helper, tested before it steers a
+  pixel. A strong band still loses an occasional pair in a very wide,
+  dense level; accepted, and a drag can always place a card by hand.
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted for the experiment.
 - **Dragging is placement, not re-parenting.** A card can be pulled
@@ -128,9 +136,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   with `@click.stop`, using the existing optimistic `PATCH` and letting
   the push reconcile. Ghosts have no chip (no file, no status line).
 - **Labels are the legibility risk:** collision is sized to the rendered
-  box, not the dot, so long names do not overlap. If pure force still
-  hairballs at depth 4, the fallback is a weak radial/depth bias —
-  still force-directed and draggable, just guided.
+  box, not the dot, so long names do not overlap. The depth band (above)
+  is the guidance that keeps deep forests from hairballing; it still
+  leaves x to the simulation.
 
 ## 5. Pan and zoom
 
@@ -205,8 +213,9 @@ node, so the existing machinery is reused unchanged:
   header switch + ⚙. One file; a `GraphNode.vue` split waits until the
   box owns a second responsibility, not for a line count.
 - `composables/useForestGraph.js` — fetch + refresh the payload.
-- `graph/layout.js` — deterministic seeding, position merging, box
-  sizing, and the payload comparison that skips a no-op rebuild (pure).
+- `graph/layout.js` — deterministic seeding, position merging, depth
+  bands, box sizing, and the payload comparison that skips a no-op
+  rebuild (pure).
 - `composables/usePanZoom.js` — transform state and math (pure helpers
   + reactive camera).
 - `App.vue` — the `'tree'` branch, flush wiring, `tree_view` toggle,
@@ -230,12 +239,15 @@ forest size, reactivity costs nothing and keeps the render honest.
 - **vitest** — the pure math:
   - deterministic seeding: same stems → same coordinates, parents
     before children;
+  - depth bands: roots at 0, each child one below its parent, order
+    irrelevant, a missing parent counts as a root;
   - zoom-at-cursor keeps the point under the pointer fixed, across
     clamps;
   - fit computes a viewport containing every node;
   - box-size collision radii.
-- A real-browser pass for the feel: pan, zoom, expand, type, outside
-  click, chip rotate, ghost materialization, switch round-trip.
+- A real-browser pass for the feel: pan, zoom, drag placement, expand,
+  type, outside click, chip rotate, ghost materialization, switch
+  round-trip.
 
 ## 10. Build order
 
@@ -269,9 +281,6 @@ Each step commits on the branch; nothing merges to `main` from here.
 
 ## 12. Open questions
 
-- If the force layout hairballs at depth 4, which bias: radial by
-  depth, or a weak y-band per depth? (Fallback only; try pure force
-  first.)
 - Should the expanded box later grow the segmented control and the bulk
   buttons, or does the ↗ node page remain the only place for them?
 - Does the map need a keyboard story (Tab across nodes, Enter expand)?
