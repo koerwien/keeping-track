@@ -628,9 +628,8 @@ a.btn {
   padding: 0 4px 4px;
 }
 
-.family .cards {
-  margin-top: 14px;
-}
+/* the first card sits flush with the panel's top: the same distance
+   from the prose as the collapsed strip hint it replaces */
 
 /* the archived peek: the global hide stays on — a quiet disclosure
    under the cards reveals this node's archived children, full cards
