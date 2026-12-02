@@ -356,8 +356,10 @@ one-node flow.
   time; clicking another node opens it; a background click or Escape
   collapses and flushes; typing never resizes the box or reheats the
   layout under the cursor.
-- **No new writes.** The chip is the existing status `PATCH`, the editor
-  the existing prose save, the payload a read (principle 4 holds).
+- **No new write paths.** The chip is the existing status `PATCH`, the
+  editor the existing prose save, the payload a read; clicking a ghost
+  materializes it through the existing `resolve`, as opening a ghost does
+  everywhere (principle 4 holds).
 - **Nothing else moves.** Capture, pinned notes, the orphan count and
   sweep, and the settings page stay on classic home; the map carries no
   counts. Switching classic ↔ tree keeps the layout and camera for the

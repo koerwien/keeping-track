@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**73. "No new writes" becomes "no new write paths"**
+The docs claimed the map added no file writes anywhere, but clicking a
+ghost card calls the existing `resolve` and materializes its empty file
+— exactly what opening a ghost does everywhere. `TREE-VIEW.md` §3 and
+`DESIGN.md` §3.5 now say **no new write paths**: the map adds no
+endpoint, and the one write it can itself cause is ghost
+materialization through a sanctioned door. The payload stays read-only;
+the clicks do not. Earlier entries keep their wording; this one records
+the refinement.
+
 **72. DESIGN.md learns about the map**
 The experiment's design lands where a graduated feature's would live:
 `DESIGN.md` §3 gains **3.5 The tree view — an optional whole-forest
