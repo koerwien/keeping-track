@@ -7,6 +7,27 @@ they land, without being asked.
 
 ## 2026-12-02
 
+**85. `last_position` applies to both views**
+A resuming tab used to prefer `last_position`, which could reopen a
+classic node page even with `tree_view: true`. The first fix checked
+`tree_view` first and cleared `last_position`, but that broke the
+symmetry. Now `last_position` picks the node and `tree_view` picks the
+view: a recorded node reopens classic on one side and expanded-in-tree
+on the other. `expandInTree` records `last_position`, `collapseInTree`
+clears it, `showOnMap` keeps it, and switching modes doesn't clear it;
+only home (`goHome`) does. No navigation is broadcast — tree stays
+immune to cross-tab `followStem`. `TREE-VIEW.md` §2 and `DESIGN.md`
+§3.5 record it. Frontend-only.
+
+**84. The prose arrow becomes a visible button**
+The ↗ in the classic prose corner was the tree's faint inline open
+link dropped onto a textarea; it disappeared against the prose. It now
+has its own treatment — 16 px ink glyph on a white pill with the warm
+border and a soft shadow — and an accent hover. The textarea's extra
+right padding is gone: the arrow is foreground, and prose may run under
+it. The tree's own ↗ keeps its quiet inline look; only the shared glyph
+rule remains common.
+
 **83. The prose corner gets the tree arrow**
 Getting from a classic node page to the map meant opening the ⋯ menu
 and choosing **◇ tree**. That item is gone: the prose now carries a

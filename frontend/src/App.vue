@@ -111,8 +111,8 @@ async function goHome(announce = true) {
   })
 }
 
-// switching display modes is a view choice, not navigation: no position
-// is recorded and no other tab is told to follow
+// switching display modes is a view choice, not navigation: no other tab
+// is told to follow; `last_position` is the node, `tree_view` the view
 async function goTree() {
   await flushSave()
   withTransition(async () => {
@@ -133,7 +133,6 @@ async function goClassic() {
 
 // --- the tree's one expanded node: the classic node's data, in a box ---
 const expandInTree = loud(async (stem) => {
-  if (node.value?.stem === stem) return // already open
   await flushSave()
   let data = await api.node(stem)
   if (!data.exists) {
@@ -141,11 +140,13 @@ const expandInTree = loud(async (stem) => {
     data = await api.node(stem)
   }
   setNode(data)
+  api.setState(stem).catch(() => {}) // last_position applies in tree too
 })
 
 const collapseInTree = loud(async () => {
   await flushSave()
   node.value = null
+  api.setState(null).catch(() => {}) // no node remembered
 })
 
 // the node page's ◇ tree: flush, switch to the map, and open this node in
@@ -162,6 +163,7 @@ const showOnMap = loud(async (stem) => {
   const { active } = await api.setPreference('tree_view', true)
   treeView.value = active
   if (node.value?.stem !== stem) await expandInTree(stem)
+  else api.setState(stem).catch(() => {}) // keep last_position for refresh
   withTransition(async () => {
     view.value = 'tree'
   })
@@ -364,15 +366,23 @@ onMounted(async () => {
   pinDraggedNodes.value = !!state.pin_dragged_nodes
   autoSync.value = !!state.auto_sync
   treeView.value = !!state.tree_view
-  if (state.last_position) {
-    try {
-      await openStem(state.last_position, false) // not a navigation —
-      return // opening a fresh tab must not reorganize the others
-    } catch {}
-  }
+  // last_position picks the node, tree_view picks the view: a recorded
+  // node reopens classic on one side and expanded-in-tree on the other
+  const last = state.last_position
   if (treeView.value) {
     await goTree()
+    if (last) {
+      try {
+        await expandInTree(last) // not a navigation; no reorganization
+      } catch {}
+    }
     return
+  }
+  if (last) {
+    try {
+      await openStem(last, false) // not a navigation —
+      return // opening a fresh tab must not reorganize the others
+    } catch {}
   }
   await goHome(false)
 })

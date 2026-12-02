@@ -39,13 +39,15 @@ becomes "no tree *sidebar*; one optional full-forest view".
   (default **false**), so it rides the existing mechanism:
   `PREFERENCE_DEFAULTS` in `store.py`, `set_preference`, and
   `PUT /api/preferences/{key}`. No new state machinery.
-- **Start:** `last_position` still wins — a resuming tab opens that
-  node. **⌂ home** opens the tree when `tree_view` is on, else classic
-  home. "Remember the last mode" is simply the stored flag.
-- **No navigation broadcast** when switching modes: the tree is not a
-  position, so other tabs must not follow into it. A mode change in
-  another tab is likewise ignored by open tabs; the flag governs
-  startup and ⌂.
+- **Start:** `last_position` picks the node, `tree_view` picks the view.
+  A recorded node reopens **classic** on one side and **expanded in
+  tree** on the other; nothing recorded reopens classic home or the
+  bare tree. In tree mode, expanding/collapsing a box records/clears
+  `last_position`; classic `openStem` keeps doing the same.
+- **No navigation broadcast** when switching modes or expanding a tree
+  box: `last_position` is saved for *this* tab's refresh, but other tabs
+  must not follow. A mode change in another tab is likewise ignored by
+  open tabs; the flag governs startup and ⌂.
 - Tree view is **immune to cross-tab navigation announcements**
   (`followStem`): a background tab navigating must not yank a
   surveying tab out of the map. The map live-updates its data instead.

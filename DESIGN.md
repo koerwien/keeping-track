@@ -337,8 +337,10 @@ one-node flow.
 
 - **The mode is a preference.** `tree_view` (default off) rides the
   existing per-forest mechanism (`PREFERENCE_DEFAULTS`,
-  `PUT /api/preferences/tree_view`). `⌂ home` opens the remembered mode;
-  startup still prefers `last_position` when one is recorded.
+  `PUT /api/preferences/tree_view`). `last_position` picks the node,
+  `tree_view` picks the view: a recorded node reopens classic on one
+  side and expanded-in-tree on the other; nothing recorded reopens
+  classic home or the bare tree.
 - **The data is read-only and whole.** `GET /api/forest` returns
   `{roots, nodes[]}` in one light call — `stem`, `name`, `parent`,
   `status`, `ghost`, `n_children`, `pinned` — built by the same truth path as home

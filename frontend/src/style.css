@@ -519,8 +519,7 @@ a.btn {
   border: 1.5px solid var(--line);
   border-radius: 16px;
   background: var(--panel);
-  /* the right padding keeps prose clear of the ↗ in the upper-right */
-  padding: 15px 46px 15px 16px;
+  padding: 15px 16px;
   font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--ink);
   resize: vertical;
@@ -1256,14 +1255,23 @@ a.btn {
 
 .prose-open {
   position: absolute;
-  top: 9px;
-  right: 11px;
-  padding: 2px 4px;
+  top: 8px;
+  right: 9px;
+  padding: 3px 6px;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  box-shadow: 0 1px 4px rgba(51, 117, 74, 0.15);
 }
 
-.node-open:hover,
-.prose-open:hover {
+.node-open:hover {
   color: var(--ink);
+}
+
+.prose-open:hover {
+  color: var(--accent);
 }
 
 /* the expanded prose: a fixed box that scrolls, so typing never resizes
