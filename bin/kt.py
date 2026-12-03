@@ -701,11 +701,13 @@ def _create_windows_shortcut(path: Path, kt: Path, icon: Path) -> bool:
 
 _LAUNCHER_OBJC = """\
 #import <AppKit/AppKit.h>
+#import <errno.h>
 #import <libgen.h>
 #import <limits.h>
 #import <mach-o/dyld.h>
 #import <stdio.h>
 #import <stdlib.h>
+#import <sys/wait.h>
 #import <unistd.h>
 
 /* A GUI launch needs a real executable identity: with a shell script
@@ -715,13 +717,19 @@ _LAUNCHER_OBJC = """\
    protected ~/Documents dies with an invisible EPERM. This trampoline
    execs the launch script next to it.
 
-   It also reports the launch as finished first: the launch script runs
-   kt and exits after a few seconds, and a process that never runs a
-   GUI event loop leaves LaunchServices waiting for one that never
-   comes — the dock icon bounces forever, and clicking it again resets
-   the bounce but relaunches kt, opening a second tab. */
+   It also has to look like a real app while the launch runs. The dock
+   clears its launching bounce only when a checked-in app actually runs
+   its event loop — finishLaunching alone never delivers that, and a
+   process that execs away before the loop leaves the dock waiting for
+   one that never comes: the icon bounces forever. Every launch leaves
+   its LaunchServices record behind (the server it starts keeps the
+   coalition alive), so later clicks see "already running" and never
+   bounce — which is why the bounce showed only on the first click
+   after startup. So: fork, let the child exec, and run the parent's
+   loop until the child exits. */
 int main(int argc, char **argv) {
-    [[NSApplication sharedApplication] finishLaunching];
+    NSApplication *app = [NSApplication sharedApplication];
+    [app finishLaunching];
     char self[PATH_MAX + 1];
     uint32_t size = sizeof(self);
     if (_NSGetExecutablePath(self, &size) != 0) return 1;
@@ -729,10 +737,43 @@ int main(int argc, char **argv) {
     if (realpath(self, real) == NULL) return 1;
     char script[PATH_MAX + 8];
     snprintf(script, sizeof(script), "%s/launch", dirname(real));
-    argv[0] = script;
-    execv(script, argv);
-    perror("keeping-track");
-    return 127;
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        /* no fork: exec directly — the launch happens without the loop */
+        argv[0] = script;
+        execv(script, argv);
+        perror("keeping-track");
+        return 127;
+    }
+    if (pid == 0) {
+        argv[0] = script;
+        execv(script, argv);
+        perror("keeping-track");
+        _exit(127);
+    }
+
+    /* Pump the loop (the same nextEventMatchingMask + sendEvent calls
+       -run makes) until the child exits. -stop: cannot be used to leave
+       -run from a timer callback — it only applies after an event has
+       been fully processed, so the loop would never return. */
+    for (;;) {
+        int status;
+        pid_t done = waitpid(pid, &status, WNOHANG);
+        if (done == pid) {
+            return WIFEXITED(status) ? WEXITSTATUS(status) : 0;
+        }
+        if (done < 0 && errno != EINTR) {
+            return 0;
+        }
+        NSEvent *event = [app nextEventMatchingMask:NSEventMaskAny
+                                          untilDate:[NSDate dateWithTimeIntervalSinceNow:0.25]
+                                             inMode:NSDefaultRunLoopMode
+                                            dequeue:YES];
+        if (event) {
+            [app sendEvent:event];
+        }
+    }
 }
 """
 

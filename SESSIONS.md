@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-03
 
+**88. The trampoline runs its event loop: the first dock click stops bouncing**
+The first dock click after startup bounced forever; later clicks never did. The
+`lsappinfo` sampler caught the mechanism: the trampoline's `finishLaunching` lands as a
+check-in 70 ms in, but the dock clears its launching bounce only when a checked-in app
+actually runs its event loop — and the trampoline `execv`s its own image away
+microseconds later. Every launch leaves its LaunchServices record behind (the server it
+starts keeps the coalition alive), so later clicks see "already running" and take the
+activation path; the fresh-launch path — and with it the bounce — shows only after a
+boot. Fix: fork, let the child exec the launch script, and pump the parent's loop (the
+same `nextEventMatchingMask` + `sendEvent` calls `-run` makes) until the child exits.
+An offline test caught the first attempt: `-stop:` from an NSTimer never leaves `-run` —
+it only applies after an event has been fully processed, and a timer callback is not
+one. The regenerated bundle re-asks the TCC grant once (new ad-hoc signature); allow
+once, as in entry 64. Verified over a manual click: fresh state → prompt → allow →
+bounce stops within seconds. No test seam exists for dock-side behavior; the manual
+click is the verification.
+
 **87. The tree view graduates to `main`**
 The experiment ends as a feature: `experiment/graphical-tree-view` merged
 to `main` (fast-forward — `main` never diverged from `ff47211`, 34 commits
