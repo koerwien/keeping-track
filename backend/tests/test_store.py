@@ -1467,6 +1467,21 @@ def test_forest_payload_includes_ghosts(store):
     assert node["n_children"] == 0
 
 
+def test_forest_payload_carries_the_three_line_hint(store):
+    # the map's cards show the same hint as the classic cards: the first
+    # three prose lines that are not child declarations — no more
+    store.capture(None, "root")
+    store.write_raw("root", "first line\n- a child\nsecond line\nthird\nfourth\n")
+    store.capture("root", "unwritten")
+    store.write_raw("root_blank", "status: todo\n\n- only a dash line\n")
+    store.capture("root", "blank", "todo")
+
+    by_stem = {n["stem"]: n for n in store.forest_payload()["nodes"]}
+    assert by_stem["root"]["hint"] == "first line\nsecond line\nthird"
+    assert by_stem["root_blank"]["hint"] == ""
+    assert by_stem["root_unwritten"]["hint"] == ""
+
+
 def test_forest_payload_hides_archived_by_preference(store):
     store.capture(None, "root")
     store.capture("root", "put away", "archived")

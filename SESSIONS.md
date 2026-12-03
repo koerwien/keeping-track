@@ -7,6 +7,25 @@ they land, without being asked.
 
 ## 2026-12-03
 
+**91. The map's cards show the prose hint, three lines, like the classic cards**
+A classic child card carries the first three prose lines; a map card carried only
+name and chip. The forest payload now rides along `hint` — the very same
+`store._hint(prose)`, so the map never grows a second notion of "what this note says" —
+and the card renders it through the existing `.card-hint` (newlines kept, clamped to
+three lines, the full excerpt as the title), hidden while the node is expanded because
+the editor shows the prose itself. `sameForest` compares the hint, so an external edit
+reaches the map like any other change. One size question mattered: a uniform taller box
+would have made 48 of the 65 cards in the real forest taller for no content, so
+`boxSize(stem, expandedStem, hint)` picks `HINT_SIZE` (190×108) only when there is a
+hint and keeps `COLLAPSED_SIZE` (190×48) for stubs — every size-consuming place
+(collision radius, link distance, node style, fit) already routed through `boxSize`, so
+the map still lays itself out from one home. Verified over CDP against a throwaway
+forest: six cards, four hints (ghost and stub none), the excerpt exactly the first
+three prose lines, a long line clamped with the ellipsis instead of spilling, a hint
+card 108 tall against a stub's 48, no card's content crossing its box, the hint
+swapped for the editor on expand, and a prose `PUT` landing on the map's hint; then
+the real 65-node forest for the look and a zero-overflow check.
+
 **90. The unwritten chip writes the ghost it names as a todo, in place**
 The chip was a label; in classic cards and on the tree map it is now a button: the
 ghost's empty file is written with `status: todo`, nothing navigates and no box opens.

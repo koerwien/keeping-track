@@ -753,12 +753,13 @@ class Store:
         """The tree view's whole forest in one read: the roots in home
         order, and every node reachable from them — ghosts included.
 
-        Light on purpose: the map needs name, parent, status and the
-        ghost flag; the prose and the children lists stay behind the
-        node endpoint, fetched only for the one expanded node. The walk
-        is the same truth path as home and the node page — dash lines
-        declare children, and only existing files are descended into —
-        so the map can never disagree with the cards."""
+        Light on purpose: the map needs name, parent, status, the ghost
+        flag and the card's three-line hint; the full prose and the
+        children lists stay behind the node endpoint, fetched only for
+        the one expanded node. The walk is the same truth path as home
+        and the node page — dash lines declare children, and only
+        existing files are descended into — so the map can never
+        disagree with the cards."""
         hide = self._preference("hide_archived")
         pinned = self._pinned_keys()
         nodes: list[dict] = []
@@ -784,6 +785,8 @@ class Store:
                 "parent": parent,
                 "status": status,
                 "ghost": raw is None,
+                # the card's three-line excerpt, exactly the classic cards'
+                "hint": self._hint(prose),
                 # direct children, written or not — the visible ones
                 "n_children": len(kids),
                 # the map's yellow star; orthogonal to status

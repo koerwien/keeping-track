@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest'
 import {
   COLLAPSED_SIZE,
   EXPANDED_SIZE,
+  HINT_SIZE,
   ancestry,
   boxSize,
   collisionRadius,
@@ -119,6 +120,13 @@ describe('boxes', () => {
   it('expands only the node that is open', () => {
     expect(boxSize('a', 'a')).toBe(EXPANDED_SIZE)
     expect(boxSize('a', 'b')).toBe(COLLAPSED_SIZE)
+  })
+
+  it('grows a collapsed card only when it carries a hint', () => {
+    expect(boxSize('a', 'b', 'first prose line')).toBe(HINT_SIZE)
+    expect(boxSize('a', 'b', '')).toBe(COLLAPSED_SIZE)
+    // the open card's editor needs the big box either way
+    expect(boxSize('a', 'a', 'first prose line')).toBe(EXPANDED_SIZE)
   })
 
   it('reserves the farthest corner as the collision circle', () => {

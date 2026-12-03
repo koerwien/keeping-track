@@ -71,9 +71,11 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   "roots": ["Fokus", "Keep in mind", "mystuff"],
   "nodes": [
     { "stem": "Fokus", "name": "Fokus", "parent": null,
-      "status": null, "ghost": false, "n_children": 5, "pinned": false },
+      "status": null, "ghost": false, "hint": "the first prose line",
+      "n_children": 5, "pinned": false },
     { "stem": "Fokus_today", "name": "today", "parent": "Fokus",
-      "status": "doing", "ghost": false, "n_children": 3, "pinned": true }
+      "status": "doing", "ghost": false, "hint": "",
+      "n_children": 3, "pinned": true }
   ]
 }
 ```
@@ -82,8 +84,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   path as home and the node page**: `roots()` for the root list, then
   `forest.child_names(prose)` per node, recursing only into existing
   files. Dedupe by `forest.identity` exactly as `read_node` does.
+- **The card's hint rides along.** `hint` is `store._hint(prose)` — the
+  same three-line excerpt the classic cards show, so the map never has a
+  second, drifting notion of "what this note says". The card clamps it to
+  three lines and carries the full excerpt as its title; a card with a
+  hint takes the taller `HINT_SIZE` box, a stub keeps `COLLAPSED_SIZE`;
+  an expanded node drops the hint (the editor shows the prose itself).
 - **Ghosts included**: a declared child with no file appears with
-  `ghost: true`, `status: null`, `n_children: 0`, and is expandable
+  `ghost: true`, `status: null`, `hint: ""`, `n_children: 0`, and is expandable
   like any node (opening materializes it through `resolve`, as today).
 - **`hide_archived` applies** exactly as in `read_node`/`roots()` —
   archived children are filtered at the source, so the map agrees with

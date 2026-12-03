@@ -171,11 +171,12 @@ const edgesTransform = computed(
 
 // the size-dependent forces read the open box: d3 initializes collision
 // radii and link distances once, so an expand/collapse must re-apply them
-const collideRadius = (d) => collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
+const collideRadius = (d) =>
+  collisionRadius(boxSize(d.stem, expandedStem.value, d.hint)) + 10
 const linkGap = (l) =>
   linkDistance(
-    boxSize(l.source.stem, expandedStem.value),
-    boxSize(l.target.stem, expandedStem.value),
+    boxSize(l.source.stem, expandedStem.value, l.source.hint),
+    boxSize(l.target.stem, expandedStem.value, l.target.hint),
   )
 
 function applySizes() {
@@ -189,7 +190,7 @@ function applySizes() {
 const LINK_STRENGTH = 0.9
 
 function nodeStyle(n) {
-  const size = boxSize(n.stem, expandedStem.value)
+  const size = boxSize(n.stem, expandedStem.value, n.hint)
   return {
     left: `${n.x ?? 0}px`,
     top: `${n.y ?? 0}px`,
@@ -200,7 +201,7 @@ function nodeStyle(n) {
 
 function boxes() {
   return simNodes.map((n) => {
-    const size = boxSize(n.stem, expandedStem.value)
+    const size = boxSize(n.stem, expandedStem.value, n.hint)
     return { x: n.x ?? 0, y: n.y ?? 0, w: size.w, h: size.h }
   })
 }
@@ -239,6 +240,7 @@ function build(payload, { animate = false } = {}) {
         parent: n.parent,
         status: n.status,
         ghost: n.ghost,
+        hint: n.hint,
         n_children: n.n_children,
         pinned: n.pinned,
       })
@@ -727,6 +729,12 @@ watch(
             @pointerdown.stop
             @wheel.stop
           ></textarea>
+
+          <div
+            v-if="n.hint && expandedStem !== n.stem"
+            class="card-hint"
+            :title="n.hint"
+          >{{ n.hint }}</div>
 
           <button
             v-if="n.ghost"

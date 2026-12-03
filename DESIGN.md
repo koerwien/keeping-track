@@ -348,7 +348,7 @@ one-node flow.
   classic home or the bare tree.
 - **The data is read-only and whole.** `GET /api/forest` returns
   `{roots, nodes[]}` in one light call — `stem`, `name`, `parent`,
-  `status`, `ghost`, `n_children`, `pinned` — built by the same truth path as home
+  `status`, `ghost`, `hint`, `n_children`, `pinned` — built by the same truth path as home
   and the node page (`roots()`, dash lines, ghost resolution,
   `hide_archived`). Orphans are absent: the map shows the forest the
   dash lines declare.
@@ -363,7 +363,12 @@ one-node flow.
   home pinned section's warm wash, with a yellow ★ in the lower-right
   corner (not while expanded). Background drag pans;
   the wheel (or trackpad pinch) zooms at the cursor; fit / + / − / 1:1
-  are the controls. **A card drag places, never re-parents** — dragging
+  are the controls. **A card reads like a classic card**: its name, the
+  hint — three lines, exactly the classic cards' excerpt, with the full
+  text as the card's title — and the chip. A card with a hint grows to
+  hold it; a stub without prose stays short, so the map keeps its
+  density. **A card drag places, never
+  re-parents** — dragging
   moves the card; by default it rejoins the forces on release, and the
   `pin_dragged_nodes` preference keeps it where it was dropped
   (session-only). The forest's stems and dash lines stay untouched;

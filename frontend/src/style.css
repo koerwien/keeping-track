@@ -1501,6 +1501,13 @@ button.chip.unwritten:focus-visible {
   font-weight: 600;
 }
 
+/* the card's hint, at the map's smaller scale: three clamped lines under
+   the name, never while expanded (the editor shows the prose itself) */
+.graph-node .card-hint {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .graph-node .chip {
   align-self: flex-start;
   padding: 0 7px;
