@@ -87,6 +87,7 @@ let fitted = false
 let drag = null // the background pan
 let nodeDrag = null // a card pulled across the map
 let suppressNodeClick = false // a placement drag is not an open/collapse
+let renameClickStem = null // the click that commits a rename is not a collapse
 const draggingStem = ref(null)
 // one-line "add a child" input on an expanded node; the rest is cancel
 const addChildStem = ref(null)
@@ -162,13 +163,15 @@ function blurRename(n) {
   submitRename(n)
 }
 
-// the title click is a click, not the tail of a placement drag
+// the title click is a click, not the tail of a placement drag; the
+// expanded one renames, a collapsed one is the card's own expand click
 function onNodeTitleClick(n) {
   if (suppressNodeClick) {
     suppressNodeClick = false
     return
   }
   if (expandedStem.value === n.stem) openRename(n)
+  else onNodeClick(n)
 }
 
 // collapsing (or switching nodes) closes an open add-child or rename input
@@ -469,11 +472,17 @@ function endNodeDrag() {
 
 function onPointerDown(event) {
   if (event.button !== 0) return
+  renameClickStem = null // every interaction starts a fresh suppression check
   const card = event.target.closest?.('.graph-node')
   if (card) {
+    // a click on the card while its title input is open commits the rename;
+    // the click that follows must not also collapse the box
+    if (renameStem.value === card.dataset.stem) {
+      renameClickStem = card.dataset.stem
+    }
     // the editor, the chip and ↗ keep their own gestures; anywhere else
     // on the card starts a drag candidate that is still a click
-    if (!event.target.closest?.('.node-editor, .chip, button')) {
+    if (!event.target.closest?.('.node-editor, .chip, button, .rename-input')) {
       beginNodeDrag(event, card)
     }
     return
@@ -638,6 +647,11 @@ function onNodeClick(n) {
   // a drag also ends in a click event; placing a card must not open it
   if (suppressNodeClick) {
     suppressNodeClick = false
+    return
+  }
+  // the click that blurs an open rename commits it; it is not a collapse
+  if (renameClickStem === n.stem) {
+    renameClickStem = null
     return
   }
   if (expandedStem.value === n.stem) emit('collapse')
