@@ -145,10 +145,21 @@ function cancelRename() {
 }
 
 function submitRename(n) {
+  // esc already cancelled: a blur fired by the input's removal must not save
+  if (renameStem.value !== n.stem) return
   const name = renameName.value.trim()
   if (!name) return
   if (name !== n.name) emit('rename', { stem: n.stem, name })
   cancelRename()
+}
+
+// clicking away commits the name like ⏎; an empty one simply closes
+function blurRename(n) {
+  if (!renameName.value.trim()) {
+    cancelRename()
+    return
+  }
+  submitRename(n)
 }
 
 // the title click is a click, not the tail of a placement drag
@@ -759,6 +770,7 @@ watch(
               @keydown.enter.stop.prevent="submitRename(n)"
               @keydown.esc.stop.prevent="cancelRename"
               @keydown.stop
+              @blur="blurRename(n)"
               @click.stop
               @pointerdown.stop
             />
