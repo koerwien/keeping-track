@@ -357,11 +357,13 @@ def test_rename_endpoint(client):
     assert node["name"] == "brand new"
     assert node["status"] == "todo"  # the rename preserves the status
 
-    # renaming onto an existing node is refused
+    # a clash auto-renames, as moves do: the target node is untouched
     client.post("/api/capture", json={"parent": None, "name": "other"})
-    assert client.post(
-        "/api/node/other/rename", json={"name": "brand new"}
-    ).status_code == 400
+    r = client.post("/api/node/other/rename", json={"name": "brand new"})
+    assert r.status_code == 200
+    assert r.json()["stem"] == "brand new 2"
+    assert client.get("/api/node/brand%20new").json()["name"] == "brand new"
+    assert client.get("/api/node/brand%20new%202").json()["name"] == "brand new 2"
 
 
 def test_put_prose_removing_line_deletes_subtree(client):

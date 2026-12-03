@@ -193,11 +193,25 @@ def test_rename_prefix_false_positive(store):
     assert (store.nodes / "new_child.txt").exists()
 
 
-def test_rename_onto_existing_fails(store):
+def test_rename_onto_existing_auto_renames(store):
     store.capture(None, "a")
     store.capture(None, "b")
-    with pytest.raises(ValueError):
-        store.rename("a", "b")
+    assert store.rename("a", "b") == "b 2"
+    assert (store.nodes / "b.txt").exists()  # the target is untouched
+    assert (store.nodes / "b 2.txt").exists()
+
+
+def test_rename_onto_orphan_auto_renames(store):
+    # a stranded file occupies the name but no dash line declares it, so
+    # the tree cannot show it; the rename must not dead-end on that clash
+    store.capture(None, "root")
+    store.capture("root", "rename node")
+    store.resolve("root_rename node")
+    (store.nodes / "root_rename nodem.txt").write_text("orphan\n")
+
+    assert store.rename("root_rename node", "rename nodem") == "root_rename nodem 2"
+    assert (store.nodes / "root_rename nodem.txt").read_text() == "orphan\n"
+    assert store.read_raw("root") == "- rename nodem 2\n"
 
 
 def test_rename_same_name_is_noop(store):
@@ -645,11 +659,12 @@ def test_case_only_rename_changes_spelling(store):
     assert (store.nodes / "foo.txt").read_text() == "body\n"
 
 
-def test_case_conflicting_name_is_rejected(store):
+def test_case_conflicting_name_auto_renames(store):
     store.capture(None, "Foo")
     other, _ = store.capture(None, "Bar")
-    with pytest.raises(ValueError, match="already exists"):
-        store.rename(other, "foo")
+    assert store.rename(other, "foo") == "foo 2"
+    assert (store.nodes / "Foo.txt").exists()  # the case variant is untouched
+    assert (store.nodes / "foo 2.txt").exists()
 
 
 def test_nfd_filename_is_the_same_node(store):

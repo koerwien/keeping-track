@@ -218,7 +218,9 @@ node, so the existing machinery is reused unchanged:
   click-to-rename in place: a one-line input takes its spot, ⏎ or a
   click away saves, and esc cancels — the add-child input's flow. A
   click elsewhere on the card commits without collapsing it; only a
-  background click still collapses.
+  background click still collapses. A name already occupied auto-renames
+  (`x, x 2, …`), as moves do, so a file the tree cannot show (an orphan)
+  never dead-ends the rename.
 - The textarea keeps the **fixed height** it gets on expand and scrolls
   internally: typing never resizes the box, never reheats the sim, and
   the map never shivers under the cursor.

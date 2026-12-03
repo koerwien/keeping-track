@@ -595,25 +595,31 @@ class Store:
         """Rename a node in place. Filenames carry the lineage, so a rename
         cascades through filenames only: the node's file and every
         materialized descendant's file re-prefix, and (for non-roots) the
-        parent's dash line follows. No other text is touched."""
+        parent's dash line follows. No other text is touched. A name
+        clash auto-renames (x, x 2, …), as moves do — the target may be
+        an orphan file the tree cannot show."""
         if not forest.valid_name(new_name):
             raise ValueError(f"invalid name: {new_name!r}")
         path = forest.parse(stem)
-        new_stem = forest.build(path[:-1] + [new_name])
-        if forest.identity(new_stem) == forest.identity(stem):
-            if new_stem == stem:
-                return new_stem
-            # a case-only (or accent-spelling-only) change is the same node:
-            # let it through so the displayed spelling can be corrected
-        elif self._other_exists(new_stem):
-            raise ValueError(f"a node named {new_name!r} already exists here")
+        final_name = new_name
+        new_stem = forest.build(path[:-1] + [final_name])
+        i = 2
+        while self._other_exists(new_stem, stem):
+            final_name = f"{new_name} {i}"
+            new_stem = forest.build(path[:-1] + [final_name])
+            i += 1
+        if new_stem == stem:
+            return new_stem
+        # a case-only (or accent-spelling-only) change is the same node:
+        # _other_exists's except_stem lets it through so the displayed
+        # spelling can be corrected
         if not self.exists(stem):
             raise ValueError(f"no such node: {stem!r}")
         self._cascade_rename_files(stem, new_stem)
         if len(path) > 1:
             parent = forest.build(path[:-1])
             status, prose = forest.split_content(self.read_raw(parent))
-            prose = forest.replace_dash_line(prose, path[-1], new_name)
+            prose = forest.replace_dash_line(prose, path[-1], final_name)
             self.write_raw(parent, forest.join_content(status, prose))
         return new_stem
 
