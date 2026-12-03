@@ -7,6 +7,19 @@ they land, without being asked.
 
 ## 2026-12-03
 
+**92. The map's card content is top-aligned: one title line across the forest**
+The hint-sized cards made an old habit visible: `.graph-node` centred its content, so
+the leftover height landed half above the title. Measured over the real forest, titles
+sat anywhere between 1px and 25px below their card's edge — a 3-line hint filled its
+box (18px), a 2-line hint floated down (21–25px), a bare stub sat at 8px. The card now
+aligns to the top like a classic card and pins its chip to the bottom edge
+(`margin-top: auto`, the classic card's foot), so every title starts at the same offset
+and the slack falls below, where a card's padding belongs. Verified over CDP on a copy
+of the forest: the title offset collapsed to one value (the remaining 2px spread is
+1.5px borders rounding differently per card edge), the chip sits 1px off every card's
+bottom, and the expanded box is unchanged — its editor still fills the card, with the
+hint still stepping aside.
+
 **91. The map's cards show the prose hint, three lines, like the classic cards**
 A classic child card carries the first three prose lines; a map card carried only
 name and chip. The forest payload now rides along `hint` — the very same

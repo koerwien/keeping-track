@@ -1254,7 +1254,9 @@ button.chip.unwritten:focus-visible {
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* top-aligned like a classic card: every title starts at the same
+     offset, and leftover height falls below rather than above it */
+  justify-content: flex-start;
   gap: 4px;
   padding: 5px 10px;
   background: var(--panel);
@@ -1267,7 +1269,6 @@ button.chip.unwritten:focus-visible {
 }
 
 .graph-node.expanded {
-  justify-content: flex-start;
   gap: 6px;
 }
 
@@ -1508,8 +1509,10 @@ button.chip.unwritten:focus-visible {
   line-height: 1.35;
 }
 
+/* the chip hugs the card's bottom edge, the classic card's foot */
 .graph-node .chip {
   align-self: flex-start;
+  margin-top: auto;
   padding: 0 7px;
   font-size: 10.5px;
   cursor: pointer;
