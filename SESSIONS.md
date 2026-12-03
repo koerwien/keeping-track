@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-03
 
+**89. The child panel's scroll: the capture on open, the prose on close**
+Opening the child panel (strip hover, the strip's click, ArrowDown) left the capture
+input below the fold whenever the prose was tall; collapsing it left the page scrolled
+past the prose. `NodePage` now owns both scrolls: on open it scrolls the panel's bottom
+(plus a 24px margin) to the viewport's bottom edge, and on close the prose's top back to
+12px from the top. Each only scrolls when there is something to gain, so neither ever
+pulls the other way. The reveal waits 200ms — the panel opens over a 0.18s grid
+transition, so the capture's true bottom is only known once it ends; the `familyOpen`
+guard drops the timer of a panel closed in the meantime. The restore measures at once:
+the prose does not move while the panel collapses. Two deliberate variations: a
+drag-opened panel scrolls nothing (the pointer is committed to its drop, and moving the
+page under it would move the drop targets), and reduced motion swaps the glide for an
+instant jump. Verified over CDP in headless Chrome at 900×500: all three open triggers
+land the capture in view with the panel bottom 24px off the edge, hover-out and ArrowUp
+both bring the whole prose back, drag-open holds the page still, and the reduced-motion
+scroll is at the target 300ms in where the smooth one is still gliding.
+
 **88. The trampoline runs its event loop: the first dock click stops bouncing**
 The first dock click after startup bounced forever; later clicks never did. The
 `lsappinfo` sampler caught the mechanism: the trampoline's `finishLaunching` lands as a

@@ -59,6 +59,47 @@ const canMerge = computed(() => Boolean(props.node.parent && props.node.prose.tr
 // collapses, and ↑ navigates instead of closing it first.
 const familyOpen = ref(props.childPanelAlwaysOpen)
 const panel = ref(null)
+const proseWrap = ref(null)
+
+// the family panel's scroll: opening must reveal the panel's bottom —
+// the capture input sits below the fold once the prose is tall — and
+// closing must put the whole prose back in view. The browser clamps
+// the scroll when the page shrinks, but never scrolls to the prose,
+// and never scrolls for the panel's growth. Both scrolls only run when
+// there is something to gain. A drag that opens the panel scrolls
+// nothing: the pointer is committed to its drop, and moving the page
+// under it would move the drop targets.
+
+// the reveal: the panel opens over 0.18s, so the capture's true bottom
+// is only known once the grid transition ends — the scroll waits for
+// it. A quick close before the timer fires scrolls nothing.
+function revealCapture() {
+  setTimeout(() => {
+    if (!familyOpen.value || !panel.value) return
+    const rect = panel.value.getBoundingClientRect()
+    const target = rect.bottom + window.scrollY + 24 - window.innerHeight
+    if (target > window.scrollY) {
+      scrollTo(target)
+    }
+  }, 200)
+}
+
+// the restore: the prose never moves when the panel collapses, so the
+// target is known at once — the prose's top, back inside the viewport.
+function restoreProse() {
+  if (!proseWrap.value) return
+  const rect = proseWrap.value.getBoundingClientRect()
+  const target = rect.top + window.scrollY - 12
+  if (target < window.scrollY) {
+    scrollTo(target)
+  }
+}
+
+// smooth, unless the user asked for reduced motion
+function scrollTo(top) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+}
 
 // the node menu: the top-right buttons collapsed behind a ⋯ icon —
 // hover opens, leaving the menu closes
@@ -83,6 +124,7 @@ function upFromPanel() {
   } else {
     familyOpen.value = false
     closeLatch.value = true
+    restoreProse()
   }
 }
 
@@ -91,9 +133,17 @@ function onUpClick() {
   else emit('up')
 }
 
+// opening the panel by hand — hover or the strip button — also reveals
+// the capture; a drag that opens it does not
+function openFamily() {
+  if (familyOpen.value) return
+  familyOpen.value = true
+  revealCapture()
+}
+
 function onStripEnter() {
   if (closeLatch.value) return
-  familyOpen.value = true
+  openFamily()
 }
 
 function onZoneLeave() {
@@ -103,8 +153,10 @@ function onZoneLeave() {
   // rotate focuses the card's li) must not pin it
   const ae = document.activeElement
   if (isEditable(ae) && panel.value?.contains(ae)) return
+  const wasOpen = familyOpen.value
   familyOpen.value = false
   selected.value = -1
+  if (wasOpen) restoreProse()
 }
 
 // the panel's keys: closed, ArrowDown opens it and ArrowUp navigates;
@@ -194,7 +246,7 @@ function onPanelKey(e) {
     // already selected, ArrowUp navigates
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      familyOpen.value = true
+      openFamily()
       nextTick(() => select(0)) // the cards render with the open
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
@@ -399,7 +451,7 @@ function onProseDrop(event) {
       </div>
     </div>
 
-    <div class="prose-wrap">
+    <div class="prose-wrap" ref="proseWrap">
       <textarea
         class="prose"
         :class="{ 'drop-parent': dragging && proseOver }"
@@ -425,7 +477,7 @@ function onProseDrop(event) {
             class="family-strip"
             title="hover to open"
             @mouseenter="onStripEnter"
-            @click="familyOpen = true"
+            @click="openFamily"
             @dragenter.prevent="familyOpen = true"
           >
             <svg class="strip-caret" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
