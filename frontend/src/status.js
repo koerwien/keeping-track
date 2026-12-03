@@ -1,0 +1,24 @@
+// the one status cycle: click steps forward, right-click steps back.
+// archived is reached only forwards — todo's reverse would wrap to it,
+// so todo has no reverse step at all.
+
+const FORWARD = {
+  todo: 'doing',
+  doing: 'done',
+  done: 'archived',
+  archived: 'todo',
+}
+
+const BACK = {
+  doing: 'todo',
+  done: 'doing',
+  archived: 'done',
+}
+
+export function nextStatus(status) {
+  return FORWARD[status] || 'todo'
+}
+
+export function previousStatus(status) {
+  return BACK[status] || null
+}

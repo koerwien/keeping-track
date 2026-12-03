@@ -293,7 +293,7 @@ const openDir = loud(async (dir) => {
 })
 
 // --- edits to the tree: delete, rename, move, status ---
-const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived, confirmDelete } =
+const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, rotateStatusBack, archiveDone, deleteArchived, confirmDelete } =
   useTreeActions({ node, setNode, refreshHome, flushSave, openStem, goHome })
 
 // --- edits to the tree map: add a child, delete like a classic card ---
@@ -504,6 +504,7 @@ onBeforeUnmount(() => {
       @open="openStem"
       @del-root="delRoot"
       @rotate="rotateStatus"
+      @rotate-back="rotateStatusBack"
       @dragstart="onDragStart"
       @dragend="onDragEnd"
       @dragover="dragOver = $event"
@@ -578,6 +579,7 @@ onBeforeUnmount(() => {
       @prose-blur="flushSave"
       @del-child="delChild"
       @rotate="rotateStatus"
+      @rotate-back="rotateStatusBack"
       @make-todo="makeTodo"
       @dragstart="onDragStart"
       @dragend="onDragEnd"
@@ -593,6 +595,7 @@ onBeforeUnmount(() => {
       :visible="view === 'tree'"
       :pin-dragged-nodes="pinDraggedNodes"
       @rotate="rotateStatus"
+      @rotate-back="rotateStatusBack"
       @expand="expandInTree"
       @collapse="collapseInTree"
       @open-page="openClassicFromTree"

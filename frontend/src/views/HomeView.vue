@@ -15,6 +15,7 @@ const emit = defineEmits([
   'open',
   'del-root',
   'rotate',
+  'rotate-back',
   'dragstart',
   'dragend',
   'dragover',
@@ -67,6 +68,7 @@ const pinnedReorder = usePinnedReorder(
           @open="emit('open', p.stem)"
           @del="emit('unpin', p)"
           @rotate="emit('rotate', p)"
+          @rotate-back="emit('rotate-back', p)"
           @dragstart="pinnedReorder.onDragStart($event, p.stem)"
           @dragend="pinnedReorder.onDragEnd"
           @dragover="pinnedReorder.onDragOver($event, p.stem)"
@@ -91,6 +93,7 @@ const pinnedReorder = usePinnedReorder(
         @open="emit('open', r.stem)"
         @del="emit('del-root', r)"
         @rotate="emit('rotate', r)"
+        @rotate-back="emit('rotate-back', r)"
       />
     </ul>
     <p v-if="!roots.length" class="empty">

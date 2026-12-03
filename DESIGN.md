@@ -94,7 +94,9 @@ lines starting with "- " (2.3). It renders nothing.
 **The status vocabulary is a fixed 4: `todo · doing · done · archived`.**
 (Archived joined 2026-11 on request — the put-away state for nodes that
 are finished but kept; the card chip rotates through the whole
-vocabulary, wrapping.) Nothing else is structured data: no due dates,
+vocabulary, wrapping. A right-click steps back; from todo it stays put,
+so archived is reached only by moving forward.) Nothing else is
+structured data: no due dates,
 no tags, no priorities, no timestamps. If it matters, it lives in prose
 and is found by reading. (The `updated:` bookkeeping line from earlier
 drafts was removed outright — ordering now lives in prose position, so
@@ -263,12 +265,14 @@ never a pane beside the work.
   are back: ⏎ leaves the child unwritten, ⇧⏎ materializes it as todo.
 - **Status control:** `todo / doing / done / archived` plus `—` —
   unset, which removes the line and de-taskifies the file. The card
-  chip rotates through all four, wrapping to todo. The status row also
-  has **archive done** (right-aligned, only when a direct child is
-  done): every done child becomes archived in one click — direct
-  children only, no cascade down the tree. To its right, **delete
-  archived** (only when a direct child is archived) deletes them all,
-  each with its subtree, behind one confirm.
+  chip rotates through all four, wrapping to todo; a right-click steps
+  back (`archived → done → doing → todo`), except from todo, whose
+  reverse would wrap to archived — that wrap is forward-only. The
+  status row also has **archive done** (right-aligned, only when a
+  direct child is done): every done child becomes archived in one click
+  — direct children only, no cascade down the tree. To its right,
+  **delete archived** (only when a direct child is archived) deletes
+  them all, each with its subtree, behind one confirm.
 
 ### 3.3 Delete — the clean two-file delete
 

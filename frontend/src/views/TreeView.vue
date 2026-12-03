@@ -38,6 +38,7 @@ const props = defineProps({
 })
 const emit = defineEmits([
   'rotate',
+  'rotate-back',
   'expand',
   'collapse',
   'open-page',
@@ -874,8 +875,9 @@ watch(
             v-else-if="n.status"
             class="chip"
             :class="n.status"
-            title="click to rotate the status"
+            title="click to rotate the status — right-click to step back"
             @click.stop="emit('rotate', n)"
+            @contextmenu.prevent.stop="emit('rotate-back', n)"
           >{{ n.status }}</span>
           <span
             v-if="n.pinned && expandedStem !== n.stem"

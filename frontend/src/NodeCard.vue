@@ -17,6 +17,7 @@ const emit = defineEmits([
   'open',
   'del',
   'rotate',
+  'rotate-back',
   'make-todo',
   'dragstart',
   'dragend',
@@ -69,8 +70,9 @@ const emit = defineEmits([
         v-else-if="item.status"
         class="chip"
         :class="item.status"
-        title="click to rotate the status"
+        title="click to rotate the status — right-click to step back"
         @click.stop="emit('rotate', item)"
+        @contextmenu.prevent.stop="emit('rotate-back', item)"
       >{{ item.status }}</span>
     </div>
   </li>

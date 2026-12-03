@@ -183,7 +183,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   status: the dot and chip keep that job.
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting
-  the push reconcile. Ghosts have no chip (no file, no status line).
+  the push reconcile. A right-click steps back
+  (`archived → done → doing → todo`); from todo it does nothing, so
+  archived is never reached backwards. Ghosts have no chip (no file, no
+  status line).
 - **Labels are the legibility risk:** collision is sized to the rendered
   box, not the dot, so long names do not overlap. The depth band (above)
   is the guidance that keeps deep forests from hairballing; it still
@@ -259,6 +262,7 @@ node, so the existing machinery is reused unchanged:
 | wheel / pinch | zoom at cursor |
 | double-click background | fit the forest |
 | click chip | rotate status (never opens/collapses) |
+| right-click chip | step the status back (not from todo) |
 | click ↗ | open the classic node page |
 | Escape | collapse the expanded node |
 | + / − / fit / reset | camera controls |

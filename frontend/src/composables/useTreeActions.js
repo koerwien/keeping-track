@@ -1,5 +1,6 @@
 import { api } from '../api'
 import { loud } from '../loud'
+import { nextStatus, previousStatus } from '../status'
 
 // edits to the tree: delete (with the subtree-count confirm), rename,
 // move, and status. every action throws on failure into the caller's
@@ -108,9 +109,18 @@ export function useTreeActions({
 
   // card status chip: click rotates todo → doing → done → archived → todo
   const rotateStatus = loud(async (c) => {
-    const next = { todo: 'doing', doing: 'done', done: 'archived', archived: 'todo' }[c.status] || 'todo'
+    const next = nextStatus(c.status)
     c.status = next // optimistic — trivial PATCH, and the push reconciles anyway
     await api.setStatus(c.stem, next)
+  })
+
+  // right-click walks the chip back. todo has no reverse step: its only
+  // predecessor would be archived, which is forward-only.
+  const rotateStatusBack = loud(async (c) => {
+    const previous = previousStatus(c.status)
+    if (!previous) return
+    c.status = previous // the same optimistic flow as the forward click
+    await api.setStatus(c.stem, previous)
   })
 
   // status row: archive every done child in one click — direct children
@@ -140,5 +150,5 @@ export function useTreeActions({
     if (deleted) setNode(await api.node(node.value.stem))
   })
 
-  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, archiveDone, deleteArchived, confirmDelete }
+  return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, rotateStatusBack, archiveDone, deleteArchived, confirmDelete }
 }
