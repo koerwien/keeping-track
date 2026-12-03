@@ -5,6 +5,17 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-12-03
+
+**87. The tree view graduates to `main`**
+The experiment ends as a feature: `experiment/graphical-tree-view` merged
+to `main` (fast-forward — `main` never diverged from `ff47211`, 34 commits
+since), pushed, and the branch deleted. Green before the merge: 38 vitest
+and 241 pytest passing — the five `open_dir` failures are the pre-existing
+WSL/Explorer tests, failing identically on `main` (they assume Windows'
+`which`; macOS finds `open`). `TREE-VIEW.md` now says **graduated**;
+`DESIGN.md` §3.5 already carried the design of record and needed no edit.
+
 ## 2026-12-02
 
 **86. classic from tree reopens the open node**

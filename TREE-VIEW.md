@@ -1,10 +1,10 @@
-# keeping-track — the tree view (experiment)
+# keeping-track — the tree view
 
-> Status: **built experiment** on branch `experiment/graphical-tree-view`
-> (branched from `main` at `ff47211`), all six build steps done, not
-> merged. `DESIGN.md` §3.5 now carries the design as it would read if the
-> experiment graduates; until it merges, `main` has no tree view. This
-> file stays the working plan and the record of the trade-offs behind it.
+> Status: **graduated**. Built on branch `experiment/graphical-tree-view`
+> (branched from `main` at `ff47211`), all six build steps done, merged
+> to `main` on 2026-12-03 and the branch deleted. `DESIGN.md` §3.5 is
+> the design of record; this file stays the record of the trade-offs
+> behind the feature.
 
 ## 0. What it is
 
@@ -24,8 +24,9 @@ one-node-at-a-time flow. Classic home, node pages, capture, pinned
 notes and the orphan sweep are untouched; the tree carries none of that
 furniture.
 
-If this graduates, DESIGN.md gains its own section and §5's non-goal
-becomes "no tree *sidebar*; one optional full-forest view".
+Graduation did exactly this: DESIGN.md gained its own section (§3.5)
+and §5's non-goal became "no tree *sidebar*; one optional full-forest
+view".
 
 ## 2. Mode and navigation
 
@@ -140,7 +141,7 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   whose. The effect is deliberately moderate — the map widens a little;
   more strength separates more but zooms the cards smaller.
 - A rename that cascades changes stems; those branches respawn near
-  their parent rather than staying put. Accepted for the experiment.
+  their parent rather than staying put. Accepted cost.
 - **Dragging is placement, not re-parenting.** A card can be pulled
   anywhere on the map: it follows the pointer and the simulation warms
   so its neighbours make room. On release it rejoins the forces by
@@ -302,13 +303,14 @@ forest size, reactivity costs nothing and keeps the render honest.
    websocket/follow wiring, node-page prose ↗.
 6. Docs: DESIGN.md section + §5 amendment, SESSIONS.md entry.
 
-Each step commits on the branch; nothing merges to `main` from here.
+Each step committed on the branch; the finished branch merged to
+`main` in one piece.
 
 ## 11. Not in V1
 
 - Drag a node to re-parent it — placing a card is allowed, but it never
   rewires the forest (the backend `move` exists; a spatial UI invites
-  accidents — a later experiment).
+  accidents — a later feature).
 - Multiple expanded nodes at once.
 - Capture, pinned markers, the orphan pill or settings shortcuts in the
   map — all stay on classic home.
