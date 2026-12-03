@@ -13,6 +13,7 @@ import {
   forceY,
 } from 'd3-force'
 import {
+  COLLAPSED_SIZE,
   DEPTH_GAP,
   ancestry,
   boxSize,
@@ -170,13 +171,14 @@ const edgesTransform = computed(
 )
 
 // the size-dependent forces read the open box: d3 initializes collision
-// radii and link distances once, so an expand/collapse must re-apply them
-const collideRadius = (d) =>
-  collisionRadius(boxSize(d.stem, expandedStem.value, d.hint)) + 10
+// radii and link distances once, so an expand/collapse must re-apply them.
+// Width always dominates these circles (190 vs at most the expanded 340),
+// so the collapsed card's content-driven height never moves them.
+const collideRadius = (d) => collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
 const linkGap = (l) =>
   linkDistance(
-    boxSize(l.source.stem, expandedStem.value, l.source.hint),
-    boxSize(l.target.stem, expandedStem.value, l.target.hint),
+    boxSize(l.source.stem, expandedStem.value),
+    boxSize(l.target.stem, expandedStem.value),
   )
 
 function applySizes() {
@@ -189,20 +191,44 @@ function applySizes() {
 // and the edges stretch while the card slides away.
 const LINK_STRENGTH = 0.9
 
+// A collapsed card is as tall as its content, so the box grows with a hint
+// and stays short without one. The browser lays the card out; the map only
+// fixes its width, leaving the height to CSS (the open box keeps its size).
 function nodeStyle(n) {
-  const size = boxSize(n.stem, expandedStem.value, n.hint)
-  return {
+  const size = boxSize(n.stem, expandedStem.value)
+  const style = {
     left: `${n.x ?? 0}px`,
     top: `${n.y ?? 0}px`,
     width: `${size.w}px`,
-    height: `${size.h}px`,
+    minHeight: `${COLLAPSED_SIZE.h}px`,
   }
+  if (n.stem === expandedStem.value) style.height = `${size.h}px`
+  return style
+}
+
+// Measured heights of the rendered cards — the fit must see what the
+// content actually needs, not a guess. Hidden surfaces measure zero, so a
+// zero is never trusted.
+let measured = new Map()
+
+function measureBoxes() {
+  if (!surface.value) return
+  const heights = new Map()
+  for (const card of surface.value.querySelectorAll('.graph-node')) {
+    if (card.offsetHeight > 0) heights.set(card.dataset.stem, card.offsetHeight)
+  }
+  if (heights.size) measured = heights
 }
 
 function boxes() {
   return simNodes.map((n) => {
-    const size = boxSize(n.stem, expandedStem.value, n.hint)
-    return { x: n.x ?? 0, y: n.y ?? 0, w: size.w, h: size.h }
+    const size = boxSize(n.stem, expandedStem.value)
+    return {
+      x: n.x ?? 0,
+      y: n.y ?? 0,
+      w: size.w,
+      h: measured.get(n.stem) ?? size.h,
+    }
   })
 }
 
@@ -217,6 +243,7 @@ function measure() {
 
 function maybeFit() {
   if (fitted || !simNodes.length || !viewport.w || !viewport.h) return
+  measureBoxes()
   fitted = true
   fit(boxes(), viewport)
 }
@@ -289,7 +316,12 @@ function build(payload, { animate = false } = {}) {
     // settles the same way, so nothing animates behind classic. Run
     // until the sim's own end, so a later resume finds it done.
     for (let i = 0; i < 400 && sim.alpha() > sim.alphaMin(); i++) sim.tick()
-    maybeFit()
+    // fit only once the cards are in the DOM: their content-sized heights
+    // are the fit's input, and the first paint is where they exist
+    nextTick(() => {
+      measureBoxes()
+      maybeFit()
+    })
     emitRootPositions()
   }
 }
@@ -436,11 +468,13 @@ function zoomBy(factor) {
 
 function fitView() {
   fitted = true
+  measureBoxes()
   fit(boxes(), viewport)
 }
 
 // reset: back to 100 %, centred on the forest — not the fit's zoom-out
 function resetView() {
+  measureBoxes()
   const all = boxes()
   if (!all.length) return
   const minX = Math.min(...all.map((b) => b.x - b.w / 2))

@@ -7,6 +7,27 @@ they land, without being asked.
 
 ## 2026-12-03
 
+**93. The map's cards are content-sized: the chip stays inside, no dead space below**
+Entry 91 gave every hinted card a fixed 190×108 box and left stubs at 190×48.
+Measured over the real forest, that box was wrong at both ends: a ghost with an
+`unwritten` chip needed ~51px of content in the 48px stub (the chip spilled past the
+border, e.g. "Lisa Praktikumplan", "Work on second module"), and a 2-line hint left
+~40px of dead space at the bottom of the 108px card (e.g. "Fokus"). Cards are now
+content-sized: `COLLAPSED_SIZE` fixes only the 190px width plus a 48px min-height
+floor, `nodeStyle` leaves the height to CSS for every collapsed card (the expanded
+box keeps its explicit 340×270), and the browser grows the box to hold name, hint and
+chip. So the chip can never cross the bottom and a short hint leaves only its padding.
+The fit needs the real heights, so `measureBoxes()` reads the rendered
+`.graph-node` heights by stem into `measured`, `boxes()` prefers them over the
+constant, and the first fit runs after `nextTick` (the cards must exist) — fit and 1:1
+measure first too. Collision and link circles stay width-dominated — the width (190, or
+340 expanded) always exceeds the height — so the forces did not need the measured
+height and `boxSize` went back to two arguments; `HINT_SIZE` is gone. Verified over CDP
+against a 63-node copy of the real forest: zero chips past a card, zero dead space on
+any card taller than the 48px floor, one title offset across all 63, Fokus 69px
+instead of 108, GraphRAG's 3-line hint intact, the expanded card 340×270 with the
+editor filling it and the hint gone, and the initial fit's camera showing all 63 cards.
+
 **92. The map's card content is top-aligned: one title line across the forest**
 The hint-sized cards made an old habit visible: `.graph-node` centred its content, so
 the leftover height landed half above the title. Measured over the real forest, titles

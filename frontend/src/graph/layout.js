@@ -7,10 +7,11 @@
 const SPREAD = 620 // roots seed inside this square
 const CHILD_RADIUS = 110 // a child starts about this far from its parent
 
+// a collapsed card is width-fixed and as tall as its content needs: the
+// map measures the rendered card, so a bare stub stays short while a card
+// with a hint grows to hold it. The constant is the fallback (and the
+// min-height the card never goes under).
 export const COLLAPSED_SIZE = { w: 190, h: 48 }
-// a card that has a hint grows to hold name, three hint lines, and chip —
-// a stub without prose stays short, so the map keeps its density
-export const HINT_SIZE = { w: 190, h: 108 }
 export const EXPANDED_SIZE = { w: 340, h: 270 }
 // one tree level's vertical distance in the map's depth bands
 export const DEPTH_GAP = 200
@@ -127,9 +128,8 @@ export function sameForest(next, current) {
   })
 }
 
-export function boxSize(stem, expandedStem, hint = '') {
-  if (stem === expandedStem) return EXPANDED_SIZE
-  return hint ? HINT_SIZE : COLLAPSED_SIZE
+export function boxSize(stem, expandedStem) {
+  return stem === expandedStem ? EXPANDED_SIZE : COLLAPSED_SIZE
 }
 
 // d3-force collides circles, so a box's reserved circle must reach its

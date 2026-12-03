@@ -87,9 +87,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 - **The card's hint rides along.** `hint` is `store._hint(prose)` — the
   same three-line excerpt the classic cards show, so the map never has a
   second, drifting notion of "what this note says". The card clamps it to
-  three lines and carries the full excerpt as its title; a card with a
-  hint takes the taller `HINT_SIZE` box, a stub keeps `COLLAPSED_SIZE`;
-  an expanded node drops the hint (the editor shows the prose itself).
+  three lines and carries the full excerpt as its title; the card is
+  content-sized — `COLLAPSED_SIZE` fixes only the 190px width and the
+  48px floor, and the browser grows the box to hold the name, hint and
+  chip, so the chip never spills and no card keeps dead space at the
+  bottom. The fit measures the rendered cards' heights; the collision
+  and link circles stay width-dominated. An expanded node drops the hint
+  (the editor shows the prose itself).
 - **Ghosts included**: a declared child with no file appears with
   `ghost: true`, `status: null`, `hint: ""`, `n_children: 0`, and is expandable
   like any node (opening materializes it through `resolve`, as today).

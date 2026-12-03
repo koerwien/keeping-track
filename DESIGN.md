@@ -365,10 +365,11 @@ one-node flow.
   the wheel (or trackpad pinch) zooms at the cursor; fit / + / − / 1:1
   are the controls. **A card reads like a classic card**: its name, the
   hint — three lines, exactly the classic cards' excerpt, with the full
-  text as the card's title — and the chip. A card with a hint grows to
-  hold it; a stub without prose stays short, so the map keeps its
-  density. **A card drag places, never
-  re-parents** — dragging
+  text as the card's title — and the chip. The card is content-sized: a
+  190px width and a 48px floor, and the browser grows it to hold the
+  name, hint and chip, so the chip never spills past the border and a
+  short note leaves no dead space at the bottom; the fit measures the
+  rendered heights. **A card drag places, never re-parents** — dragging
   moves the card; by default it rejoins the forces on release, and the
   `pin_dragged_nodes` preference keeps it where it was dropped
   (session-only). The forest's stems and dash lines stay untouched;
