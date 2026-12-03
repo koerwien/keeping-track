@@ -1601,8 +1601,8 @@ button.chip.unwritten:focus-visible {
   box-shadow: var(--shadow-lift);
 }
 
-/* the open node's immediate kin: the parent reads red, the children
-   green — direction without tracing every edge (TREE-VIEW.md §4) */
+/* the selected or open node's immediate kin: parent red, children green
+   — direction without tracing every edge (TREE-VIEW.md §4) */
 .graph-node.kin-parent {
   border-color: #c04b42;
   background: #fdf3f1;

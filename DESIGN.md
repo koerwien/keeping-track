@@ -393,8 +393,9 @@ one-node flow.
   time; selecting another node collapses the open one; a non-drag
   background click clears selection, collapses and flushes; Escape
   collapses; typing never resizes the box or reheats the layout under
-  the cursor. Its immediate parent and children are washed
-  red and green, so the direction of the relation reads at a glance.
+  the cursor. Its selected or expanded immediate parent and children
+  are washed red and green, so the direction of the relation reads at
+  a glance.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the

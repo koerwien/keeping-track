@@ -67,13 +67,14 @@ const expandedStem = computed(() => props.expanded?.stem ?? null)
 // selection is separate from expansion: a click selects, a click on the
 // selected node toggles expansion, and a double-click selects + expands
 const selectedStem = ref(null)
-// the open node's immediate kin: its parent (red) and children (green),
-// so direction reads without tracing the edges
+// immediate kin of the selected (or expanded) node: parent red, children
+// green, so direction reads without tracing the edges
+const kinStem = computed(() => selectedStem.value ?? expandedStem.value)
 const parentStem = computed(
-  () => simNodes.find((n) => n.stem === expandedStem.value)?.parent ?? null,
+  () => simNodes.find((n) => n.stem === kinStem.value)?.parent ?? null,
 )
 const childStems = computed(
-  () => new Set(simNodes.filter((n) => n.parent === expandedStem.value).map((n) => n.stem)),
+  () => new Set(simNodes.filter((n) => n.parent === kinStem.value).map((n) => n.stem)),
 )
 const panning = ref(false)
 
