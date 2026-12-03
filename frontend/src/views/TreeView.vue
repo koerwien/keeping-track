@@ -92,8 +92,8 @@ let nodeDrag = null // a card pulled across the map
 let suppressNodeClick = false // a placement drag is not an open/collapse
 let renameClickStem = null // the click that commits a rename is not a collapse
 const draggingStem = ref(null)
-// Ctrl/⌘ turns a placement drag into a re-parent drag; the target card
-// and whether dropping on it would be a real, legal move
+// Ctrl/⌘ turns a placement drag into a re-parent drag; the target card,
+// whether dropping on it would be a real, legal move, and a frozen layout
 const reparentActive = ref(false)
 const reparentTargetStem = ref(null)
 const reparentTargetValid = ref(false)
@@ -457,10 +457,13 @@ function reparentTargetAt(point) {
 }
 
 function setReparentTarget(target, active) {
+  const wasActive = reparentActive.value
   reparentActive.value = active
   reparentTargetStem.value = active && target ? target.stem : null
   reparentTargetValid.value =
     active && target ? canReparent(simNodes, nodeDrag.node.stem, target.stem) : false
+  if (active && !wasActive) freezeSimulationForReparent()
+  else if (!active && wasActive) resumeSimulationAfterReparent()
 }
 
 function updateReparentTarget(point, modifier) {
@@ -472,7 +475,29 @@ function updateReparentTarget(point, modifier) {
 }
 
 function clearReparent() {
-  setReparentTarget(null, false)
+  reparentActive.value = false
+  reparentTargetStem.value = null
+  reparentTargetValid.value = false
+}
+
+// re-parent mode freezes the map: only the dragged card moves, so a
+// target cannot drift away. Pinned cards stay pinned; the rest are
+// stopped with their velocities zeroed.
+function freezeSimulationForReparent() {
+  if (!sim) return
+  sim.stop()
+  sim.alphaTarget(0)
+  for (const n of simNodes) {
+    if (n === nodeDrag?.node) continue
+    n.vx = 0
+    n.vy = 0
+  }
+}
+
+// leaving re-parent mode before a valid drop resumes ordinary placement
+function resumeSimulationAfterReparent() {
+  if (!sim) return
+  sim.alpha(0.3).alphaTarget(0.3).restart()
 }
 
 // pointer distance from the nearest surface edge → per-frame camera move;
@@ -517,7 +542,8 @@ function stopEdgePan() {
 }
 
 // The first movement past the slop promotes the press to a drag: pin the
-// card under the pointer and warm the sim so its neighbours make room.
+// card under the pointer; a plain drag warms the sim so its neighbours
+// make room, a re-parent drag freezes the layout instead.
 function moveNodeDrag(event) {
   const now = { x: event.clientX, y: event.clientY }
   if (!nodeDrag.moved) {
@@ -546,6 +572,7 @@ function endNodeDrag(event, cancelled = false) {
       ? reparentTargetAt({ x: event.clientX, y: event.clientY })
       : null
   const didReparent = !!target && canReparent(simNodes, node.stem, target.stem)
+  const wasReparenting = reparentActive.value
 
   nodeDrag = null
   draggingStem.value = null
@@ -585,6 +612,8 @@ function endNodeDrag(event, cancelled = false) {
   }
   if (sim) {
     sim.alphaTarget(0)
+    // an invalid drop after a frozen re-parent drag resumes placement forces
+    if (wasReparenting) sim.alpha(0.3).restart()
     if (reduceMotion) {
       for (let i = 0; i < 120; i++) sim.tick()
       sim.stop()

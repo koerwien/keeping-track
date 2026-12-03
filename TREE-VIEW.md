@@ -174,9 +174,11 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   valid targets (red instead of green); a drop there is not a move. The
   backend's existing `move` does the work: dash lines are rewritten, the
   file cascade follows the new lineage, and a name clash auto-renames
-  (`x, x 2, …`). Dragging near a map edge pans the camera in that
-  direction, so a target outside the current view is reachable without
-  dropping first; the dragged card stays under the pointer.
+  (`x, x 2, …`). While re-parent mode is active the force simulation is
+  paused, so a target cannot drift away; only the dragged card moves.
+  Dragging near a map edge pans the camera in that direction, so a
+  target outside the current view is reachable without dropping first;
+  the dragged card stays under the pointer.
 - **Rendering:** nodes are absolutely-positioned HTML divs, edges are
   SVG; both live under one `translate(x, y) scale(k)` transform. The
   expanded editor is therefore native HTML — no `foreignObject`.
