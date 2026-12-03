@@ -17,6 +17,7 @@ const emit = defineEmits([
   'open',
   'del',
   'rotate',
+  'make-todo',
   'dragstart',
   'dragend',
   'dragover',
@@ -57,7 +58,13 @@ const emit = defineEmits([
         ></span>
         <span v-if="item.n_children > 5" class="kids-n">{{ item.n_children }}</span>
       </span>
-      <span v-if="item.exists === false" class="chip unwritten">unwritten</span>
+      <button
+        v-if="item.exists === false"
+        class="chip unwritten"
+        :title="`make “${item.name}” a todo — the note becomes real here, nothing opens`"
+        :aria-label="`make “${item.name}” a todo`"
+        @click.stop="emit('make-todo', item)"
+      >unwritten</button>
       <span
         v-else-if="item.status"
         class="chip"

@@ -345,8 +345,13 @@ def create_app(
         return {"pinned": store.pinned()}
 
     @app.post("/api/node/{stem}/resolve")
-    async def resolve_node(stem: str):
-        return store.resolve(stem)
+    async def resolve_node(stem: str, body: StatusBody | None = None):
+        node = store.resolve(stem, body.status if body else None)
+        if body is not None and body.status is not None:
+            # the chip's write: the node and the parent showing it change
+            stems = [s for s in (stem, node["parent"]) if s]
+            await broadcast({"type": "changed", "stems": stems})
+        return node
 
     @app.post("/api/node/{stem}/rename")
     async def rename_node(stem: str, body: RenameBody):

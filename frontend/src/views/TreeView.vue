@@ -48,6 +48,7 @@ const emit = defineEmits([
   'add-root',
   'toggle-pin',
   'set-status',
+  'make-todo',
   'del',
   'root-positions',
 ])
@@ -727,7 +728,13 @@ watch(
             @wheel.stop
           ></textarea>
 
-          <span v-if="n.ghost" class="chip unwritten">unwritten</span>
+          <button
+            v-if="n.ghost"
+            class="chip unwritten"
+            :title="`make “${n.name}” a todo — the note becomes real here, nothing opens`"
+            :aria-label="`make “${n.name}” a todo`"
+            @click.stop="emit('make-todo', n)"
+          >unwritten</button>
           <span
             v-else-if="n.status"
             class="chip"

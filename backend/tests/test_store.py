@@ -763,6 +763,16 @@ def test_resolve_adopts_orphan_without_overwrite(store):
     assert node["prose"] == "content\n"
 
 
+def test_resolve_with_a_status_materializes_a_todo(store):
+    # the unwritten chip: the ghost becomes a real todo, and the parent's
+    # prose stays exactly as it was — its dash line was already there
+    store.capture(None, "root")
+    store.capture("root", "ghost")
+    node = store.resolve("root_ghost", "todo")
+    assert node["exists"] is True and node["status"] == "todo"
+    assert store.read_raw("root") == "- ghost\n"
+
+
 def test_read_node_children_hints(store):
     store.capture(None, "root")
     store.capture("root", "kid")

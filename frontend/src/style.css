@@ -377,10 +377,34 @@ a.btn {
   white-space: nowrap;
 }
 
-.chip.todo {
+/* a chip that acts as a button (the unwritten chip): the same pill, but
+   the browser's button face, font, and cursor put right */
+button.chip {
+  font-family: inherit;
+  line-height: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+/* the todo pill — and the unwritten chip's hover, which previews exactly
+   the pill its click writes */
+.chip.todo,
+button.chip.unwritten:hover,
+button.chip.unwritten:focus-visible {
   color: #4a5db4;
   border-color: #c9d4f6;
   background: #eef2fd;
+}
+
+button.chip.unwritten:hover,
+button.chip.unwritten:focus-visible {
+  border-style: solid; /* the dashed ghost becomes a real pill */
+}
+
+button.chip.unwritten:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
 }
 
 .chip.doing {
@@ -1484,11 +1508,8 @@ a.btn {
   cursor: pointer;
 }
 
-.graph-node .chip.unwritten {
-  cursor: default;
-}
-
-.graph-node .chip:hover {
+/* the unwritten chip brings its own hover (the todo preview) */
+.graph-node .chip:not(.unwritten):hover {
   filter: brightness(0.96);
 }
 

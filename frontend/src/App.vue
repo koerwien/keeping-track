@@ -314,6 +314,18 @@ const addRoot = loud(async (name) => {
   await refreshForest()
 })
 
+// the unwritten chip — classic cards and the map's ghosts alike: the
+// ghost's file is written as a todo in place. Nothing navigates or opens;
+// the parent's prose already names the child, so only its card changes
+const makeTodo = loud(async (ghost) => {
+  await flushSave() // a fresh payload must never clobber pending prose
+  const child = await api.resolve(ghost.stem, 'todo')
+  if (view.value === 'tree') await refreshForest() // the map's own truth
+  if (view.value === 'node' && node.value?.stem === child.parent) {
+    setNode(await api.node(child.parent)) // the classic card turns real
+  }
+})
+
 const delTreeNode = loud(async (target) => {
   if (!(await confirmDelete(target))) return // one home for delete confirms
   const expanded = node.value?.stem ?? null
@@ -552,6 +564,7 @@ onBeforeUnmount(() => {
       @prose-blur="flushSave"
       @del-child="delChild"
       @rotate="rotateStatus"
+      @make-todo="makeTodo"
       @dragstart="onDragStart"
       @dragend="onDragEnd"
       @dragover="dragOver = $event"
@@ -577,6 +590,7 @@ onBeforeUnmount(() => {
       @add-root="addRoot"
       @toggle-pin="togglePin"
       @set-status="setStatus"
+      @make-todo="makeTodo"
       @del="delTreeNode"
       @root-positions="saveRootPositions"
       :root-positions="treeRootPositions"

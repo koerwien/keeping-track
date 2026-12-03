@@ -175,16 +175,19 @@ class Store:
                 break
         return "\n".join(lines)
 
-    def resolve(self, stem: str) -> dict:
+    def resolve(self, stem: str, status: str | None = None) -> dict:
         """Open-resolve by name: create the empty file if it doesn't exist.
 
         One rule, three consequences (DESIGN.md §2.3): ghosts materialize,
         outline-first authoring works, and orphans are adopted — never
-        overwritten. A materialized node starts with no status: the
-        segmented control decides later.
+        overwritten. A materialized node starts with no status unless one
+        is asked for: the unwritten chip writes a ghost as a todo in
+        place, and the segmented control decides later otherwise.
         """
+        if status is not None and status not in forest.STATUS_VOCABULARY:
+            raise ValueError(f"invalid status: {status!r}")
         if not self.exists(stem):
-            self.write_raw(stem, "")
+            self.write_raw(stem, forest.join_content(status, ""))
         return self.read_node(stem)
 
     def write_prose(self, stem: str, prose: str) -> None:

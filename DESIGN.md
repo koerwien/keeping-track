@@ -247,7 +247,12 @@ never a pane beside the work.
   mirror of the tree box's ↗ to the node page.
 - **Subnodes** are rendered from the dash lines, in line order, each
   showing the status read from its file. Children without a status
-  show no marker; ghosts render as unwritten. Text and links
+  show no marker; ghosts render as unwritten. The unwritten chip is a
+  **button**: it writes the ghost's empty file with `status: todo` in
+  place — the same `resolve` that opening a ghost performs, asked for a
+  task, and the parent's prose untouched (its dash line was already
+  there, so no second one appears). Nothing navigates or opens; the
+  chip's hover previews the todo pill it becomes. Text and links
   duplicate the dash lines in V1 — the simplest honest rendering.
 - **Quick capture** (the two-part act): append `- <title>` to this
   node's text (end of file) — an unwritten child, exactly like a
@@ -375,7 +380,8 @@ one-node flow.
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the
   shared `confirmDelete`, the payload a read; clicking a ghost
   materializes it through the existing `resolve`, as opening a ghost does
-  everywhere (principle 4 holds).
+  everywhere — and so does its **unwritten chip**, the same call asked
+  for a todo (principle 4 holds).
 - **Nothing else moves.** Pinned notes, the orphan count and sweep, and
   the settings page stay on classic home; the map carries no counts.
   **+ child** adds a child in tree view; it does not re-parent.
@@ -450,7 +456,10 @@ in these ways:
 2. capture: append one `- ` line at the end of the parent — the child
    stays unwritten unless asked for a task (⇧⏎, or the capture-as-todo
    preference) and then materializes with `status: todo` (on home,
-   capture also creates the root file);
+   capture also creates the root file); the **unwritten chip** writes
+   the ghost's own empty file as a todo instead — the same `resolve`
+   that opening a ghost performs, given a status — leaving the parent's
+   prose exactly as it was;
 3. delete: remove the node's whole subtree of files + scratch its
    dash line — the **delete archived** button is way 3 in bulk: every
    direct archived child is deleted, each with its subtree (confirmed

@@ -7,6 +7,26 @@ they land, without being asked.
 
 ## 2026-12-03
 
+**90. The unwritten chip writes the ghost it names as a todo, in place**
+The chip was a label; in classic cards and on the tree map it is now a button: the
+ghost's empty file is written with `status: todo`, nothing navigates and no box opens.
+The write is the store's existing `resolve`, given an optional status — its home is
+"materialize this ghost", and capture was the wrong home: `capture` appends a dash line,
+and a name that is already a child would gain a second one (the duplicate-dash-line
+state is deliberate — `test_delete_scratches_first_dash_line` pins it). So `resolve(stem,
+status=None)` writes `join_content(status, "")` when the file is missing, and
+`POST /api/node/{stem}/resolve` takes an optional `{status}` (the existing `StatusBody`),
+broadcasting only when a status was asked for — opening a ghost still just resolves.
+`App.makeTodo` flushes pending prose, resolves, then refreshes what the click changed:
+the map's forest, or the classic parent's node — never both. The hover is a preview, not
+decoration: the chip borrows the todo pill's own colors and turns its dashed ghost border
+solid, so the button shows exactly what it writes (one home for the pill's look; the tree
+map had to drop its `cursor: default` and its brightness filter for this chip). Verified
+over CDP against a throwaway forest — never the real notes: in both views the computed
+hover style flips to the todo pill, the click flips the card to `todo`, the page stays
+put and no map box opens, and the disk shows `status: todo` in the new file with the
+parent's prose untouched.
+
 **89. The child panel's scroll: the capture on open, the prose on close**
 Opening the child panel (strip hover, the strip's click, ArrowDown) left the capture
 input below the fold whenever the prose was tall; collapsing it left the page scrolled

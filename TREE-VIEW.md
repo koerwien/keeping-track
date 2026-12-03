@@ -94,7 +94,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   `PATCH`, the prose save, `POST /api/capture` for a **+ child** on an
   expanded node, `DELETE /api/node/{stem}` for the **✕** cross, and a
   ghost's `resolve` when its card is clicked, which materializes the
-  empty file exactly as opening a ghost does everywhere else. Principle
+  empty file exactly as opening a ghost does everywhere else — or when
+  its **unwritten chip** is clicked, the same `resolve` asked for a
+  todo, in place: no box opens, nothing navigates. Principle
   4 ("the app writes only in sanctioned ways") holds; "read-only"
   describes the payload, not every click. **✕** uses the same
   `confirmDelete` — subtree count, `flushSave`, `api.remove`, no

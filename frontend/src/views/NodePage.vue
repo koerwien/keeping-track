@@ -31,6 +31,7 @@ const emit = defineEmits([
   'prose-blur',
   'del-child',
   'rotate',
+  'make-todo',
   'dragstart',
   'dragend',
   'dragover',
@@ -525,6 +526,7 @@ function onProseDrop(event) {
               @open="emit('open', c.stem)"
               @del="emit('del-child', c)"
               @rotate="emit('rotate', c)"
+              @make-todo="emit('make-todo', $event)"
             />
           </ul>
 

@@ -28,7 +28,8 @@ export const api = {
   pinned: () => request('/api/pinned'),
   togglePin: (stem) => request(`/api/node/${enc(stem)}/pin`, { method: 'POST' }),
   setPinnedOrder: (order) => request('/api/pinned/order', json('POST', { order })),
-  resolve: (stem) => request(`/api/node/${enc(stem)}/resolve`, { method: 'POST' }),
+  resolve: (stem, status = null) =>
+    request(`/api/node/${enc(stem)}/resolve`, json('POST', { status })),
   saveProse: (stem, prose) => request(`/api/node/${enc(stem)}`, json('PUT', { prose })),
   setStatus: (stem, status) => request(`/api/node/${enc(stem)}`, json('PATCH', { status })),
   archiveDone: (stem) => request(`/api/node/${enc(stem)}/archive-done`, { method: 'POST' }),

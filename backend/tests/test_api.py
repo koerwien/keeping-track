@@ -68,6 +68,18 @@ def test_resolve_creates_ghost(client):
     assert created["status"] is None
 
 
+def test_resolve_with_a_status_materializes_a_todo(client):
+    # the classic card's and the map's unwritten chip: one write, in place
+    client.post("/api/capture", json={"parent": None, "name": "root"})
+    client.post("/api/capture", json={"parent": "root", "name": "ghost"})
+    node = client.post(
+        "/api/node/root_ghost/resolve", json={"status": "todo"}
+    ).json()
+    assert node["exists"] is True and node["status"] == "todo"
+    child = client.get("/api/node/root").json()["children"][0]
+    assert child["status"] == "todo" and child["exists"] is True
+
+
 def test_save_prose_and_status(client):
     client.post("/api/capture", json={"parent": None, "name": "n"})
     client.put("/api/node/n", json={"prose": "hello\n"})
