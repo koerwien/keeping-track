@@ -1602,3 +1602,28 @@ button.chip.unwritten:focus-visible {
   border-color: #6fb389;
   background: #ecf7f0;
 }
+
+/* Ctrl/⌘ turns a placement drag into a re-parent drag: the dragged card
+   changes cursor and wears a dashed ring, and the card under the pointer
+   lights up green when it can receive the node (red when it cannot) */
+.graph-node.dragging.reparenting {
+  cursor: copy;
+  outline: 2px dashed var(--ring);
+  outline-offset: 3px;
+}
+
+.graph-node.dragging.reparent-blocked {
+  cursor: not-allowed;
+}
+
+.graph-node.reparent-target {
+  border-color: #4f9e6b;
+  box-shadow: 0 0 0 3px rgba(79, 158, 107, 0.22), var(--shadow-lift);
+  cursor: copy;
+}
+
+.graph-node.reparent-invalid {
+  border-color: #c04b42;
+  box-shadow: 0 0 0 3px rgba(192, 75, 66, 0.16);
+  cursor: not-allowed;
+}

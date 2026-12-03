@@ -19,6 +19,7 @@ import NodePage from './views/NodePage.vue'
 import TreeView from './views/TreeView.vue'
 import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
+import { followMovedStem } from './graph/reparent'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
@@ -314,6 +315,24 @@ const addRoot = loud(async (name) => {
   await refreshForest()
 })
 
+// Ctrl/⌘-drag on the map: the moved subtree cascades to a new lineage.
+// Refresh the forest first, then let an open box follow to its new stem
+// (or reload in place) so its prose never lags the dash-line rewrite.
+const reparentNode = loud(async ({ stem, parent }) => {
+  await flushSave()
+  const expandedBefore = node.value?.stem ?? null
+  const { stem: newStem } = await api.move(stem, parent)
+  const expandedAfter = followMovedStem(expandedBefore, stem, newStem)
+  await refreshForest()
+  if (!expandedAfter) return
+  const data = await api.node(expandedAfter)
+  if (data.exists) setNode(data)
+  else {
+    node.value = null
+    api.setState(null).catch(() => {})
+  }
+})
+
 // the expanded node's title, edited in place: a rename cascades stems, so
 // the map refreshes and the open box follows to the new stem
 const renameTreeNode = loud(async ({ stem, name }) => {
@@ -606,6 +625,7 @@ onBeforeUnmount(() => {
       @add-child="addChild"
       @add-root="addRoot"
       @rename="renameTreeNode"
+      @reparent="reparentNode"
       @toggle-pin="togglePin"
       @set-status="setStatus"
       @make-todo="makeTodo"

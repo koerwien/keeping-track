@@ -156,15 +156,27 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   more strength separates more but zooms the cards smaller.
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted cost.
-- **Dragging is placement, not re-parenting.** A card can be pulled
-  anywhere on the map: it follows the pointer and the simulation warms
-  so its neighbours make room. On release it rejoins the forces by
-  default; the per-forest **`pin_dragged_nodes`** preference keeps it
-  exactly where it was dropped for the session (memory only, like the
-  camera). An open box always stays pinned so the camera can find it. A
-  press that never passes the 4 px click slop is still a click, so
-  dragging never swallows the expand/collapse gesture. The drag writes
-  nothing and changes no parent.
+- **Dragging is placement, unless Ctrl/⌘ says otherwise.** A plain card
+  drag can be pulled anywhere on the map: it follows the pointer and the
+  simulation warms so its neighbours make room. On release it rejoins
+  the forces by default; the per-forest **`pin_dragged_nodes`**
+  preference keeps it exactly where it was dropped for the session
+  (memory only, like the camera). An open box always stays pinned so the
+  camera can find it. A press that never passes the 4 px click slop is
+  still a click, so dragging never swallows the expand/collapse gesture.
+  Plain dragging writes nothing and changes no parent.
+- **Ctrl/⌘-drag re-parents.** Holding Ctrl (⌘ on macOS) during the drag
+  switches the mode: the cursor becomes a copy cursor, the dragged card
+  wears a dashed ring, and the card under the pointer lights up green
+  when it can receive the node. Releasing over it moves the node under
+  that target — any level, unlike classic's child-onto-child. Ghosts,
+  the node itself, its own descendants and its current parent are not
+  valid targets (red instead of green); a drop there is not a move. The
+  backend's existing `move` does the work: dash lines are rewritten, the
+  file cascade follows the new lineage, and a name clash auto-renames
+  (`x, x 2, …`). Dragging near a map edge pans the camera in that
+  direction, so a target outside the current view is reachable without
+  dropping first; the dragged card stays under the pointer.
 - **Rendering:** nodes are absolutely-positioned HTML divs, edges are
   SVG; both live under one `translate(x, y) scale(k)` transform. The
   expanded editor is therefore native HTML — no `foreignObject`.
@@ -258,6 +270,8 @@ node, so the existing machinery is reused unchanged:
 | click expanded title | rename it in place (⏎ / click away save · esc cancel) |
 | click outside (no drag) | collapse (flush) |
 | drag node | place the card; it rejoins the forces unless pinned (never re-parents) |
+| Ctrl/⌘-drag node onto a node | re-parent the dragged node under the target; green = valid, red = blocked |
+| drag near a map edge | pan the camera in that direction while the drag continues |
 | drag background | pan |
 | wheel / pinch | zoom at cursor |
 | double-click background | fit the forest |
@@ -335,9 +349,6 @@ Each step committed on the branch; the finished branch merged to
 
 ## 11. Not in V1
 
-- Drag a node to re-parent it — placing a card is allowed, but it never
-  rewires the forest (the backend `move` exists; a spatial UI invites
-  accidents — a later feature).
 - Multiple expanded nodes at once.
 - Capture, pinned markers, the orphan pill or settings shortcuts in the
   map — all stay on classic home.

@@ -23,6 +23,7 @@ import {
   sameForest,
 } from '../graph/layout'
 import { forceTreeRepel } from '../graph/forces'
+import { canReparent } from '../graph/reparent'
 import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
 const props = defineProps({
@@ -49,6 +50,7 @@ const emit = defineEmits([
   'add-child',
   'add-root',
   'rename',
+  'reparent',
   'toggle-pin',
   'set-status',
   'make-todo',
@@ -90,6 +92,15 @@ let nodeDrag = null // a card pulled across the map
 let suppressNodeClick = false // a placement drag is not an open/collapse
 let renameClickStem = null // the click that commits a rename is not a collapse
 const draggingStem = ref(null)
+// Ctrl/⌘ turns a placement drag into a re-parent drag; the target card
+// and whether dropping on it would be a real, legal move
+const reparentActive = ref(false)
+const reparentTargetStem = ref(null)
+const reparentTargetValid = ref(false)
+// dragging near an edge pans the map, so a distant target is reachable
+const EDGE_PAN_MARGIN = 56
+const EDGE_PAN_SPEED = 14
+let edgePanRaf = 0
 // one-line "add a child" input on an expanded node; the rest is cancel
 const addChildStem = ref(null)
 const addChildName = ref('')
@@ -400,8 +411,10 @@ function emitRootPositions() {
 }
 
 // --- pan & zoom: the background pans, a card drags itself ---
-// Dragging a card only places it: no re-parenting, no file write, and no
-// open/collapse — a press that never passes the click slop is still a click.
+// A plain card drag only places it: no file write, and no open/collapse.
+// With Ctrl/⌘ held it becomes a re-parent drag: release over a valid
+// target and the node moves under it. A press that never passes the click
+// slop is still a click.
 
 function beginNodeDrag(event, card) {
   const node = simNodes.find((n) => n.stem === card.dataset.stem)
@@ -412,9 +425,95 @@ function beginNodeDrag(event, card) {
     node,
     card,
     start: { x: event.clientX, y: event.clientY },
+    last: { x: event.clientX, y: event.clientY },
+    startWorld: null,
     moved: false,
     base: null,
   }
+}
+
+function placeDraggedAt(point) {
+  if (!nodeDrag) return
+  // the drag's anchor is fixed in world space when the drag starts, so an
+  // auto-pan under a still pointer carries the card along with the map
+  const to = toWorld(camera.value, point)
+  const n = nodeDrag.node
+  n.fx = nodeDrag.base.x + (to.x - nodeDrag.startWorld.x)
+  n.fy = nodeDrag.base.y + (to.y - nodeDrag.startWorld.y)
+  n.x = n.fx
+  n.y = n.fy
+}
+
+// the materialized card under the pointer, ignoring the card being dragged
+function reparentTargetAt(point) {
+  const stack = document.elementsFromPoint?.(point.x, point.y) ?? []
+  for (const element of stack) {
+    const card = element.closest?.('.graph-node')
+    if (!card || card === nodeDrag?.card) continue
+    const target = simNodes.find((n) => n.stem === card.dataset.stem)
+    if (target) return target
+  }
+  return null
+}
+
+function setReparentTarget(target, active) {
+  reparentActive.value = active
+  reparentTargetStem.value = active && target ? target.stem : null
+  reparentTargetValid.value =
+    active && target ? canReparent(simNodes, nodeDrag.node.stem, target.stem) : false
+}
+
+function updateReparentTarget(point, modifier) {
+  if (!nodeDrag?.moved || !modifier) {
+    setReparentTarget(null, false)
+    return
+  }
+  setReparentTarget(reparentTargetAt(point), true)
+}
+
+function clearReparent() {
+  setReparentTarget(null, false)
+}
+
+// pointer distance from the nearest surface edge → per-frame camera move;
+// zero away from the margins, strongest at (or beyond) the edge
+function edgePanVector(point) {
+  const rect = surface.value?.getBoundingClientRect()
+  if (!rect) return { dx: 0, dy: 0 }
+  const pull = (distance) =>
+    Math.max(0, Math.min(1, (EDGE_PAN_MARGIN - distance) / EDGE_PAN_MARGIN))
+  const left = pull(point.x - rect.left)
+  const right = pull(rect.right - point.x)
+  const top = pull(point.y - rect.top)
+  const bottom = pull(rect.bottom - point.y)
+  return {
+    dx: EDGE_PAN_SPEED * (left - right),
+    dy: EDGE_PAN_SPEED * (top - bottom),
+  }
+}
+
+function edgePanStep() {
+  if (!nodeDrag?.moved) {
+    edgePanRaf = 0
+    return
+  }
+  const point = nodeDrag.last
+  const { dx, dy } = edgePanVector(point)
+  if (dx || dy) {
+    pan(dx, dy)
+    placeDraggedAt(point) // the card stays under the pointer as the map moves
+    if (reparentActive.value) updateReparentTarget(point, true)
+  }
+  edgePanRaf = requestAnimationFrame(edgePanStep)
+}
+
+function startEdgePan() {
+  if (!edgePanRaf) edgePanRaf = requestAnimationFrame(edgePanStep)
+}
+
+function stopEdgePan() {
+  cancelAnimationFrame(edgePanRaf)
+  edgePanRaf = 0
 }
 
 // The first movement past the slop promotes the press to a drag: pin the
@@ -425,30 +524,53 @@ function moveNodeDrag(event) {
     if (!movedBeyond(nodeDrag.start, now)) return
     nodeDrag.moved = true
     nodeDrag.base = { x: nodeDrag.node.x ?? 0, y: nodeDrag.node.y ?? 0 }
+    nodeDrag.startWorld = toWorld(camera.value, nodeDrag.start)
     nodeDrag.node.fx = nodeDrag.base.x
     nodeDrag.node.fy = nodeDrag.base.y
     nodeDrag.card.setPointerCapture?.(event.pointerId)
     draggingStem.value = nodeDrag.node.stem
     cancelAnimationFrame(cameraRaf) // the camera must not glide under the finger
     sim?.alphaTarget(0.3).restart()
+    startEdgePan()
   }
-  // screen travel ÷ zoom = world travel; the client-coordinate offset
-  // cancels in the subtraction
-  const from = toWorld(camera.value, nodeDrag.start)
-  const to = toWorld(camera.value, now)
-  const n = nodeDrag.node
-  n.fx = nodeDrag.base.x + (to.x - from.x)
-  n.fy = nodeDrag.base.y + (to.y - from.y)
-  n.x = n.fx
-  n.y = n.fy
+  nodeDrag.last = now
+  placeDraggedAt(now)
+  updateReparentTarget(now, event.ctrlKey || event.metaKey)
 }
 
-function endNodeDrag() {
+function endNodeDrag(event, cancelled = false) {
   const { node, moved } = nodeDrag
+  const modifier = !!event && (event.ctrlKey || event.metaKey)
+  const target =
+    !cancelled && moved && modifier
+      ? reparentTargetAt({ x: event.clientX, y: event.clientY })
+      : null
+  const didReparent = !!target && canReparent(simNodes, node.stem, target.stem)
+
   nodeDrag = null
   draggingStem.value = null
   suppressNodeClick = moved // the click that follows is the tail of the drag
+  stopEdgePan()
+  clearReparent()
   if (!moved) return
+
+  if (didReparent) {
+    // the refreshed forest rebuilds this branch under its new parent
+    node.fx = null
+    node.fy = null
+    node.vx = 0
+    node.vy = 0
+    if (sim) {
+      sim.alphaTarget(0)
+      if (reduceMotion) {
+        for (let i = 0; i < 120; i++) sim.tick()
+        sim.stop()
+      }
+    }
+    emit('reparent', { stem: node.stem, parent: target.stem })
+    return
+  }
+
   // an open box stays pinned regardless, so the camera still finds it;
   // otherwise the preference decides whether the drop keeps its exact
   // spot or the forces reclaim the card
@@ -512,7 +634,7 @@ function onPointerMove(event) {
 
 function onPointerUp(event) {
   if (nodeDrag && event.pointerId === nodeDrag.id) {
-    endNodeDrag()
+    endNodeDrag(event)
     return
   }
   if (!drag || event.pointerId !== drag.id) return
@@ -521,6 +643,16 @@ function onPointerUp(event) {
   panning.value = false
   // a background click (not a pan) collapses the open box
   if (wasClick && props.expanded) emit('collapse')
+}
+
+function onPointerCancel(event) {
+  if (nodeDrag && event.pointerId === nodeDrag.id) {
+    endNodeDrag(event, true)
+    return
+  }
+  if (!drag || event.pointerId !== drag.id) return
+  drag = null
+  panning.value = false
 }
 
 function onWheel(event) {
@@ -689,6 +821,7 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   window.removeEventListener('keydown', onKey)
   cancelAnimationFrame(cameraRaf)
+  stopEdgePan()
   sim?.stop()
 })
 
@@ -739,7 +872,7 @@ watch(
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointercancel="onPointerCancel"
       @wheel="onWheel"
       @dblclick="fitView"
     >
@@ -767,6 +900,14 @@ watch(
             pinned: n.pinned,
             expanded: expandedStem === n.stem,
             dragging: draggingStem === n.stem,
+            reparenting: draggingStem === n.stem && reparentActive,
+            'reparent-blocked':
+              draggingStem === n.stem &&
+              reparentActive &&
+              reparentTargetStem !== null &&
+              !reparentTargetValid,
+            'reparent-target': reparentTargetStem === n.stem && reparentTargetValid,
+            'reparent-invalid': reparentTargetStem === n.stem && !reparentTargetValid,
             'kin-parent': n.stem === parentStem,
             'kin-child': childStems.has(n.stem),
           }"

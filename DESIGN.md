@@ -375,11 +375,16 @@ one-node flow.
   190px width and a 48px floor, and the browser grows it to hold the
   name, hint and chip, so the chip never spills past the border and a
   short note leaves no dead space at the bottom; the fit measures the
-  rendered heights. **A card drag places, never re-parents** — dragging
-  moves the card; by default it rejoins the forces on release, and the
-  `pin_dragged_nodes` preference keeps it where it was dropped
-  (session-only). The forest's stems and dash lines stay untouched;
-  re-parenting stays a deliberate act, not a slip of the mouse.
+  rendered heights. **A plain card drag places; Ctrl/⌘-drag re-parents**
+  — plain dragging moves the card, and by default it rejoins the forces
+  on release, with the `pin_dragged_nodes` preference keeping it where
+  it was dropped (session-only). Holding Ctrl (⌘ on macOS) switches to
+  re-parent mode: the cursor changes, valid target cards light up green
+  (blocked ones red), and releasing over one moves the node under it —
+  any level, with the same dash-line rewrite, file cascade and clash
+  auto-rename as classic moves. A drag near the map edge pans the camera
+  so distant targets are reachable. Re-parenting is therefore still a
+  deliberate act, not a slip of the mouse.
 - **Expanding is opening.** A click fetches the node and shows its prose
   textarea in the card, with the status chip and **↗** (the node page,
   where merge, rename, delete-archived and the rest live). One box at a
@@ -390,7 +395,8 @@ one-node flow.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the
-  shared `confirmDelete`, the payload a read; clicking a ghost
+  shared `confirmDelete`, Ctrl/⌘-drag the existing **move** endpoint,
+  the payload a read; clicking a ghost
   materializes it through the existing `resolve`, as opening a ghost does
   everywhere — and so does its **unwritten chip**, the same call asked
   for a todo (principle 4 holds).
@@ -399,7 +405,7 @@ one-node flow.
   **+ child** adds a child in tree view; it does not re-parent.
   Switching classic ↔ tree keeps the layout and camera for the
   session — disposable view state, never written to `settings.json`.
-- **Not in the map:** drag-to-reparent, multiple open boxes, search,
+- **Not in the map:** multiple open boxes, search,
   filtering, a minimap, persisted camera, keyboard walking between
   nodes.
 
@@ -541,9 +547,6 @@ manufacture diffs.
   day.
 - **Cross-tree status views** and a **fuzzy jump palette**, once the
   forest outgrows the one-page flow.
-- **In-app move** (re-parenting) — rename's cascade (3.2) settled the
-  mechanics; moving a node under a different parent is the remaining
-  half.
 - **Committed last-position**, so a second machine resumes where this
   one stopped.
 
