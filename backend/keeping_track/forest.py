@@ -223,3 +223,22 @@ def replace_dash_line(prose: str, old: str, new: str) -> str:
         else:
             out.append(line)
     return "\n".join(out)
+
+
+def rewrite_dash_lines(prose: str, replacements: dict[int, str]) -> str:
+    """Rewrite dash lines by position — the zero-based index among the
+    names `child_names` reports — so one occurrence can change while an
+    identical line elsewhere stays as typed. Everything else, including
+    indentation, is untouched."""
+    out: list[str] = []
+    index = -1
+    for line in prose.split("\n"):
+        stripped = line.lstrip()
+        if stripped.startswith("- ") and stripped[2:].strip():
+            index += 1
+            if index in replacements:
+                indent = line[: len(line) - len(stripped)]
+                out.append(f"{indent}- {replacements[index]}")
+                continue
+        out.append(line)
+    return "\n".join(out)

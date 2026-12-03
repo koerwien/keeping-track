@@ -579,6 +579,55 @@ def test_write_prose_mid_list_edit(store):
     assert not (store.nodes / "root_b.txt").exists()
 
 
+def test_write_prose_rename_clash_auto_renames(store):
+    # the typed target is already held by a file the tree cannot show (an
+    # orphan): the edited line still renames its node — the target
+    # auto-suffixes and the saved line follows, so no new orphan appears
+    store.capture(None, "root")
+    store.capture("root", "rename nodem")
+    store.resolve("root_rename nodem")
+    store.write_raw("root_rename nodem", "status: todo\n\n")
+    store.resolve("root_rename node")  # an empty file already at the target
+
+    store.write_prose("root", "- rename node\n")
+
+    assert store.read_raw("root") == "- rename node 2\n"
+    assert store.read_raw("root_rename node 2") == "status: todo\n\n"
+    assert store.read_raw("root_rename node") == ""  # the occupant is untouched
+    assert store.orphans() == ["root_rename node"]  # only the pre-existing one
+
+
+def test_write_prose_rename_clash_keeps_an_identical_line(store):
+    store.capture(None, "root")
+    for name in ("a", "b"):
+        store.capture("root", name)
+        store.resolve(f"root_{name}")
+    store.write_raw("root_a", "a body\n")
+    store.write_raw("root_b", "b body\n")
+
+    # both lines retyped to the same name: the first takes it, the second
+    # auto-suffixes — order preserved, neither node stranded
+    store.write_prose("root", "- c\n- c\n")
+
+    assert store.read_raw("root") == "- c\n- c 2\n"
+    assert store.read_raw("root_c") == "a body\n"
+    assert store.read_raw("root_c 2") == "b body\n"
+    assert store.orphans() == []
+
+
+def test_write_prose_case_only_rename_keeps_the_spelling_change(store):
+    store.capture(None, "root")
+    store.write_raw("root_Foo", "body\n")
+    store.write_raw("root", "- Foo\n")
+
+    store.write_prose("root", "- foo\n")
+
+    assert store.read_raw("root") == "- foo\n"
+    assert (store.nodes / "root_foo.txt").read_text() == "body\n"
+    assert not (store.nodes / "root_Foo.txt").exists()
+    assert store.orphans() == []
+
+
 def test_write_prose_new_line_stays_ghost(store):
     store.capture(None, "root")
     store.capture("root", "a")

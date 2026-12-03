@@ -240,7 +240,9 @@ never a pane beside the work.
   rendering, ever. Editing a dash line's text renames the child —
   the file and its descendants' filenames follow (sequence-aligned:
   inserted lines stay ghosts, a deleted line deletes its subtree
-  behind the same confirm, as before).
+  behind the same confirm, as before). A name already taken
+  auto-renames (`x, x 2, …`) like a move, and the saved line follows,
+  so an in-app save never strands a file.
   Hand edits in an external editor are only *followed*, so there
   they still orphan + ghost — home sweeps those. A small **↗** in the
   prose's upper-right corner opens the tree map at this node — the

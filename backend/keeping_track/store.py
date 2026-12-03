@@ -84,6 +84,21 @@ class Store:
             return False
         return path.exists()
 
+    def _free_name(
+        self, parent: str | None, name: str, except_stem: str | None = None
+    ) -> str:
+        """The name a node can take under `parent`: `name` itself unless a
+        different file already holds it, in which case it auto-suffixes
+        (x 2, x 3, …) — the one clash policy every move shares. `except_stem`
+        is the node doing the moving, so a case-only spelling change is not
+        a clash against itself."""
+        final = name
+        i = 2
+        while self._other_exists(forest.child_stem(parent, final), except_stem):
+            final = f"{name} {i}"
+            i += 1
+        return final
+
     def exists(self, stem: str) -> bool:
         return self._path(stem).exists()
 
@@ -200,9 +215,24 @@ class Store:
         # cascade
         for name in forest.child_names(prose):
             self._path(forest.child_stem(stem, name))
-        for old, new in plan["renames"]:
-            self._cascade_rename_files(
-                forest.child_stem(stem, old), forest.child_stem(stem, new)
+        # an edited dash line is a rename, and a name clash auto-suffixes
+        # (x, x 2, …) as every other move does. The line the user typed
+        # follows the final name, so the saved prose and the files always
+        # agree — the source is never stranded as an invisible orphan.
+        final_prose = prose
+        if plan["renames"]:
+            final_names = []
+            for old, new in plan["renames"]:
+                old_stem = forest.child_stem(stem, old)
+                final_name = self._free_name(stem, new, old_stem)
+                final_names.append(final_name)
+                # move before resolving the next one, so a target taken by
+                # this very save is seen and suffixed too
+                self._cascade_rename_files(
+                    old_stem, forest.child_stem(stem, final_name)
+                )
+            final_prose = self._follow_renamed_lines(
+                prose, [new for _, new in plan["renames"]], final_names
             )
         for name in plan["deletions"]:
             # the line is gone from the prose: the node goes with it
@@ -216,7 +246,31 @@ class Store:
                 cstem = forest.child_stem(stem, name)
                 if not self.exists(cstem):
                     self.write_raw(cstem, forest.join_content("todo", ""))
-        self.write_raw(stem, forest.join_content(status, prose))
+        self.write_raw(stem, forest.join_content(status, final_prose))
+
+    @staticmethod
+    def _follow_renamed_lines(
+        prose: str, typed: list[str], final: list[str]
+    ) -> str:
+        """Point each renamed dash line at its final name. `typed` and
+        `final` are parallel and in line order; a repeated typed name is
+        matched to its next occurrence, so an unrelated identical line
+        stays exactly as written."""
+        names = forest.child_names(prose)
+        cursor: dict[str, int] = {}
+        replacements: dict[int, str] = {}
+        for new, resolved in zip(typed, final):
+            start = cursor.get(new, 0)
+            try:
+                index = names.index(new, start)
+            except ValueError:
+                continue
+            cursor[new] = index + 1
+            if resolved != new:
+                replacements[index] = resolved
+        if not replacements:
+            return prose
+        return forest.rewrite_dash_lines(prose, replacements)
 
     def diff_dash_lines(self, stem: str, old_prose: str, new_prose: str) -> dict:
         """Sequence-align the child-name lists and report what a prose save
@@ -231,8 +285,9 @@ class Store:
             if tag == "replace":
                 for k in range(min(i2 - i1, j2 - j1)):
                     old_child = forest.child_stem(stem, old_names[i1 + k])
-                    new_child = forest.child_stem(stem, new_names[j1 + k])
-                    if self.exists(old_child) and not self.exists(new_child):
+                    # an occupied target is still a rename: the file moves
+                    # and auto-suffixes, never stranded as an orphan
+                    if self.exists(old_child):
                         renames.append([old_names[i1 + k], new_names[j1 + k]])
             elif tag == "delete":
                 # careful: the alignment can flag a name "deleted" that still
@@ -553,15 +608,8 @@ class Store:
             if new_stem == stem:
                 return new_stem  # already there
             # case-only move: fall through and rename the spelling
-        final_name = name
-        i = 2
-        while self._other_exists(new_stem, stem):
-            final_name = f"{name} {i}"
-            new_stem = (
-                final_name if new_parent is None
-                else forest.child_stem(new_parent, final_name)
-            )
-            i += 1
+        final_name = self._free_name(new_parent, name, stem)
+        new_stem = forest.child_stem(new_parent, final_name)
         old_parent = forest.parent_stem(stem)
         if old_parent is not None and self.exists(old_parent):
             status, prose = forest.split_content(self.read_raw(old_parent))
@@ -601,13 +649,9 @@ class Store:
         if not forest.valid_name(new_name):
             raise ValueError(f"invalid name: {new_name!r}")
         path = forest.parse(stem)
-        final_name = new_name
-        new_stem = forest.build(path[:-1] + [final_name])
-        i = 2
-        while self._other_exists(new_stem, stem):
-            final_name = f"{new_name} {i}"
-            new_stem = forest.build(path[:-1] + [final_name])
-            i += 1
+        parent = forest.build(path[:-1]) if len(path) > 1 else None
+        final_name = self._free_name(parent, new_name, stem)
+        new_stem = forest.child_stem(parent, final_name)
         if new_stem == stem:
             return new_stem
         # a case-only (or accent-spelling-only) change is the same node:
@@ -616,8 +660,7 @@ class Store:
         if not self.exists(stem):
             raise ValueError(f"no such node: {stem!r}")
         self._cascade_rename_files(stem, new_stem)
-        if len(path) > 1:
-            parent = forest.build(path[:-1])
+        if parent is not None:
             status, prose = forest.split_content(self.read_raw(parent))
             prose = forest.replace_dash_line(prose, path[-1], final_name)
             self.write_raw(parent, forest.join_content(status, prose))
