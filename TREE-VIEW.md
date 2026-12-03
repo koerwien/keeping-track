@@ -290,7 +290,11 @@ is reused unchanged:
 | click chip | rotate status (never opens/collapses) |
 | right-click chip | step the status back (not from todo) |
 | click ↗ | open the classic node page |
-| Escape | collapse the expanded node |
+| Escape | collapse the expanded node, keep selection |
+| Enter | select + expand the currently selected node |
+| ↑ | move selection to parent |
+| ↓ | move selection to first child in forest order |
+| ← / → | move selection to previous / next sibling, cyclic, in forest order |
 | + / − / fit / reset | camera controls |
 
 ## 8. Frontend shape

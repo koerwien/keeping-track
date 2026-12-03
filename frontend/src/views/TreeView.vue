@@ -866,15 +866,76 @@ function onNodeDoubleClick(n, event) {
   if (expandedStem.value !== n.stem) emit('expand', n.stem)
 }
 
+// Keyboard navigation reuses selection: arrows move `selectedStem` in
+// forest order (parent / first child / cyclic siblings), Enter opens,
+// Escape closes. Keystrokes inside editable controls are left alone,
+// except Escape still collapses; Ctrl/⌘/Alt combos are not hijacked.
+const KEYBOARD_ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+
+function currentKeyboardStem() {
+  return selectedStem.value ?? expandedStem.value ?? simNodes[0]?.stem ?? null
+}
+
+function keyboardTargetFor(currentStem, key) {
+  const current = simNodes.find((n) => n.stem === currentStem)
+  if (!current) return currentStem
+  if (key === 'ArrowUp') return current.parent ?? currentStem
+  if (key === 'ArrowDown') return simNodes.find((n) => n.parent === currentStem)?.stem ?? currentStem
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const siblings = simNodes.filter((n) => n.parent === current.parent)
+    if (siblings.length < 2) return currentStem
+    const index = siblings.findIndex((n) => n.stem === currentStem)
+    if (index === -1) return currentStem
+    const delta = key === 'ArrowLeft' ? -1 : 1
+    return siblings[(index + delta + siblings.length) % siblings.length].stem
+  }
+  return currentStem
+}
+
+function moveKeyboardSelection(target) {
+  if (!target) return
+  // match clicks: moving selection collapses any open box
+  if (expandedStem.value && expandedStem.value !== target) emit('collapse')
+  selectedStem.value = target
+}
+
 // Escape closes the open box (the map has no ↑ to fall back to); a
 // collapse flushes the prose, so typing gets no free pass. The handler
 // listens on the window, so it must ignore keys while the map is hidden
 // — the node page's own Escape belongs to the node page.
 function onKey(event) {
-  if (!props.visible || event.key !== 'Escape' || !props.expanded) return
-  if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (!props.visible) return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+  const key = event.key
+  const editable = event.target?.closest?.('input, textarea, select, button, [contenteditable]')
+
+  if (key === 'Escape') {
+    if (!props.expanded) return
+    event.preventDefault()
+    emit('collapse')
+    return
+  }
+
+  // don't steal arrows/Enter from prose, rename, add-child or other inputs
+  if (editable) return
+
+  if (key === 'Enter') {
+    const stem = currentKeyboardStem()
+    if (!stem) return
+    event.preventDefault()
+    selectedStem.value = stem
+    if (expandedStem.value !== stem) emit('expand', stem)
+    return
+  }
+
+  if (!KEYBOARD_ARROWS.has(key)) return
   event.preventDefault()
-  emit('collapse')
+  const currentStem = currentKeyboardStem()
+  if (!currentStem) {
+    if (simNodes[0]) selectedStem.value = simNodes[0].stem
+    return
+  }
+  moveKeyboardSelection(keyboardTargetFor(currentStem, key))
 }
 
 onMounted(() => {
