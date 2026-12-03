@@ -213,14 +213,16 @@ node, so the existing machinery is reused unchanged:
   animate the camera to centre it at zoom ≈ 1. Ghosts materialize first
   via the existing `resolve`.
 - The box contains the **prose textarea**, the **status chip**, and a
-  small **↗ open** that navigates to the classic node page (merge,
-  delete archived and everything else live there). The **title** is
-  click-to-rename in place: a one-line input takes its spot, ⏎ or a
-  click away saves, and esc cancels — the add-child input's flow. A
-  click elsewhere on the card commits without collapsing it; only a
-  background click still collapses. A name already occupied auto-renames
-  (`x, x 2, …`), as moves do, so a file the tree cannot show (an orphan)
-  never dead-ends the rename.
+  boxed **↗ open** that navigates to the classic node page (merge,
+  delete archived and everything else live there). It sits first in
+  the action row, ahead of the **+**, so the way out is the most
+  visible control. The **title** is click-to-rename in place: a
+  one-line input takes its spot, ⏎ or a click away saves, and esc
+  cancels — the add-child input's flow. A click elsewhere on the card
+  commits without collapsing it; only a background click still
+  collapses. A name already occupied auto-renames (`x, x 2, …`), as
+  moves do, so a file the tree cannot show (an orphan) never dead-ends
+  the rename.
 - The textarea keeps the **fixed height** it gets on expand and scrolls
   internally: typing never resizes the box, never reheats the sim, and
   the map never shivers under the cursor.

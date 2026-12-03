@@ -798,16 +798,16 @@ watch(
             <span class="node-actions">
               <button
                 v-if="expandedStem === n.stem"
-                class="node-add"
-                title="add a child node"
-                @click.stop="openAddChild(n.stem)"
-              >+</button>
-              <button
-                v-if="expandedStem === n.stem"
                 class="node-open"
                 title="open the node page — merge, rename, delete archived"
                 @click.stop="emit('open-page', n.stem)"
               >↗</button>
+              <button
+                v-if="expandedStem === n.stem"
+                class="node-add"
+                title="add a child node"
+                @click.stop="openAddChild(n.stem)"
+              >+</button>
               <button
                 v-if="expandedStem === n.stem && !n.status"
                 class="node-todo"
