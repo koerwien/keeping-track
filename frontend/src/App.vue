@@ -314,6 +314,20 @@ const addRoot = loud(async (name) => {
   await refreshForest()
 })
 
+// the expanded node's title, edited in place: a rename cascades stems, so
+// the map refreshes and the open box follows to the new stem
+const renameTreeNode = loud(async ({ stem, name }) => {
+  const title = name.trim()
+  if (!title) return
+  await flushSave() // pending prose first; the rename rewrites the parent's line
+  const { stem: newStem } = await api.rename(stem, title)
+  await refreshForest()
+  if (node.value?.stem === stem) {
+    setNode(await api.node(newStem))
+    api.setState(newStem).catch(() => {})
+  }
+})
+
 // the unwritten chip — classic cards and the map's ghosts alike: the
 // ghost's file is written as a todo in place. Nothing navigates or opens;
 // the parent's prose already names the child, so only its card changes
@@ -588,6 +602,7 @@ onBeforeUnmount(() => {
       @go-settings="goSettings"
       @add-child="addChild"
       @add-root="addRoot"
+      @rename="renameTreeNode"
       @toggle-pin="togglePin"
       @set-status="setStatus"
       @make-todo="makeTodo"

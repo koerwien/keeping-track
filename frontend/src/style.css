@@ -1410,7 +1410,8 @@ button.chip.unwritten:focus-visible {
   gap: 6px;
 }
 
-.add-child-input {
+.add-child-input,
+.rename-input {
   flex: 1;
   min-width: 0;
   font: inherit;
@@ -1496,6 +1497,11 @@ button.chip.unwritten:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* the expanded title is a rename target, so it reads as text, not a card */
+.node-name.renameable {
+  cursor: text;
 }
 
 .graph-node.ghost .node-name {

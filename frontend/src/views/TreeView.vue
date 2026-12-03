@@ -47,6 +47,7 @@ const emit = defineEmits([
   'go-settings',
   'add-child',
   'add-root',
+  'rename',
   'toggle-pin',
   'set-status',
   'make-todo',
@@ -95,6 +96,10 @@ const addChildInput = ref(null)
 const addRootOpen = ref(false)
 const addRootName = ref('')
 const addRootInput = ref(null)
+// the expanded node's title, clicked: the same one-line flow, in place
+const renameStem = ref(null)
+const renameName = ref('')
+const renameInput = ref(null)
 
 function openAddChild(stem) {
   cancelAddRoot()
@@ -115,8 +120,51 @@ function cancelAddChild() {
   addChildName.value = ''
 }
 
-// collapsing (or switching nodes) closes an open add-child input
-watch(expandedStem, () => cancelAddChild())
+// the expanded title opens the rename input in place: focus, select the
+// current name, ⏎ submits, esc cancels — the add-child input's flow
+function openRename(n) {
+  cancelAddChild()
+  cancelAddRoot()
+  renameStem.value = n.stem
+  renameName.value = n.name
+  nextTick(focusRename)
+}
+
+function focusRename() {
+  const list = Array.isArray(renameInput.value)
+    ? renameInput.value
+    : [renameInput.value]
+  const el = list.find(Boolean)
+  el?.focus?.()
+  el?.select?.()
+}
+
+function cancelRename() {
+  renameStem.value = null
+  renameName.value = ''
+}
+
+function submitRename(n) {
+  const name = renameName.value.trim()
+  if (!name) return
+  if (name !== n.name) emit('rename', { stem: n.stem, name })
+  cancelRename()
+}
+
+// the title click is a click, not the tail of a placement drag
+function onNodeTitleClick(n) {
+  if (suppressNodeClick) {
+    suppressNodeClick = false
+    return
+  }
+  if (expandedStem.value === n.stem) openRename(n)
+}
+
+// collapsing (or switching nodes) closes an open add-child or rename input
+watch(expandedStem, () => {
+  cancelAddChild()
+  cancelRename()
+})
 
 // a saved-roots update applies only to roots not currently in-session
 watch(
@@ -701,7 +749,26 @@ watch(
           @click.stop="onNodeClick(n)"
         >
           <div class="node-head">
-            <span class="node-name" :title="n.name">{{ n.name }}</span>
+            <input
+              v-if="renameStem === n.stem"
+              ref="renameInput"
+              v-model="renameName"
+              class="rename-input"
+              placeholder="node name"
+              aria-label="rename node"
+              @keydown.enter.stop.prevent="submitRename(n)"
+              @keydown.esc.stop.prevent="cancelRename"
+              @keydown.stop
+              @click.stop
+              @pointerdown.stop
+            />
+            <span
+              v-else
+              class="node-name"
+              :class="{ renameable: expandedStem === n.stem }"
+              :title="n.name"
+              @click.stop="onNodeTitleClick(n)"
+            >{{ n.name }}</span>
             <span class="node-actions">
               <button
                 v-if="expandedStem === n.stem"

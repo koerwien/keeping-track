@@ -214,7 +214,9 @@ node, so the existing machinery is reused unchanged:
   via the existing `resolve`.
 - The box contains the **prose textarea**, the **status chip**, and a
   small **↗ open** that navigates to the classic node page (merge,
-  rename, delete archived and everything else live there).
+  delete archived and everything else live there). The **title** is
+  click-to-rename in place: a one-line input takes its spot, ⏎ saves and
+  esc cancels — the add-child input's flow.
 - The textarea keeps the **fixed height** it gets on expand and scrolls
   internally: typing never resizes the box, never reheats the sim, and
   the map never shivers under the cursor.
@@ -243,7 +245,8 @@ node, so the existing machinery is reused unchanged:
 | Gesture | Effect |
 |---|---|
 | click node | expand it, camera to node at zoom ≈ 1 |
-| click expanded node | collapse (flush) |
+| click expanded card (not its title) | collapse (flush) |
+| click expanded title | rename it in place (⏎ save · esc cancel) |
 | click outside (no drag) | collapse (flush) |
 | drag node | place the card; it rejoins the forces unless pinned (never re-parents) |
 | drag background | pan |
