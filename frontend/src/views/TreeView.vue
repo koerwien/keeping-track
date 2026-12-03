@@ -64,6 +64,9 @@ const simNodes = reactive([])
 const links = ref([])
 // one expanded node at a time — the classic node's own payload, in a box
 const expandedStem = computed(() => props.expanded?.stem ?? null)
+// selection is separate from expansion: a click selects, a click on the
+// selected node toggles expansion, and a double-click selects + expands
+const selectedStem = ref(null)
 // the open node's immediate kin: its parent (red) and children (green),
 // so direction reads without tracing the edges
 const parentStem = computed(
@@ -175,22 +178,33 @@ function blurRename(n) {
   submitRename(n)
 }
 
-// the title click is a click, not the tail of a placement drag; the
-// expanded one renames, a collapsed one is the card's own expand click
-function onNodeTitleClick(n) {
+// the title click is a click, not the tail of a placement drag; a click on
+// the expanded title renames, a collapsed title shares the node's click flow
+function onNodeTitleClick(n, event) {
   if (suppressNodeClick) {
     suppressNodeClick = false
     return
   }
-  if (expandedStem.value === n.stem) openRename(n)
-  else onNodeClick(n)
+  if (renameClickStem === n.stem) {
+    renameClickStem = null
+    return
+  }
+  // a double-click's second click is owned by onNodeDoubleClick
+  if (event?.detail > 1) return
+  if (expandedStem.value === n.stem) {
+    openRename(n)
+    return
+  }
+  onNodeClick(n, event)
 }
 
-// collapsing (or switching nodes) closes an open add-child or rename input
-watch(expandedStem, () => {
+// collapsing (or switching nodes) closes an open add-child or rename input;
+// an expanded node is always the selected node
+watch(expandedStem, (stem) => {
+  if (stem) selectedStem.value = stem
   cancelAddChild()
   cancelRename()
-})
+}, { immediate: true })
 
 // a saved-roots update applies only to roots not currently in-session
 watch(
@@ -670,8 +684,10 @@ function onPointerUp(event) {
   const wasClick = !drag.moved
   drag = null
   panning.value = false
-  // a background click (not a pan) collapses the open box
-  if (wasClick && props.expanded) emit('collapse')
+  if (!wasClick) return
+  // a non-drag background click blurs selection; collapse any open box
+  selectedStem.value = null
+  if (props.expanded) emit('collapse')
 }
 
 function onPointerCancel(event) {
@@ -805,19 +821,49 @@ watch(
   { flush: 'post' },
 )
 
-function onNodeClick(n) {
-  // a drag also ends in a click event; placing a card must not open it
+function onNodeClick(n, event) {
+  // a drag also ends in a click event; placing a card must not select/open it
   if (suppressNodeClick) {
     suppressNodeClick = false
     return
   }
-  // the click that blurs an open rename commits it; it is not a collapse
+  // the click that blurs an open rename commits it; it is not a selection change
   if (renameClickStem === n.stem) {
     renameClickStem = null
     return
   }
+  // the second click of a double-click is owned by onNodeDoubleClick
+  if (event?.detail > 1) return
+
+  const wasSelected = selectedStem.value === n.stem
+  const expandedBefore = expandedStem.value
+  selectedStem.value = n.stem
+  if (!wasSelected) {
+    // selecting another node first collapses any open box; no implicit expand
+    if (expandedBefore && expandedBefore !== n.stem) emit('collapse')
+    return
+  }
+  // click on an already-selected node toggles expansion
   if (expandedStem.value === n.stem) emit('collapse')
   else emit('expand', n.stem)
+}
+
+// double-click on any node selects + expands it; `.stop` keeps background fitView away
+function onNodeDoubleClick(n, event) {
+  event?.stopPropagation()
+  if (suppressNodeClick) {
+    suppressNodeClick = false
+    return
+  }
+  if (renameClickStem === n.stem) {
+    renameClickStem = null
+    return
+  }
+  if (renameStem.value === n.stem) return
+  // interactive controls inside a card keep their own gestures
+  if (event?.target?.closest?.('button, .chip, .rename-input, .node-editor, .add-child-input')) return
+  selectedStem.value = n.stem
+  if (expandedStem.value !== n.stem) emit('expand', n.stem)
 }
 
 // Escape closes the open box (the map has no ↑ to fall back to); a
@@ -928,6 +974,7 @@ watch(
             root: !n.parent,
             pinned: n.pinned,
             expanded: expandedStem === n.stem,
+            selected: selectedStem === n.stem,
             dragging: draggingStem === n.stem,
             reparenting: draggingStem === n.stem && reparentActive,
             'reparent-blocked':
@@ -942,7 +989,8 @@ watch(
           }"
           :style="nodeStyle(n)"
           :data-stem="n.stem"
-          @click.stop="onNodeClick(n)"
+          @click.stop="onNodeClick(n, $event)"
+          @dblclick.stop="onNodeDoubleClick(n, $event)"
         >
           <div class="node-head">
             <input
@@ -958,13 +1006,14 @@ watch(
               @blur="blurRename(n)"
               @click.stop
               @pointerdown.stop
+              @dblclick.stop
             />
             <span
               v-else
               class="node-name"
               :class="{ renameable: expandedStem === n.stem }"
               :title="n.name"
-              @click.stop="onNodeTitleClick(n)"
+              @click.stop="onNodeTitleClick(n, $event)"
             >{{ n.name }}</span>
             <span class="node-actions">
               <button

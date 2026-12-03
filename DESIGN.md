@@ -385,12 +385,15 @@ one-node flow.
   auto-rename as classic moves. A drag near the map edge pans the camera
   so distant targets are reachable. Re-parenting is therefore still a
   deliberate act, not a slip of the mouse.
-- **Expanding is opening.** A click fetches the node and shows its prose
+- **Expanding is opening.** Selection is separate from expansion: a
+  first click selects (a visible ring); a click on the selected node or
+  a double-click opens it. Opening fetches the node and shows its prose
   textarea in the card, with the status chip and **↗** (the node page,
   where merge, rename, delete-archived and the rest live). One box at a
-  time; clicking another node opens it; a background click or Escape
-  collapses and flushes; typing never resizes the box or reheats the
-  layout under the cursor. Its immediate parent and children are washed
+  time; selecting another node collapses the open one; a non-drag
+  background click clears selection, collapses and flushes; Escape
+  collapses; typing never resizes the box or reheats the layout under
+  the cursor. Its immediate parent and children are washed
   red and green, so the direction of the relation reads at a glance.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST

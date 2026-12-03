@@ -1583,6 +1583,12 @@ button.chip.unwritten:focus-visible {
   box-shadow: var(--shadow-lift);
 }
 
+/* selection is independent of expansion: a quiet accent ring */
+.graph-node.selected {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px var(--ring), var(--shadow-lift);
+}
+
 /* a card being placed sits above everything, open box included */
 .graph-node.dragging {
   z-index: 3;

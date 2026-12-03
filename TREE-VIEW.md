@@ -163,8 +163,8 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   preference keeps it exactly where it was dropped for the session
   (memory only, like the camera). An open box always stays pinned so the
   camera can find it. A press that never passes the 4 px click slop is
-  still a click, so dragging never swallows the expand/collapse gesture.
-  Plain dragging writes nothing and changes no parent.
+  still a click, so dragging never swallows the selection or
+  expand/collapse gesture. Plain dragging writes nothing and changes no parent.
 - **Ctrl/⌘-drag re-parents.** Holding Ctrl (⌘ on macOS) during the drag
   switches the mode: the cursor becomes a copy cursor, the dragged card
   wears a dashed ring, and the card under the pointer lights up green
@@ -223,12 +223,18 @@ Hand-rolled on the shared transform — ~40 lines, all math testable:
 
 ## 6. Expansion
 
-**One node expanded at a time**, always. Expanding *is* opening that
-node, so the existing machinery is reused unchanged:
+**One node expanded at a time**, always. Selection is separate from
+expansion; expanding *is* opening that node, so the existing machinery
+is reused unchanged:
 
-- Click a node → `api.node(stem)`, set `node.value`, `markSaved`, and
-  animate the camera to centre it at zoom ≈ 1. Ghosts materialize first
-  via the existing `resolve`.
+- First click on any node → `selectedStem`, a visible `.selected` ring;
+  it does not expand or move the camera. Selecting another node while
+  one is open flushes + collapses the open one.
+- Click the selected node, or double-click any node → `api.node(stem)`,
+  set `node.value`, `markSaved`, and animate the camera to centre it at
+  zoom ≈ 1. Ghosts materialize first via the existing `resolve`.
+- Non-drag background click → clear `selectedStem`, flush + collapse any
+  open node.
 - The box contains the **prose textarea**, the **status chip**, and a
   boxed **↗ open** that navigates to the classic node page (merge,
   delete archived and everything else live there). It sits first in
@@ -236,8 +242,8 @@ node, so the existing machinery is reused unchanged:
   visible control. The **title** is click-to-rename in place: a
   one-line input takes its spot, ⏎ or a click away saves, and esc
   cancels — the add-child input's flow. A click elsewhere on the card
-  commits without collapsing it; only a background click still
-  collapses. A name already occupied auto-renames (`x, x 2, …`), as
+  commits without counting as the rename-commit click; only a background
+  click clears selection. A name already occupied auto-renames (`x, x 2, …`), as
   moves do, so a file the tree cannot show (an orphan) never dead-ends
   the rename.
 - The textarea keeps the **fixed height** it gets on expand and scrolls
@@ -248,9 +254,11 @@ node, so the existing machinery is reused unchanged:
   tree binds the same `node` ref and emits the same
   `prose-input` / `prose-blur` events. One home for save semantics.
 - **Collapse rules:**
-  - outside click: flush + collapse — but only a *click*, not a pan
-    (4 px movement threshold);
-  - click another node: flush + collapse + expand that one;
+  - outside click: clear selection + flush + collapse — but only a
+    *click*, not a pan (4 px movement threshold);
+  - click another node: select it + flush + collapse the open one;
+    click the selected node again to expand;
+  - double-click any node: select + expand;
   - click the expanded node itself: toggle collapse;
   - clicks **inside** the box never collapse (textarea, chip, ↗);
   - Escape collapses (instead of navigating up) while a node is
@@ -267,10 +275,12 @@ node, so the existing machinery is reused unchanged:
 
 | Gesture | Effect |
 |---|---|
-| click node | expand it, camera to node at zoom ≈ 1 |
+| click unselected node | select it (visible ring), not expand |
+| click selected node | expand it, camera to node at zoom ≈ 1 |
+| double-click node | select + expand it |
 | click expanded card (not its title) | collapse (flush), unless the rename input is open — then it commits |
 | click expanded title | rename it in place (⏎ / click away save · esc cancel) |
-| click outside (no drag) | collapse (flush) |
+| click outside (no drag) | clear selection + collapse (flush) |
 | drag node | place the card; it rejoins the forces unless pinned (never re-parents) |
 | Ctrl/⌘-drag node onto a node | re-parent the dragged node under the target; green = valid, red = blocked |
 | drag near a map edge | pan the camera in that direction while the drag continues |
