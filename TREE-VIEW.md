@@ -190,13 +190,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   flag comes from the same pin list as the classic pinned section.
   `n_children` is not re-rendered as a count — the map shows
   structure; the cards own the counts.
-- **The selected or open node's kin are colored.** While a node is
-  selected (or expanded), its immediate parent takes a red border and a
-  faint red wash, its children green ones, and its **siblings blue** —
-  relation at a glance, without tracing every edge. Siblings are the
-  other children of the same parent; roots have none, since each root is
-  its own tree. One level each, and color marks relation, never status:
-  the dot and chip keep that job.
+- **The selected or open node's level is colored.** While a node is
+  selected (or expanded), the node itself takes blue — the level colour,
+  with the accent selection ring still on top — its immediate parent
+  takes a red border and faint red wash, its children green ones, and its
+  **siblings the same blue**. Siblings are the other children of the same
+  parent; roots have none, since each root is its own tree. Each colour
+  marks a relation, never status: the dot and chip keep that job.
 - **The map recedes away from the selected node.** Distance is
   undirected tree hops: the selected node, its parent and its children
   (0–1) stay full size; from 2 hops outward cards shrink and fade, with a

@@ -1284,6 +1284,7 @@ watch(
             'kin-parent': n.stem === parentStem,
             'kin-child': childStems.has(n.stem),
             'kin-sibling': siblingStems.has(n.stem),
+            'kin-self': n.stem === kinStem,
           }"
           :style="nodeStyle(n)"
           :data-stem="n.stem"

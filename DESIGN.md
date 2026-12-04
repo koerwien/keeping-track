@@ -398,9 +398,10 @@ one-node flow.
   time; selecting another node collapses the open one; a non-drag
   background click clears selection, collapses and flushes; Escape
   collapses; typing never resizes the box or reheats the layout under
-  the cursor. Its selected or expanded immediate parent and children are
-  washed red and green, and its siblings blue, so the relation reads at
-  a glance. **Arrows walk the forest** (↑ parent, ↓ first child, ← / →
+  the cursor. Its selected or expanded node itself takes the level blue
+  (under the accent ring), its immediate parent and children are washed
+  red and green, and its siblings blue, so the relation reads at a
+  glance. **Arrows walk the forest** (↑ parent, ↓ first child, ← / →
   cyclic siblings), and the camera follows only when the walk leaves the
   screen: a wholly off-screen target glides to the middle, a clipped one
   is nudged clear, a visible one moves nothing, and the zoom is never

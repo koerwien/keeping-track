@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**107. The selected node takes the level's blue itself**
+Siblings were blue but the selected node stayed white under its orange ring, which broke
+the level into "me" and "my peers". The focused node — selected or expanded — now wears
+`kin-self`, the same blue border `#5b86c9` and wash `#eef3fc` as its siblings, with the
+accent **selection ring still on top** (the one-pixel orange ring plus its soft glow), so
+selection stays unmistakable. It applies to every focused node, roots included; other
+roots are still not painted, since separate trees are not treated as siblings. The class
+rides on `kinStem` (selected or expanded), so it needs no extra state. Verified over CDP
+on the seven-node forest: the selected middle node is blue itself and exactly the same
+computed blue as its siblings while the orange shadow remains; a selected root is blue
+with green children and the other root plain; an only child is blue with its red parent;
+an expanded node keeps the blue under its lift — **9/9 checks**. Frontend 72/72; backend
+untouched.
+
 **106. Siblings join the kin colours, in blue**
 The map's relation colours covered the immediate parent (red) and children (green);
 siblings were unmarked. Now the **other children of the same parent** take blue —

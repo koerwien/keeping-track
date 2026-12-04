@@ -1766,7 +1766,9 @@ button.chip.unwritten:focus-visible {
 }
 
 /* the selected or open node's immediate kin: parent red, children green,
-   siblings blue — relation without tracing every edge (TREE-VIEW.md §4) */
+   siblings blue — relation without tracing every edge (TREE-VIEW.md §4).
+   The focused node itself takes the same blue as its level; the accent
+   selection ring still marks it. */
 .graph-node.kin-parent {
   border-color: #c04b42;
   background: #fdf3f1;
@@ -1777,6 +1779,7 @@ button.chip.unwritten:focus-visible {
   background: #ecf7f0;
 }
 
+.graph-node.kin-self,
 .graph-node.kin-sibling {
   border-color: #5b86c9;
   background: #eef3fc;
