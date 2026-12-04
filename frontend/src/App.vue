@@ -19,8 +19,8 @@ import NodePage from './views/NodePage.vue'
 import TreeView from './views/TreeView.vue'
 import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
+import { usePreferences } from './composables/usePreferences'
 import { followMovedStem } from './graph/reparent'
-import { DEFAULT_EMPHASIS } from './graph/proximity'
 import { archiveDoneChildren, deleteArchivedChildren } from './bulkStatus'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
@@ -32,6 +32,24 @@ const capture = ref('') // shared by both capture inputs
 // not read that absence as a deletion and close the box. Counted, so two
 // overlapping actions cannot clear the guard too early.
 const repointing = ref(0)
+
+// --- the per-forest view preferences, the home mode, the map's layout ---
+const {
+  hideArchived,
+  captureTodo,
+  verboseMerge,
+  childPanelAlwaysOpen,
+  pinDraggedNodes,
+  autoSync,
+  treeView,
+  treeRootPositions,
+  treeEmphasis,
+  applyState,
+  toggles,
+  setTreeView,
+  saveRootPositions,
+  saveTreeEmphasis,
+} = usePreferences({ refresh })
 
 // --- the forest's location and the settings page's state ---
 const {
@@ -121,11 +139,10 @@ async function goHome(announce = true) {
 }
 
 // opening a classic node page leaves tree mode, syncing tree_view
-async function openClassicFromTree(stem) {
-  const { active } = await api.setPreference('tree_view', false)
-  treeView.value = active
+const openClassicFromTree = loud(async (stem) => {
+  await setTreeView(false)
   await openStem(stem)
-}
+})
 
 // switching display modes is a view choice, not navigation: no other tab
 // is told to follow; `last_position` is the node, `tree_view` the view
@@ -182,8 +199,7 @@ const showOnMap = loud(async (stem) => {
       'The tree shows the forest its dash lines declare — this node is an orphan, so it is not on the map.'
     )
   }
-  const { active } = await api.setPreference('tree_view', true)
-  treeView.value = active
+  await setTreeView(true)
   if (node.value?.stem !== stem) await expandInTree(stem)
   else api.setState(stem).catch(() => {}) // keep last_position for refresh
   withTransition(async () => {
@@ -193,8 +209,7 @@ const showOnMap = loud(async (stem) => {
 
 // the classic | tree switch — the per-forest preference is the mode
 const toggleHomeMode = loud(async () => {
-  const { active } = await api.setPreference('tree_view', !treeView.value)
-  treeView.value = active
+  const active = await setTreeView(!treeView.value)
   if (active) await goTree()
   else await goClassic()
 })
@@ -260,10 +275,8 @@ async function leaveSettings() {
     // forest's own last position takes over, exactly like an app start
     dirSwitched.value = false
     const switched = await api.state()
+    applyState(switched) // every per-forest field, not just the position
     stem = switched.last_position
-    treeRootPositions.value = switched.tree_root_positions ?? {}
-    treeEmphasis.value = switched.tree_emphasis ?? DEFAULT_EMPHASIS
-    treeView.value = !!switched.tree_view
   } else if (settingsReturn === 'node' && node.value) {
     stem = node.value.stem
   } else if (settingsReturn === 'tree' && node.value?.stem) {
@@ -411,49 +424,11 @@ const delTreeNode = loud(async (target) => {
 })
 
 // --- drag & drop: drop a card onto another to re-parent it ---
-
-// tree map layout: persist only root x/y in this forest's settings.json
-const treeRootPositions = ref({})
-const saveRootPositions = loud(async (positions) => {
-  treeRootPositions.value = positions
-  await api.setTreeRootPositions(positions)
-})
-// the tree map's focus strength: per forest, committed on slider release
-const treeEmphasis = ref(DEFAULT_EMPHASIS)
-const saveTreeEmphasis = loud(async (amount) => {
-  treeEmphasis.value = amount
-  await api.setTreeEmphasis(amount)
-})
 const { dragging, dragOver, onDragStart, onDragEnd, onDrop: rawOnDrop } =
   useDragDrop({ view, node, setNode, refreshHome, flushSave })
 const onDrop = loud(rawOnDrop)
 
 // --- capture: two-part act, ⏎ = unwritten child, ⇧⏎ = todo ---
-const hideArchived = ref(false) // the current forest's view preference
-const captureTodo = ref(false) // the current forest's capture preference
-const verboseMerge = ref(false) // the current forest's merge preference
-const childPanelAlwaysOpen = ref(false) // the current forest's panel preference
-const pinDraggedNodes = ref(false) // the current forest's drag-placement preference
-const autoSync = ref(true) // the current forest's auto-sync preference
-const treeView = ref(false) // the home mode: classic cards or the tree map
-
-// --- settings: the per-forest toggles, one factory ---
-function preferenceToggle(key, current) {
-  return loud(async () => {
-    const { active } = await api.setPreference(key, !current.value)
-    current.value = active
-    // the payloads changed shape: whatever is showing re-renders (the
-    // views re-fetch on navigation anyway)
-    await refresh()
-  })
-}
-const toggleHideArchived = preferenceToggle('hide_archived', hideArchived)
-const toggleCaptureTodo = preferenceToggle('capture_todo', captureTodo)
-const toggleVerboseMerge = preferenceToggle('verbose_merge', verboseMerge)
-const toggleChildPanelAlwaysOpen = preferenceToggle('child_panel_always_open', childPanelAlwaysOpen)
-const togglePinDraggedNodes = preferenceToggle('pin_dragged_nodes', pinDraggedNodes)
-const toggleAutoSync = preferenceToggle('auto_sync', autoSync)
-
 const submitCapture = loud(async (status) => {
   const name = capture.value.trim()
   if (!name) return
@@ -517,15 +492,7 @@ const { connectWs, closeWs, announceStem } = useWebsocket(
 onMounted(async () => {
   connectWs()
   const state = await api.state()
-  hideArchived.value = !!state.hide_archived
-  captureTodo.value = !!state.capture_todo
-  verboseMerge.value = !!state.verbose_merge
-  childPanelAlwaysOpen.value = !!state.child_panel_always_open
-  pinDraggedNodes.value = !!state.pin_dragged_nodes
-  autoSync.value = !!state.auto_sync
-  treeView.value = !!state.tree_view
-  treeRootPositions.value = state.tree_root_positions ?? {}
-  treeEmphasis.value = state.tree_emphasis ?? DEFAULT_EMPHASIS
+  applyState(state)
   // last_position picks the node, tree_view picks the view: a recorded
   // node reopens classic on one side and expanded-in-tree on the other
   const last = state.last_position
@@ -599,12 +566,12 @@ onBeforeUnmount(() => {
       @leave="leaveSettings"
       @browse="openBrowser"
       @switch-forest="switchForest"
-      @toggle-hide-archived="toggleHideArchived"
-      @toggle-capture-todo="toggleCaptureTodo"
-      @toggle-verbose-merge="toggleVerboseMerge"
-      @toggle-child-panel-always-open="toggleChildPanelAlwaysOpen"
-      @toggle-pin-dragged-nodes="togglePinDraggedNodes"
-      @toggle-auto-sync="toggleAutoSync"
+      @toggle-hide-archived="toggles.hide_archived"
+      @toggle-capture-todo="toggles.capture_todo"
+      @toggle-verbose-merge="toggles.verbose_merge"
+      @toggle-child-panel-always-open="toggles.child_panel_always_open"
+      @toggle-pin-dragged-nodes="toggles.pin_dragged_nodes"
+      @toggle-auto-sync="toggles.auto_sync"
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
       @reset-sync-remote="resetSyncRemote"

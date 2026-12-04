@@ -7,6 +7,58 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**112. One home for the per-forest preferences (Tier 2, part 1)**
+`App.vue` listed the same nine per-forest fields three times: as refs, as
+a toggle table, and in the startup hydration — plus a fourth, partial copy
+in the forest switch. That fourth copy was wrong. `leaveSettings`'s
+`dirSwitched` branch restored the position, `tree_view`, the root
+placements and the focus strength, but left the six booleans on the forest
+just left. The backend had already switched (so a forest opening cards
+with archived shown handed back archived children inline) while `App.vue`
+still said `hideArchived`, so the node page showed that archived child
+inline *and* kept the "N archived" peek for it; the capture hint and every
+settings switch showed the old forest's values too. It only healed on a
+reload.
+
+`usePreferences` now owns the nine fields plus everything that acts on
+them. The load-bearing part is one table, `booleanRefs` (server preference
+name → ref): `applyState(state)` walks it, and the toggle factory is built
+from it, so `onMounted` and the forest switch share a single hydration and
+a new preference is one line rather than a ref, a toggle and two lists
+that drift. The toggles are keyed by the server's names, so the settings
+template binds `toggles.hide_archived` and there are no six near-identical
+wrappers. `setTreeView` holds the explicit `tree_view` writes (the mode
+toggle and the ← classic / ↗ map paths) and returns what the server
+stored; the map's `saveRootPositions` / `saveTreeEmphasis` moved in.
+`openClassicFromTree` goes through `loud` now, so a failed preference write
+alerts instead of escaping as an unhandled rejection.
+
+The refs start `false`: the defaults are the backend's `PREFERENCE_DEFAULTS`
+and arrive with the first `/api/state`, so there is no second copy of them
+here. The old `autoSync = ref(true)` was a snapshot of one of those
+defaults; the pre-hydration paint is HomeView, which never reads them.
+
+Verified: frontend 91/91 (10 new tests — hydration from one payload, the
+fallbacks, that a partial payload *clears* fields rather than carrying them
+over, the toggle table's keys, adopting the server's answer over the local
+flip, and the loud failure path). Over CDP with two temp forests that
+disagree on `hide_archived` and `capture_todo`, 17/17: each forest's hint
+text, peek and switches are its own, switching back restores the first
+forest's values (not defaults), and flipping a switch persists and reaches
+the view. The same script against the old build scores 11/15 — hint stuck
+on todo, peek stuck open, both switches reading the previous forest — which
+is the bug, and its "archived child listed inline" check passes there while
+the peek is *also* open. A second run covers the two rewired `tree_view`
+paths (the seg toggle and the map's ↗): 5/5.
+
+One pre-existing issue surfaced by the run, not fixed: `withTransition`
+ignores `startViewTransition`'s promise, so navigating twice inside the
+160ms animation logs `AbortError: Transition was skipped`. Reproduced with
+two bare calls in the page, so it is the call shape at HEAD, not this
+refactor; the update callback still runs, so the view is correct. The fix
+is two lines (catch `finished`'s `AbortError`, leave `updateCallbackDone`
+unhandled so real failures stay loud).
+
 **111. The open box survives its own rename**
 The map's rename closed the box it was renaming. The cause was a race
 between the action and its own broadcast: `api.rename` makes the backend
