@@ -691,7 +691,7 @@ def test_tree_root_positions_persist(client):
 
 
 def test_tree_emphasis_persists(client):
-    assert client.get("/api/state").json()["tree_emphasis"] == 0.75
+    assert client.get("/api/state").json()["tree_emphasis"] == 0.5
     r = client.put("/api/tree-emphasis", json={"amount": 0.5})
     assert r.status_code == 200
     assert r.json()["amount"] == 0.5

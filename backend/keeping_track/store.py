@@ -38,9 +38,9 @@ PREFERENCE_DEFAULTS = {
 
 # the focus slider's five stops: off, then quarters up to the full curve.
 # The stored value is always one of them, so the map never sits at an
-# in-between strength — the default is the fourth stop.
+# in-between strength — the default is the middle stop.
 TREE_EMPHASIS_STEP = 0.25
-TREE_EMPHASIS_DEFAULT = 0.75
+TREE_EMPHASIS_DEFAULT = 0.5
 
 
 def snap_emphasis(value: float) -> float:

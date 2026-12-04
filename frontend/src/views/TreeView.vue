@@ -98,6 +98,9 @@ watch(
 function commitEmphasis() {
   emit('emphasis', nearAmount.value)
 }
+// the stops the slider can land on — derived, so a different step gets the
+// right number of ticks without a second number to keep in sync
+const nearStops = Math.round(1 / EMPHASIS_STEP) + 1
 // the selected card's payload entry — the focus slider, the kin wash and
 // the header's bulk actions all read their subject from here
 const selectedNode = computed(
@@ -1093,16 +1096,23 @@ watch(
             : 'select a node to highlight its neighbourhood'"
         >
           <span class="near-label" aria-hidden="true">focus</span>
-          <input
-            v-model.number="nearAmount"
-            class="near-range"
-            type="range"
-            min="0"
-            max="1"
-            :step="EMPHASIS_STEP"
-            aria-label="how strongly cards recede away from the selected node"
-            @change="commitEmphasis"
-          />
+          <span class="near-slider">
+            <input
+              v-model.number="nearAmount"
+              class="near-range"
+              type="range"
+              min="0"
+              max="1"
+              :step="EMPHASIS_STEP"
+              aria-label="how strongly cards recede away from the selected node"
+              @change="commitEmphasis"
+            />
+            <!-- one tick per reachable stop, so the notches say where the
+                 slider can land; the thumb covers the one it is on -->
+            <span class="near-ticks" aria-hidden="true">
+              <i v-for="stop in nearStops" :key="stop"></i>
+            </span>
+          </span>
         </label>
         <!-- the classic status row's bulk actions, aimed at the selected
              card: shown only when that node actually has such children -->

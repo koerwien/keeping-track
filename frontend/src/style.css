@@ -1215,10 +1215,41 @@ button.chip.unwritten:focus-visible {
   white-space: nowrap;
 }
 
+/* the slider and its stop ticks share one box: the ticks span the thumb's
+   travel — inset by half a thumb on each side — so each notch sits exactly
+   where the thumb can land, and five of them say "five positions" */
+.near-slider {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .near-range {
   width: 104px;
+  margin: 0; /* the UA's 2px side margin would offset the thumb travel */
   accent-color: #e8734a; /* the selection ring's accent */
   cursor: pointer;
+}
+
+.near-ticks {
+  position: absolute;
+  /* inset by half a thumb and by half a notch: the notch *centres* then
+     land exactly on the two ends of the thumb's travel */
+  left: 7px;
+  right: 7px;
+  top: calc(50% + 8px);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+/* the notches sit just under the track, out of the thumb's way; five of
+   them say where the slider can land */
+.near-ticks i {
+  width: 2px;
+  height: 5px;
+  border-radius: 1px;
+  background: #d3c3ae;
 }
 
 @media (max-width: 620px) {

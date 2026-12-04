@@ -205,12 +205,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   inner canvas wash and faded contents, never card opacity, so the map's
   edges can never shine through a card — and the simulation, the fit, the
   measured boxes and the drag positions never move. A **focus slider** in
-  the header (persisted per forest, default the fourth stop) offers **five
+  the header (persisted per forest, default the middle stop) offers **five
   positions** — off, then quarters up to the full curve — so the map is
-  never left at an in-between strength; it dims until a node is selected,
-  since there is nothing to focus on. The stops live in
-  `graph/proximity.js` (`EMPHASIS_STEP`, `DEFAULT_EMPHASIS`), and the
-  backend snaps whatever it is handed to the nearest stop.
+  never left at an in-between strength; **a tick under the track marks
+  each stop**, and the slider dims until a node is selected, since there
+  is nothing to focus on. The stops live in `graph/proximity.js`
+  (`EMPHASIS_STEP`, `DEFAULT_EMPHASIS`), and the backend snaps whatever it
+  is handed to the nearest stop.
 - **The header carries the classic bulk actions.** `archive done` and
   `delete archived` sit by the focus slider and act on the **selected**
   node's direct children — the same two operations the node page's

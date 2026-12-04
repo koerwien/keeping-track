@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**102. The focus slider starts in the middle, and its five stops are visible**
+The default drops from the fourth stop (0.75) to the middle one (**0.5**): a visible
+focus that leaves the map readable. Both homes move together —
+`DEFAULT_EMPHASIS` (proximity.js) and `TREE_EMPHASIS_DEFAULT` (store.py) — and the
+backend tests' expectations follow. The slider also **shows where it can land**: five
+notches under the track, one per stop. A native `datalist` was tried first, but Blink
+only draws its ticks and Safari/Firefox draw none, so the marks are ours: a
+`.near-ticks` row spanning the thumb's travel, inset by half a thumb (the input's UA
+margin is zeroed so the 104 px width is the travel's own). The 2 px notches sit just
+below the track, out of the thumb's way, in the palette's beige (`#d3c3ae`) — so they
+read the same in every browser and the thumb hides the stop it is on. Verified over CDP
+by pixel measurement: with the slider at 0 the thumb's centre is 1122.75 px and the
+first notch's centre 1122.63 px (0.12 px apart), at 1 the pair is 1210.75 / 1210.63 —
+the notches are exactly on the reachable positions. The slider opens at the middle
+notch (0.5) and still snaps on the server. Backend 250 passed (same 6 macOS failures),
+frontend 62/62.
+
 **101. The focus slider has five positions, not a continuum**
 A continuous 0..1 slider let the map sit at any in-between strength, which made the
 setting hard to describe or return to. It now has **five stops** — off, 0.25, 0.5, 0.75
