@@ -7,6 +7,33 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**119. One home for the automatic syncs (Tier 3, part 2)**
+`main.py` (576 lines) carried the quiet sync runtime inline: the settle
+timer every edit pushes back, the close timer a returning tab cancels,
+the shutdown sync, the leave sync against a snapshot of the forest being
+switched away from, the launch pull, the periodic fetch, the
+one-sync-at-a-time lock shared with the explicit routes, and the last
+result the settings page reads. That is one concern, so it moves to
+`sync_runtime.py` as `AutoSync`; `main.py` drops to 466 lines — the
+store, the routes, the watcher, and the WebSocket.
+
+`AutoSync` takes the store and the broadcast, owns its timers, jobs and
+lock, and exposes triggers rather than internals: `start` (pull +
+fetch), `stop` (no more timers, one last sync), `schedule_settle`,
+`cancel_settle`, `schedule_close`, `cancel_close`, `leave(settings_file)`,
+`run(trigger, target)`, `forget_result`. `leave` builds the
+`SnapshotStore` itself, so the order that matters — snapshot **before**
+`set_nodes_dir` — is inside the class, where main can no longer get it
+wrong. The explicit sync and reset routes share `auto.lock`; the status
+route reads `auto.result`.
+
+The delay constants moved with the syncs, so the three tests that shrink
+`SETTLE_DELAY`/`CLOSE_GRACE` now patch `keeping_track.sync_runtime` —
+patching the module that owns the code, as with `locations`. Backend 255
+passed with the same 6 platform-specific failures; the settle, close,
+shutdown, leave, toggle and status tests all exercise the moved code
+through the real API.
+
 **118. `store.py` keeps the forest's files, not its state (Tier 3, part 1)**
 `store.py` (1379 lines) was two responsibilities under one roof: the
 forest's files (paths, dash-line surgery, prose, moves, orphans, the zip)

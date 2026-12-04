@@ -4,13 +4,14 @@
 
 Record the PID when you launch a process — server, browser, harness
 helper — and when done kill **that PID**. Never `pkill -f <pattern>`,
-`killall`, or `lsof -ti :PORT | xargs kill`: the pattern or the port
-matches whatever else holds it, including the user's own apps. Two CDP
-cleanups here killed by pattern and by port and took the user's Firefox
-down with them, because it held port 9222. Before any kill, confirm with
+`killall`, or `lsof -ti :PORT | xargs kill`. `lsof -ti :PORT` lists
+**clients** too: a browser tab showing the app holds an established
+connection to the server's port, so that pipe kills the user's browser —
+that is exactly what took the user's Firefox down twice. Name the
+listener explicitly (`lsof -ti :PORT -sTCP:LISTEN`), confirm with
 `ps -p <pid> -o command=` that it is the exact process launched in this
-session. If a port is already in use at launch, stop and ask — never
-free it by killing its owner.
+session, and only then kill that one PID. If a port is already in use at
+launch, stop and ask — never free it by killing its owner.
 
 ## Backend changes restart the server
 
@@ -18,9 +19,9 @@ Every backend change restarts the local server before the change counts
 as done. The SPA is served from disk, so the UI shows new features
 immediately — but the routes only change on restart, so a failing new
 endpoint (an "unknown preference" 404, say) is the stale process, not
-the code. From `backend/`: look the server up (`lsof -ti :8321`),
-confirm it is the keeping_track server (`ps -p <pid> -o command=`), kill
-that one PID, then start it detached —
+the code. From `backend/`: name the listener
+(`lsof -ti :8321 -sTCP:LISTEN`), confirm it is the keeping_track server
+(`ps -p <pid> -o command=`), kill that one PID, then start it detached —
 `nohup .venv/bin/python -m keeping_track &` — so it survives this
 session, and verify `/api` answers before reporting the work done.
 
@@ -46,6 +47,8 @@ Single homes to extend rather than copy:
   `_ensure_entry`, the per-forest entries.
 - `locations.py` (`ForestLocations`) — a directory's platform spellings
   (`resolve_dir`) and the OS file manager.
+- `sync_runtime.py` (`AutoSync`) — the quiet automatic syncs: their
+  timers, the one-sync lock, the last result.
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 

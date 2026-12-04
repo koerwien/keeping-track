@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from keeping_track import main as kt_main
+from keeping_track import sync_runtime
 from keeping_track.main import create_app
 
 
@@ -236,7 +237,7 @@ def test_shutdown_sync_pushes_pending_notes(tmp_path):
 
 
 def test_close_sync_after_the_last_tab_leaves(tmp_path, monkeypatch):
-    monkeypatch.setattr(kt_main, "CLOSE_GRACE", 0.05)
+    monkeypatch.setattr(sync_runtime, "CLOSE_GRACE", 0.05)
     remote = bare_remote(tmp_path)
     app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
     with TestClient(app) as c:
@@ -269,7 +270,7 @@ def test_navigation_is_relayed_to_every_tab(tmp_path):
 
 
 def test_settle_sync_after_the_last_edit(tmp_path, monkeypatch):
-    monkeypatch.setattr(kt_main, "SETTLE_DELAY", 0.05)
+    monkeypatch.setattr(sync_runtime, "SETTLE_DELAY", 0.05)
     remote = bare_remote(tmp_path)
     app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
     with TestClient(app) as c:
@@ -280,7 +281,7 @@ def test_settle_sync_after_the_last_edit(tmp_path, monkeypatch):
 
 
 def test_auto_sync_respects_the_toggle(tmp_path, monkeypatch):
-    monkeypatch.setattr(kt_main, "SETTLE_DELAY", 0.05)
+    monkeypatch.setattr(sync_runtime, "SETTLE_DELAY", 0.05)
     remote = bare_remote(tmp_path)
     app = kt_main.create_app(tmp_path / "nodes", tmp_path / "settings.json")
     with TestClient(app) as c:
