@@ -25,6 +25,16 @@ the code. From `backend/`: name the listener
 `nohup .venv/bin/python -m keeping_track &` — so it survives this
 session, and verify `/api` answers before reporting the work done.
 
+## Plan code quality with the feature
+
+Whenever a larger implementation step is planned, the plan includes its
+quality shape, not just the feature: which existing single home each
+piece extends instead of copying, how big each touched file will get and
+whether a second responsibility is entering it, and what one purpose a
+new file has. State that in the plan before coding — a 1700-line file or
+a second copy discovered afterwards is the failure this prevents. The two
+sections below are the rules; this is when to apply them.
+
 ## One home per meaning (DRY)
 
 Every meaning gets exactly one home; extend it rather than adding a

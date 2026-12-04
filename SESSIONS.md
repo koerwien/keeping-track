@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**127. Quality becomes part of every plan**
+The Tier 3 work existed because large files and copied logic were
+noticed late. AGENTS.md now makes the quality shape part of a larger
+implementation plan up front: which existing home each piece extends,
+how big each touched file will get and whether a second responsibility
+is entering it, and what one purpose a new file has — stated before
+coding, not discovered after. It sits above the DRY and one-
+responsibility sections it points at.
+
 **126. The store tests split by operation (Tier 3, part 8)**
 `test_store.py` was 1718 lines and 129 tests: capture, rename, move,
 merge, prose saves, status, children counts, forests, platform paths,
