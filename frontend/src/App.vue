@@ -26,6 +26,12 @@ import { archiveDoneChildren, deleteArchivedChildren } from './bulkStatus'
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
 const capture = ref('') // shared by both capture inputs
+// A rename or re-parent cascades the open box's stem. While such a request
+// is in flight its old stem is absent from the refreshed map, and the action
+// re-points the box itself when it lands — so a broadcast's refresh must
+// not read that absence as a deletion and close the box. Counted, so two
+// overlapping actions cannot clear the guard too early.
+const repointing = ref(0)
 
 // --- the forest's location and the settings page's state ---
 const {
@@ -337,15 +343,20 @@ const deleteArchivedInTree = loud(async (stem) => {
 const reparentNode = loud(async ({ stem, parent }) => {
   await flushSave()
   const expandedBefore = node.value?.stem ?? null
-  const { stem: newStem } = await api.move(stem, parent)
-  const expandedAfter = followMovedStem(expandedBefore, stem, newStem)
-  await refreshForest()
-  if (!expandedAfter) return
-  const data = await api.node(expandedAfter)
-  if (data.exists) setNode(data)
-  else {
-    node.value = null
-    api.setState(null).catch(() => {})
+  repointing.value += 1
+  try {
+    const { stem: newStem } = await api.move(stem, parent)
+    const expandedAfter = followMovedStem(expandedBefore, stem, newStem)
+    await refreshForest()
+    if (!expandedAfter) return
+    const data = await api.node(expandedAfter)
+    if (data.exists) setNode(data)
+    else {
+      node.value = null
+      api.setState(null).catch(() => {})
+    }
+  } finally {
+    repointing.value -= 1
   }
 })
 
@@ -355,11 +366,17 @@ const renameTreeNode = loud(async ({ stem, name }) => {
   const title = name.trim()
   if (!title) return
   await flushSave() // pending prose first; the rename rewrites the parent's line
-  const { stem: newStem } = await api.rename(stem, title)
-  await refreshForest()
-  if (node.value?.stem === stem) {
-    setNode(await api.node(newStem))
-    api.setState(newStem).catch(() => {})
+  repointing.value += 1
+  try {
+    const { stem: newStem } = await api.rename(stem, title)
+    // the box follows the lineage swap — a descendant's box included
+    const boxAfter = followMovedStem(node.value?.stem ?? null, stem, newStem)
+    await refreshForest()
+    if (!boxAfter || dirty.value) return
+    setNode(await api.node(boxAfter))
+    api.setState(boxAfter).catch(() => {})
+  } finally {
+    repointing.value -= 1
   }
 })
 
@@ -464,6 +481,9 @@ async function refresh() {
     if (!node.value) return
     const stem = node.value.stem
     if (!forestNodes.value.some((n) => n.stem === stem)) {
+      // the box's stem is moving under it (a rename or re-parent is in
+      // flight) — that action re-points the box when it lands
+      if (repointing.value > 0) return
       node.value = null // deleted elsewhere: the box closes
       return
     }

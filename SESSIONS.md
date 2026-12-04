@@ -7,6 +7,31 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**111. The open box survives its own rename**
+The map's rename closed the box it was renaming. The cause was a race
+between the action and its own broadcast: `api.rename` makes the backend
+broadcast *before* the response, so `refresh()` (tree branch) refetched the
+map while `node` still held the old stem, found that stem absent, and read
+it as "deleted elsewhere: the box closes" — after which `renameTreeNode`'s
+`node.value?.stem === stem` guard was false and the box stayed shut. The
+same request order made `reparentNode` flicker: the broadcast closed the
+box, then the action reopened it at the new stem.
+
+`App.vue` now counts stem moves in flight (`repointing`) for the map's two
+cascading actions, and `refresh()` skips the deletion verdict while any is
+running — that absence is the action's own doing, and the action re-points
+the box when it lands. Rename uses `followMovedStem` like the re-parent
+does, so a descendant's box would follow too, and it keeps the `dirty`
+guard so pending prose is never clobbered. A deletion elsewhere still
+closes the box, which is the behaviour the guard must not swallow.
+
+Verified over CDP (10/10): rename → box open on `Alfa` with its prose and
+`last_position` updated; a real ⌘/Ctrl re-parent gesture on the open node →
+box open on `Omega_Beta` with its prose; then deleting that node from
+another client → the box closes. Run against the pre-fix build, the same
+script reports the rename case as `{stem: null, open: false}`, so the check
+genuinely discriminates. Frontend 81/81, backend untouched.
+
 **110. Tier 1: one line editor, one status list, one key-ownership rule**
 The three code-quality fixes that were cheap and safe after the audit.
 
