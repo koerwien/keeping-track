@@ -21,18 +21,11 @@ import TreeView from './views/TreeView.vue'
 import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
 import { usePreferences } from './composables/usePreferences'
-import { followMovedStem } from './graph/reparent'
-import { archiveDoneChildren, deleteArchivedChildren } from './bulkStatus'
+import { useTreeMapActions } from './composables/useTreeMapActions'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
 const capture = ref('') // shared by both capture inputs
-// A rename or re-parent cascades the open box's stem. While such a request
-// is in flight its old stem is absent from the refreshed map, and the action
-// re-points the box itself when it lands — so a broadcast's refresh must
-// not read that absence as a deletion and close the box. Counted, so two
-// overlapping actions cannot clear the guard too early.
-const repointing = ref(0)
 
 // --- the per-forest view preferences, the home mode, the map's layout ---
 const {
@@ -307,78 +300,23 @@ const openDir = loud(async (dir) => {
 const { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, rotateStatusBack, archiveDone, deleteArchived, confirmDelete } =
   useTreeActions({ node, setNode, refreshHome, flushSave, openStem, goHome })
 
-// --- edits to the tree map: add a child, delete like a classic card ---
-const addChild = loud(async ({ parent, name }) => {
-  const title = name.trim()
-  if (!title) return
-  await flushSave() // pending prose first; capture appends to the parent
-  await api.capture(parent, title, null) // existing sanctioned write
-  await refreshForest()
-  if (node.value?.stem === parent) setNode(await api.node(parent))
-})
-
-const addRoot = loud(async (name) => {
-  const title = name.trim()
-  if (!title) return
-  await flushSave()
-  await api.capture(null, title, null) // existing root capture
-  await refreshForest()
-})
-
-// the map's header carries the classic status row's two bulk actions,
-// aimed at the selected node. Same shared operations, same wording; the
-// delete rewrites dash lines, so pending prose is flushed first — the
-// broadcast then re-reads the map (and any open box) on its own.
-const archiveDoneInTree = loud(async (stem) => {
-  if ((await archiveDoneChildren(stem)).length) await refreshForest()
-})
-
-const deleteArchivedInTree = loud(async (stem) => {
-  await flushSave()
-  if (await deleteArchivedChildren(stem)) await refreshForest()
-})
-
-// Ctrl/⌘-drag on the map: the moved subtree cascades to a new lineage.
-// Refresh the forest first, then let an open box follow to its new stem
-// (or reload in place) so its prose never lags the dash-line rewrite.
-const reparentNode = loud(async ({ stem, parent }) => {
-  await flushSave()
-  const expandedBefore = node.value?.stem ?? null
-  repointing.value += 1
-  try {
-    const { stem: newStem } = await api.move(stem, parent)
-    const expandedAfter = followMovedStem(expandedBefore, stem, newStem)
-    await refreshForest()
-    if (!expandedAfter) return
-    const data = await api.node(expandedAfter)
-    if (data.exists) setNode(data)
-    else {
-      node.value = null
-      api.setState(null).catch(() => {})
-    }
-  } finally {
-    repointing.value -= 1
-  }
-})
-
-// the expanded node's title, edited in place: a rename cascades stems, so
-// the map refreshes and the open box follows to the new stem
-const renameTreeNode = loud(async ({ stem, name }) => {
-  const title = name.trim()
-  if (!title) return
-  await flushSave() // pending prose first; the rename rewrites the parent's line
-  repointing.value += 1
-  try {
-    const { stem: newStem } = await api.rename(stem, title)
-    // the box follows the lineage swap — a descendant's box included
-    const boxAfter = followMovedStem(node.value?.stem ?? null, stem, newStem)
-    await refreshForest()
-    if (!boxAfter || dirty.value) return
-    setNode(await api.node(boxAfter))
-    api.setState(boxAfter).catch(() => {})
-  } finally {
-    repointing.value -= 1
-  }
+// --- edits to the tree map: add, rename, re-parent, delete, the header ---
+const {
+  repointing,
+  addChild,
+  addRoot,
+  archiveDoneInTree,
+  deleteArchivedInTree,
+  reparentNode,
+  renameTreeNode,
+  delTreeNode,
+} = useTreeMapActions({
+  node,
+  setNode,
+  refreshForest,
+  flushSave,
+  dirty,
+  confirmDelete,
 })
 
 // the unwritten chip — classic cards and the map's ghosts alike: the
@@ -390,24 +328,6 @@ const makeTodo = loud(async (ghost) => {
   if (view.value === 'tree') await refreshForest() // the map's own truth
   if (view.value === 'node' && node.value?.stem === child.parent) {
     setNode(await api.node(child.parent)) // the classic card turns real
-  }
-})
-
-const delTreeNode = loud(async (target) => {
-  if (!(await confirmDelete(target))) return // one home for delete confirms
-  const expanded = node.value?.stem ?? null
-  const restoreStem = expanded && expanded !== target.stem ? expanded : null
-  await flushSave() // pending prose first
-  await api.remove(target.stem)
-  await refreshForest()
-  if (expanded === target.stem) node.value = null
-  if (restoreStem) {
-    try {
-      setNode(await api.node(restoreStem))
-      api.setState(restoreStem).catch(() => {})
-    } catch {}
-  } else {
-    api.setState(null).catch(() => {})
   }
 })
 

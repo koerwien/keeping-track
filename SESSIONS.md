@@ -7,6 +7,47 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**114. One home for the map's edits (Tier 2, part 2)**
+`App.vue` carried the tree map's seven edits inline — add a child, add a
+root, rename in place, re-parent by drag, delete a card, and the header's
+two bulk actions — together with the `repointing` counter that keeps a
+rename or re-parent from reading its own broadcast as a deletion. The
+edits are one responsibility and the counter belongs to them, so both now
+live in `useTreeMapActions`.
+
+The boundary is the map's *edits*, not its navigation: `expandInTree`,
+`collapseInTree` and `showOnMap` stay in `App.vue`, and so does `makeTodo`,
+which classic cards and the map's ghosts share. The composable reports
+`repointing` back (the same shape as `dirty` from `useProseSave`), because
+the reader is `refresh()` — the websocket branch that decides whether an
+absent stem means "deleted elsewhere".
+
+Nothing about the behaviour moved: the same `flushSave`-before-write
+ordering, the same `followMovedStem` re-pointing, the same `dirty` guard.
+`App.vue` drops three imports (`followMovedStem`, `archiveDoneChildren`,
+`deleteArchivedChildren`) and its top-level `repointing` ref.
+
+Frontend 112/112 (13 new tests). The counter is tested as a counter, not a
+flag — overlapping rename and re-parent, each landing in turn — and the
+open-box rules cover re-pointing on the renamed stem, a descendant's box
+following, pending prose never clobbered, a deletion of the open node
+closing the box and of another node leaving it, a declined confirm writing
+nothing, and the two bulk actions refreshing only when they changed
+something. Two mutations confirm the tests bite: `repointing.value += 1`
+reduced to `= 1` fails exactly the overlapping-moves test, and dropping
+`dirty.value` from the guard fails exactly the prose test.
+
+Verified over CDP (11/11): the header's `+` adds a root, the expanded
+card's `+` adds a child, a rename leaves the box open on the new stem with
+its child following, a real Ctrl-drag re-parent moves `Alfa` under `Omega`
+with the box following to `Omega_Alfa` (its two children included), a
+declined `confirm` keeps the card, and the ✕ deletes it and closes the
+box. The map's ✕ is `.node-del` and exists only on the expanded card, so
+the deleted card is always the open one. Automated drags need a real
+window: `Emulation.setDeviceMetricsOverride` changes `innerWidth` but
+leaves hit-testing at the launch size, so a synthetic press past that
+clamp resolves to `<html>` and no drag ever starts.
+
 **113. An interrupted navigation is not a failure**
 `withTransition` called `document.startViewTransition` and dropped the
 promise it returns, so navigating again before the cross-fade had settled
