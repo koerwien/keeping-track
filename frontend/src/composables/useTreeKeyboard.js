@@ -1,0 +1,148 @@
+// The map's keyboard: arrows walk the forest (parent, first child, cyclic
+// siblings), Enter opens, Escape closes, Tab rotates the stars and Space
+// frames the selection. It listens on the window, so it must ignore keys
+// while the map is hidden — the node page's Escape is not the map's.
+import { onBeforeUnmount, onMounted } from 'vue'
+import { atFocus } from './usePanZoom'
+import { ownsKeys } from './useKeyboard'
+import { nextStarred } from '../graph/starred'
+
+const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+
+export function useTreeKeyboard({
+  visible,
+  expanded,
+  nodes,
+  selectedStem,
+  expandedStem,
+  pinnedStems,
+  camera,
+  viewport,
+  revealStem,
+  focusStem,
+  fitView,
+  onExpand,
+  onCollapse,
+}) {
+  function currentStem() {
+    return selectedStem.value ?? expandedStem.value ?? nodes[0]?.stem ?? null
+  }
+
+  function targetFor(currentStem, key) {
+    const current = nodes.find((n) => n.stem === currentStem)
+    if (!current) return currentStem
+    if (key === 'ArrowUp') return current.parent ?? currentStem
+    if (key === 'ArrowDown') return nodes.find((n) => n.parent === currentStem)?.stem ?? currentStem
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const siblings = nodes.filter((n) => n.parent === current.parent)
+      if (siblings.length < 2) return currentStem
+      const index = siblings.findIndex((n) => n.stem === currentStem)
+      if (index === -1) return currentStem
+      const delta = key === 'ArrowLeft' ? -1 : 1
+      return siblings[(index + delta + siblings.length) % siblings.length].stem
+    }
+    return currentStem
+  }
+
+  function moveTo(target) {
+    if (!target) return
+    // match clicks: moving selection collapses any open box
+    if (expandedStem.value && expandedStem.value !== target) onCollapse()
+    selectedStem.value = target
+    // a target the camera left behind is glided into view; one already on
+    // screen leaves the map exactly where it is
+    revealStem(target)
+  }
+
+  // Tab's star jump: rotate to the next/previous pinned note, always landing
+  // collapsed. Returns whether a star was there to land on. The prose editor
+  // handles Tab through this too, since expanding a note focuses its textarea.
+  function rotateStar(direction) {
+    const target = nextStarred(pinnedStems.value, selectedStem.value, direction)
+    if (!target) return false
+    // moveTo keeps an open box when it is the target itself; Tab closes it
+    // anyway, so the star it lands on is always collapsed
+    if (expandedStem.value === target) onCollapse()
+    moveTo(target)
+    return true
+  }
+
+  // Tab in the prose editor is the map's star jump, not a focus move; the
+  // other keys fall through to the window handler, whose editable guard
+  // leaves them to the editor.
+  function onEditorKeydown(event) {
+    if (event.key !== 'Tab') return
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+    if (!rotateStar(event.shiftKey ? -1 : 1)) return
+    event.preventDefault()
+  }
+
+  // Escape closes the open box (the map has no ↑ to fall back to); a
+  // collapse flushes the prose, so typing gets no free pass.
+  function onKey(event) {
+    if (!visible()) return
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+    const key = event.key
+
+    if (key === 'Escape') {
+      if (!expanded()) return
+      event.preventDefault()
+      onCollapse()
+      return
+    }
+
+    // typing, or a card button, has the focus: arrows and Enter are not ours
+    if (ownsKeys(event.target)) return
+
+    if (key === 'Enter') {
+      const stem = currentStem()
+      if (!stem) return
+      event.preventDefault()
+      selectedStem.value = stem
+      if (expandedStem.value !== stem) onExpand(stem)
+      return
+    }
+
+    // Tab is the star jump list: rotate the selection through the pinned
+    // notes in map order, always landing collapsed. With no stars there is
+    // nothing to walk, so Tab keeps its native focus move.
+    if (key === 'Tab') {
+      if (!rotateStar(event.shiftKey ? -1 : 1)) return
+      event.preventDefault()
+      return
+    }
+
+    // Space reads the camera first: if the selected node already sits
+    // centred at 1:1 (within a couple of pixels and a hair of zoom), it
+    // fits the whole forest; otherwise it centres the node. With no
+    // selection there is no focus to make, so it just fits every time.
+    // Holding Space must not flicker between the two views, so a repeat
+    // is swallowed.
+    if (key === ' ') {
+      event.preventDefault()
+      if (event.repeat) return
+      const stem = selectedStem.value
+      const node = stem && nodes.find((n) => n.stem === stem)
+      if (node && !atFocus(camera.value, { x: node.fx ?? node.x, y: node.fy ?? node.y }, viewport)) {
+        focusStem(node)
+        return
+      }
+      fitView()
+      return
+    }
+
+    if (!ARROWS.has(key)) return
+    event.preventDefault()
+    const from = currentStem()
+    if (!from) {
+      if (nodes[0]) moveTo(nodes[0].stem)
+      return
+    }
+    moveTo(targetFor(from, key))
+  }
+
+  onMounted(() => window.addEventListener('keydown', onKey))
+  onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+  return { onEditorKeydown }
+}

@@ -51,6 +51,8 @@ Single homes to extend rather than copy:
   timers, the one-sync lock, the last result.
 - `useTreeDrag.js` — the map's pointer gestures and the click latches.
 - `useTreeCamera.js` — where the map looks: fit, focus, reveal, glide.
+- `useTreeKeyboard.js` — the map's keys: walk, stars, Enter/Escape/Space.
+- `useTreeSimulation.js` — the map's force layout: build, forces, settle, pause.
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 

@@ -4,37 +4,18 @@
 // its prose in place — one at a time — with the status chip and the ↗ node
 // page beside it.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import {
-  forceCollide,
-  forceLink,
-  forceManyBody,
-  forceSimulation,
-  forceX,
-  forceY,
-} from 'd3-force'
-import {
-  COLLAPSED_SIZE,
-  DEPTH_GAP,
-  ancestry,
-  boxSize,
-  collisionRadius,
-  linkDistance,
-  mergePositions,
-  sameForest,
-} from '../graph/layout'
-import { forceTreeRepel } from '../graph/forces'
+import { COLLAPSED_SIZE, boxSize } from '../graph/layout'
 import {
   DEFAULT_EMPHASIS,
   EMPHASIS_STEP,
   emphasisFor,
   graphDistances,
 } from '../graph/proximity'
-import { nextStarred } from '../graph/starred'
-import { atFocus } from '../composables/usePanZoom'
 import { useLineEditor } from '../composables/useLineEditor'
 import { useTreeCamera } from '../composables/useTreeCamera'
 import { useTreeDrag } from '../composables/useTreeDrag'
-import { ownsKeys } from '../composables/useKeyboard'
+import { useTreeKeyboard } from '../composables/useTreeKeyboard'
+import { useTreeSimulation } from '../composables/useTreeSimulation'
 
 const props = defineProps({
   nodes: { type: Array, default: () => [] },
@@ -163,12 +144,23 @@ const {
   boxFor,
 })
 
-// A firm depth band: parents settle above their children, while x stays
-// free — the map keeps its force-directed feel but the hierarchy reads
-// top-down. Too weak and children scatter above their parents.
-const DEPTH_STRENGTH = 0.5
-
-let sim = null
+// --- the force layout ---
+// One simulation over the view's nodes and links: the first settle, a gentle
+// reheat on later payloads, the sizes an open box changes, and the pause a
+// hidden view needs. useTreeSimulation owns it; the view keeps the data.
+const simulation = useTreeSimulation({
+  nodes: simNodes,
+  links,
+  expandedStem,
+  rootPositions: () => props.rootPositions,
+  reduceMotion,
+  visible: () => props.visible,
+  onSettled: emitRootPositions,
+  onFirstLayout: () => {
+    measureBoxes()
+    maybeFit()
+  },
+})
 
 // the map's three one-line editors: add a child on an expanded node, add a
 // root in the header, rename the expanded node's title in place. One
@@ -256,27 +248,6 @@ const edgesTransform = computed(
   () => `translate(${camera.value.x} ${camera.value.y}) scale(${camera.value.k})`,
 )
 
-// the size-dependent forces read the open box: d3 initializes collision
-// radii and link distances once, so an expand/collapse must re-apply them.
-// Width always dominates these circles (190 vs at most the expanded 340),
-// so the collapsed card's content-driven height never moves them.
-const collideRadius = (d) => collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
-const linkGap = (l) =>
-  linkDistance(
-    boxSize(l.source.stem, expandedStem.value),
-    boxSize(l.target.stem, expandedStem.value),
-  )
-
-function applySizes() {
-  if (!sim) return
-  sim.force('collide').radius(collideRadius)
-  sim.force('link').distance(linkGap)
-}
-
-// A stiff link keeps a dragged card's kin travelling with it; too weak
-// and the edges stretch while the card slides away.
-const LINK_STRENGTH = 0.9
-
 // A collapsed card is as tall as its content, so the box grows with a hint
 // and stays short without one. The browser lays the card out; the map only
 // fixes its width, leaving the height to CSS (the open box keeps its size).
@@ -360,78 +331,6 @@ function measure() {
   viewport.h = rect.height
 }
 
-// Rebuild the simulation for a payload: known stems keep their spots, a
-// newcomer spawns beside its parent, and the map nudges rather than
-// reshuffles. The first build ticks out the settle before paint; later
-// payloads reheat gently. An unchanged payload earns no rebuild at all.
-function build(payload, { animate = false } = {}) {
-  if (sameForest(payload, simNodes)) return
-  const first = !simNodes.length
-  const known = new Map(simNodes.map((n) => [n.stem, n]))
-  const seeded = mergePositions(known, payload)
-  const { depth, root } = ancestry(payload)
-  const savedRoots = props.rootPositions ?? {}
-  const next = payload.map((n) => {
-    const prev = known.get(n.stem)
-    if (prev) {
-      // the payload is exactly the fields the map draws: take it whole,
-      // so NODE_FIELDS is the one list both this clone and sameForest read
-      Object.assign(prev, n)
-      return prev
-    }
-    const seed = seeded.get(n.stem)
-    const saved = !n.parent && !known.has(n.stem) ? savedRoots[n.stem] : null
-    const x = !n.parent && Number.isFinite(saved?.x) ? saved.x : seed.x
-    const y = !n.parent && Number.isFinite(saved?.y) ? saved.y : seed.y
-    return reactive({ ...n, x, y, vx: 0, vy: 0 })
-  })
-  simNodes.splice(0, simNodes.length, ...next)
-  links.value = payload
-    .filter((n) => n.parent)
-    .map((n) => ({ source: n.parent, target: n.stem }))
-
-  sim?.stop()
-  sim = null
-  if (!simNodes.length) {
-    emitRootPositions() // prune deleted roots
-    return
-  }
-
-  sim = forceSimulation(simNodes)
-    .force(
-      'link',
-      forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH),
-    )
-    .force('charge', forceManyBody().strength(-620).distanceMax(1100))
-    .force(
-      'collide',
-      forceCollide().radius(collideRadius).strength(1),
-    )
-    .force('x', forceX(0).strength(0.035))
-    .force('y', forceY((d) => depth.get(d.stem) * DEPTH_GAP).strength(DEPTH_STRENGTH))
-    // nodes of different trees push apart; a tree's own shape still comes
-    // from link, charge and collision
-    .force('trees', forceTreeRepel(root))
-    .on('end', emitRootPositions)
-    .stop()
-
-  if (animate && !first) {
-    sim.alpha(0.4).restart()
-  } else {
-    // the first build ticks the settle out before paint; a hidden view
-    // settles the same way, so nothing animates behind classic. Run
-    // until the sim's own end, so a later resume finds it done.
-    for (let i = 0; i < 400 && sim.alpha() > sim.alphaMin(); i++) sim.tick()
-    // fit only once the cards are in the DOM: their content-sized heights
-    // are the fit's input, and the first paint is where they exist
-    nextTick(() => {
-      measureBoxes()
-      maybeFit()
-    })
-    emitRootPositions()
-  }
-}
-
 // persist only roots; children re-seed and re-settle next time
 function emitRootPositions() {
   const positions = {}
@@ -462,7 +361,7 @@ const {
   surface,
   camera,
   simNodes,
-  getSim: () => sim,
+  getSim: simulation.getSim,
   pan,
   stopCameraGlide: stopGlide,
   isRenaming: (stem) => rename.isOpen(stem),
@@ -490,15 +389,7 @@ watch(expandedStem, (stem, previous) => {
     entering.fx = entering.x
     entering.fy = entering.y
   }
-  applySizes()
-  if (sim) {
-    if (reduceMotion || !props.visible) {
-      // no frames to animate in, and none needed: settle on the spot
-      for (let i = 0; i < 120; i++) sim.tick()
-    } else {
-      sim.alpha(0.35).restart()
-    }
-  }
+  simulation.boxResized()
   if (entering) {
     focusExpanded()
     nextTick(focusProse) // straight into editing
@@ -516,7 +407,7 @@ watch(
   () => props.visible,
   (visible) => {
     if (!visible) {
-      sim?.stop()
+      simulation.hide()
       emitRootPositions() // capture the layout before leaving tree view
       return
     }
@@ -525,8 +416,7 @@ watch(
     maybeFit()
     // a box left open earns the camera; otherwise the cached one stands
     if (props.expanded) focusExpanded()
-    // resume only a settle that was cut short by leaving, never a finished one
-    if (sim && sim.alpha() > sim.alphaMin()) sim.restart()
+    simulation.show()
   },
   { flush: 'post' },
 )
@@ -562,136 +452,27 @@ function onNodeDoubleClick(n, event) {
   if (expandedStem.value !== n.stem) emit('expand', n.stem)
 }
 
-// Keyboard navigation reuses selection: arrows move `selectedStem` in
-// forest order (parent / first child / cyclic siblings), Enter opens,
-// Escape closes, Tab / Shift+Tab rotate through the starred notes, and
-// Space fits the forest unless the selected node is already focused.
-// Keystrokes inside editable controls are left alone, except Escape still
-// collapses and the prose editor hands Tab to the star walk; Ctrl/⌘/Alt
-// combos are not hijacked.
-const KEYBOARD_ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
-
-function currentKeyboardStem() {
-  return selectedStem.value ?? expandedStem.value ?? simNodes[0]?.stem ?? null
-}
-
-function keyboardTargetFor(currentStem, key) {
-  const current = simNodes.find((n) => n.stem === currentStem)
-  if (!current) return currentStem
-  if (key === 'ArrowUp') return current.parent ?? currentStem
-  if (key === 'ArrowDown') return simNodes.find((n) => n.parent === currentStem)?.stem ?? currentStem
-  if (key === 'ArrowLeft' || key === 'ArrowRight') {
-    const siblings = simNodes.filter((n) => n.parent === current.parent)
-    if (siblings.length < 2) return currentStem
-    const index = siblings.findIndex((n) => n.stem === currentStem)
-    if (index === -1) return currentStem
-    const delta = key === 'ArrowLeft' ? -1 : 1
-    return siblings[(index + delta + siblings.length) % siblings.length].stem
-  }
-  return currentStem
-}
-
-function moveKeyboardSelection(target) {
-  if (!target) return
-  // match clicks: moving selection collapses any open box
-  if (expandedStem.value && expandedStem.value !== target) emit('collapse')
-  selectedStem.value = target
-  // a target the camera left behind is glided into view; one already on
-  // screen leaves the map exactly where it is
-  revealStem(target)
-}
-
-// Tab's star jump: rotate to the next/previous pinned note, always landing
-// collapsed. Returns whether a star was there to land on. The prose editor
-// handles Tab through this too, since expanding a note focuses its textarea.
-function rotateStar(direction) {
-  const target = nextStarred(pinnedStems.value, selectedStem.value, direction)
-  if (!target) return false
-  // moveKeyboardSelection keeps an open box when it is the target itself;
-  // Tab closes it anyway, so the star it lands on is always collapsed
-  if (expandedStem.value === target) emit('collapse')
-  moveKeyboardSelection(target)
-  return true
-}
-
-// Tab in the prose editor is the map's star jump, not a focus move; the
-// other keys fall through to the window handler, whose editable guard
-// leaves them to the editor.
-function onEditorKeydown(event) {
-  if (event.key !== 'Tab') return
-  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
-  if (!rotateStar(event.shiftKey ? -1 : 1)) return
-  event.preventDefault()
-}
-
-// Escape closes the open box (the map has no ↑ to fall back to); a
-// collapse flushes the prose, so typing gets no free pass. The handler
-// listens on the window, so it must ignore keys while the map is hidden
-// — the node page's own Escape belongs to the node page.
-function onKey(event) {
-  if (!props.visible) return
-  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
-  const key = event.key
-
-  if (key === 'Escape') {
-    if (!props.expanded) return
-    event.preventDefault()
-    emit('collapse')
-    return
-  }
-
-  // typing, or a card button, has the focus: arrows and Enter are not ours
-  if (ownsKeys(event.target)) return
-
-  if (key === 'Enter') {
-    const stem = currentKeyboardStem()
-    if (!stem) return
-    event.preventDefault()
-    selectedStem.value = stem
-    if (expandedStem.value !== stem) emit('expand', stem)
-    return
-  }
-
-  // Tab is the star jump list: rotate the selection through the pinned
-  // notes in map order, always landing collapsed. With no stars there is
-  // nothing to walk, so Tab keeps its native focus move.
-  if (key === 'Tab') {
-    if (!rotateStar(event.shiftKey ? -1 : 1)) return
-    event.preventDefault()
-    return
-  }
-
-  // Space reads the camera first: if the selected node already sits
-  // centred at 1:1 (within a couple of pixels and a hair of zoom), it
-  // fits the whole forest; otherwise it centres the node. With no
-  // selection there is no focus to make, so it just fits every time.
-  // Holding Space must not flicker between the two views, so a repeat
-  // is swallowed.
-  if (key === ' ') {
-    event.preventDefault()
-    if (event.repeat) return
-    const stem = selectedStem.value
-    const node = stem && simNodes.find((n) => n.stem === stem)
-    if (node && !atFocus(camera.value, { x: node.fx ?? node.x, y: node.fy ?? node.y }, viewport)) {
-      focusStem(node)
-      return
-    }
-    fitView()
-    return
-  }
-
-  if (!KEYBOARD_ARROWS.has(key)) return
-  event.preventDefault()
-  const currentStem = currentKeyboardStem()
-  if (!currentStem) {
-    if (simNodes[0]) moveKeyboardSelection(simNodes[0].stem)
-    return
-  }
-  moveKeyboardSelection(keyboardTargetFor(currentStem, key))
-}
+// --- the keyboard ---
+// The walk, the star rotation, Enter/Escape/Space — and its own window
+// listener, which ignores keys while the map is hidden.
+const { onEditorKeydown } = useTreeKeyboard({
+  visible: () => props.visible,
+  expanded: () => props.expanded,
+  nodes: simNodes,
+  selectedStem,
+  expandedStem,
+  pinnedStems,
+  camera,
+  viewport,
+  revealStem,
+  focusStem,
+  fitView,
+  onExpand: (stem) => emit('expand', stem),
+  onCollapse: () => emit('collapse'),
+})
 
 onMounted(() => {
-  if (props.nodes.length) build(props.nodes)
+  if (props.nodes.length) simulation.build(props.nodes)
   resizeObserver = new ResizeObserver(() => {
     const firstLayout = !viewport.w || !viewport.h
     measure()
@@ -701,23 +482,21 @@ onMounted(() => {
     if (firstLayout && props.visible && props.expanded) focusExpanded()
   })
   resizeObserver.observe(surface.value)
-  window.addEventListener('keydown', onKey)
 })
 
 onBeforeUnmount(() => {
   emitRootPositions()
   resizeObserver?.disconnect()
-  window.removeEventListener('keydown', onKey)
   stopGlide()
   stopGestures()
-  sim?.stop()
+  simulation.stop()
 })
 
 watch(
   () => props.nodes,
   (payload) => {
     if (!payload.length && !simNodes.length) return
-    build(payload, { animate: !reduceMotion && props.visible })
+    simulation.build(payload, { animate: !reduceMotion && props.visible })
   },
 )
 </script>

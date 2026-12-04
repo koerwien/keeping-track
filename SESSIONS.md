@@ -7,6 +7,49 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**122. One home for the map's keys and its force layout (Tier 3, part 5)**
+`TreeView.vue` still carried two unrelated concerns. The first was the
+keyboard: the forest walk (↑ to the parent, ↓ to the first child, ←/→
+through siblings and around), Enter to open, Escape to close even from
+the prose editor, Tab and Shift+Tab rotating the stars, Space deciding
+between centring the selection and fitting the forest, the editable
+guard, and the window listener that must stay silent while the map is
+hidden. The second was the force layout: the simulation's construction,
+the size-dependent collide and link forces an open box changes, the
+first settle that ticks out before paint, the gentle reheat a later
+payload gets, the pause a hidden view needs, and `build`'s rule that
+known cards keep their spots and a newcomer spawns beside its parent.
+
+They move to `useTreeKeyboard` (148 lines) and `useTreeSimulation`
+(158). The view keeps the data — `simNodes`, `links`, the template that
+draws them — and drops from 992 to 771 lines. The keyboard takes the
+camera's `revealStem`/`focusStem`/`fitView` and the viewport, so the
+walk still glides an off-screen target in; `ownsKeys` and `atFocus` leave
+the view entirely. The simulation takes the payload and hands back
+`build`, `boxResized`, `hide`, `show`, `stop`, `getSim`, with the view's
+`emitRootPositions` as `onSettled` and its measure-and-fit as
+`onFirstLayout`; the watchers now read `simulation.boxResized()` and
+`simulation.show()` instead of reaching into the sim.
+
+Frontend 131/131 and the build is clean. Over CDP 26/26 on a temp
+forest with a three-child root, a grandchild, a second root, and two
+stars: the whole walk including both wraps, Enter expanding and focusing
+the prose, arrows typed in the editor not walking, Tab in the editor
+jumping to the first star, Tab/Shift+Tab rotating collapsed, Escape
+closing from the editor, a settled map not drifting, an expansion
+re-settling the neighbours, a hidden map freezing, the return keeping
+the open box and its 1:1 camera without a reshuffle, and a captured
+child landing near its parent while the known cards stay put. The same
+script on the pre-refactor bundle is also 26/26, with identical numbers.
+
+Three harness corrections, all mine: a collapse's reheat runs about four
+seconds, so "idle" now waits for the cards to stop moving instead of
+sleeping a fixed 500 ms; "classic" is the node page, so returning is
+"show this node on the tree map", not the map header's toggle (which is
+zero-sized while hidden — `clickButton` now refuses a boxless button);
+and `POST /api/capture` without a status only appends a dash line, so
+the new-card check asks for `status: 'todo'` to materialize the file.
+
 **121. One home for the tree map's camera (Tier 3, part 4)**
 `TreeView.vue` still held the camera inline on top of `usePanZoom`'s pure
 transform: the glide cancel that a drag or a direct move must pre-empt,
