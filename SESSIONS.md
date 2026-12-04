@@ -7,6 +7,39 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**121. One home for the tree map's camera (Tier 3, part 4)**
+`TreeView.vue` still held the camera inline on top of `usePanZoom`'s pure
+transform: the glide cancel that a drag or a direct move must pre-empt,
+the wheel handler, the zoom buttons, fit and 1:1 reset, the first-paint
+fit, centring a node or the open box, the reveal that nudges a
+keyboard-jump target back on screen, and the `fitted` latch that keeps a
+payload from yanking the camera back to the overview. That is one
+concern, so it moves to `useTreeCamera`; the view drops to 992 lines.
+
+The composable composes `usePanZoom` rather than replacing it, and takes
+what only the view knows: the surface (wheel coordinates), the viewport,
+the nodes, the expanded and selected stems, reduced motion, and three
+box readers — `boxes()` for the fit, `boxFor(stem)` for the reveal, and
+`measureBoxes()` because a card's height is what the browser rendered,
+not a guess. It returns the camera plus every deliberate move:
+`pan`/`zoomAtPoint` (glide-cancelling), `onWheel`, `zoomBy`, `fitView`,
+`resetView`, `focusStem`/`focusExpanded`/`focusSelected`, `revealStem`,
+`maybeFit`, and `stopGlide` for the drag.
+
+One measured box now has a name (`boxFor`), so the reveal's arithmetic —
+world position, width, the measured height when there is one — is one
+small function instead of a block inside it.
+
+Frontend 131/131 (no new unit tests: the camera's pure math is already
+`usePanZoom`'s and pinned; this is its policy over the DOM). Over CDP
+17/17 on a temp forest with two spaced roots: the first paint fits every
+card on screen; 1:1 resets to exactly 1; the buttons and the wheel zoom;
+a background double-click fits again; opening a box centres it at 1:1 to
+within 4px; the wheel over the prose leaves the camera alone; Space on a
+focused box fits, on an unfocused selection centres it; and at 3.8× a
+sibling root is off screen until → reveals it by panning with the zoom
+untouched. The same script on the pre-refactor bundle is also 17/17.
+
 **120. One home for the tree map's pointer gestures (Tier 3, part 3)**
 `TreeView.vue` (1365 lines) still carried the map's whole pointer machine
 inline: the background pan, the card drag with its click slop and

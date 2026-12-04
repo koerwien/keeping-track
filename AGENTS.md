@@ -50,6 +50,7 @@ Single homes to extend rather than copy:
 - `sync_runtime.py` (`AutoSync`) — the quiet automatic syncs: their
   timers, the one-sync lock, the last result.
 - `useTreeDrag.js` — the map's pointer gestures and the click latches.
+- `useTreeCamera.js` — where the map looks: fit, focus, reveal, glide.
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 

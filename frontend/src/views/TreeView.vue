@@ -30,14 +30,9 @@ import {
   graphDistances,
 } from '../graph/proximity'
 import { nextStarred } from '../graph/starred'
-import {
-  atFocus,
-  centerOn,
-  revealShift,
-  usePanZoom,
-  wheelFactor,
-} from '../composables/usePanZoom'
+import { atFocus } from '../composables/usePanZoom'
 import { useLineEditor } from '../composables/useLineEditor'
+import { useTreeCamera } from '../composables/useTreeCamera'
 import { useTreeDrag } from '../composables/useTreeDrag'
 import { ownsKeys } from '../composables/useKeyboard'
 
@@ -135,23 +130,38 @@ const siblingStems = computed(() => {
       .map((n) => n.stem),
   )
 })
-const { camera, pan: panCamera, zoomAtPoint: zoomCamera, fit, center, set: setCamera } = usePanZoom()
-
-// Direct camera moves stop an in-flight glide, so a drag or wheel cannot
-// fight the camera animation for the same frame.
-function pan(dx, dy) {
-  stopCameraGlide()
-  panCamera(dx, dy)
-}
-
-function zoomAtPoint(point, factor) {
-  stopCameraGlide()
-  zoomCamera(point, factor)
-}
-
 const reduceMotion =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// --- the camera ---
+// Where the map looks and every deliberate move: the wheel, the buttons, the
+// fit, the focus glides, the reveal. Its boxes are the cards the view measures.
+const {
+  camera,
+  pan,
+  zoomAtPoint,
+  stopGlide,
+  onWheel,
+  zoomBy,
+  fitView,
+  resetView,
+  focusStem,
+  focusExpanded,
+  focusSelected,
+  revealStem,
+  maybeFit,
+} = useTreeCamera({
+  surface,
+  viewport,
+  nodes: simNodes,
+  expandedStem,
+  selectedStem,
+  reduceMotion,
+  measureBoxes,
+  boxes,
+  boxFor,
+})
 
 // A firm depth band: parents settle above their children, while x stays
 // free — the map keeps its force-directed feel but the hierarchy reads
@@ -159,7 +169,7 @@ const reduceMotion =
 const DEPTH_STRENGTH = 0.5
 
 let sim = null
-let fitted = false
+
 // the map's three one-line editors: add a child on an expanded node, add a
 // root in the header, rename the expanded node's title in place. One
 // machine, and opening any of them closes the other two (they share one
@@ -328,6 +338,19 @@ function boxes() {
   })
 }
 
+// one card's measured box — the reveal's input (the fit takes all of them)
+function boxFor(stem) {
+  const n = simNodes.find((x) => x.stem === stem)
+  if (!n) return null
+  const size = boxSize(stem, expandedStem.value)
+  return {
+    x: (n.fx ?? n.x) || 0,
+    y: (n.fy ?? n.y) || 0,
+    w: size.w,
+    h: measured.get(stem) ?? size.h,
+  }
+}
+
 // The observer cannot see a display:none surface, so entering the view
 // measures it explicitly; the observer covers window resizes after that.
 function measure() {
@@ -335,13 +358,6 @@ function measure() {
   const rect = surface.value.getBoundingClientRect()
   viewport.w = rect.width
   viewport.h = rect.height
-}
-
-function maybeFit() {
-  if (fitted || !simNodes.length || !viewport.w || !viewport.h) return
-  measureBoxes()
-  fitted = true
-  fit(boxes(), viewport)
 }
 
 // Rebuild the simulation for a payload: known stems keep their spots, a
@@ -448,7 +464,7 @@ const {
   simNodes,
   getSim: () => sim,
   pan,
-  stopCameraGlide,
+  stopCameraGlide: stopGlide,
   isRenaming: (stem) => rename.isOpen(stem),
   isPinned: (node) => props.pinDraggedNodes || node.stem === expandedStem.value,
   reduceMotion,
@@ -459,120 +475,6 @@ const {
     if (props.expanded) emit('collapse')
   },
 })
-
-function onWheel(event) {
-  if (event.target.closest?.('.node-editor')) return // the text scrolls, the map does not
-  event.preventDefault()
-  const rect = surface.value.getBoundingClientRect()
-  const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-  zoomAtPoint(point, wheelFactor(event.deltaY, event.ctrlKey ? 0.01 : 0.0015))
-}
-
-function zoomBy(factor) {
-  zoomAtPoint({ x: viewport.w / 2, y: viewport.h / 2 }, factor)
-}
-
-function fitView() {
-  stopCameraGlide()
-  fitted = true
-  measureBoxes()
-  fit(boxes(), viewport)
-}
-
-// reset: back to 100 %, centred on the forest — not the fit's zoom-out
-function resetView() {
-  stopCameraGlide()
-  measureBoxes()
-  const all = boxes()
-  if (!all.length) return
-  const minX = Math.min(...all.map((b) => b.x - b.w / 2))
-  const maxX = Math.max(...all.map((b) => b.x + b.w / 2))
-  const minY = Math.min(...all.map((b) => b.y - b.h / 2))
-  const maxY = Math.max(...all.map((b) => b.y + b.h / 2))
-  center({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, viewport, 1)
-}
-
-// The open box arrives with its own camera move: centre it at 100 %, so
-// the prose is readable whatever the overview zoom was.
-let cameraRaf = null
-
-// a direct camera move or a drag stops an in-flight glide, so the two
-// cannot fight for the same frame
-function stopCameraGlide() {
-  cancelAnimationFrame(cameraRaf)
-}
-
-function animateCamera(target, ms = 260) {
-  stopCameraGlide()
-  if (reduceMotion) {
-    setCamera(target)
-    return
-  }
-  const from = { ...camera.value }
-  const started = performance.now()
-  const step = (now) => {
-    const t = Math.min(1, (now - started) / ms)
-    const eased = 1 - Math.pow(1 - t, 3)
-    setCamera({
-      x: from.x + (target.x - from.x) * eased,
-      y: from.y + (target.y - from.y) * eased,
-      k: from.k + (target.k - from.k) * eased,
-    })
-    if (t < 1) cameraRaf = requestAnimationFrame(step)
-  }
-  cameraRaf = requestAnimationFrame(step)
-}
-
-// centre a node at 100 %
-function focusStem(node) {
-  animateCamera(centerOn({ x: node.fx ?? node.x, y: node.fy ?? node.y }, viewport, 1))
-}
-
-// centre the open box at 100 % — also on return from classic, where the
-// box was already open and the expansion watcher did not re-fire
-function focusExpanded() {
-  const stem = expandedStem.value
-  const n = stem && simNodes.find((x) => x.stem === stem)
-  if (!n || !viewport.w) return
-  if (n.fx == null) n.fx = n.x
-  if (n.fy == null) n.fy = n.y
-  focusStem(n)
-}
-
-// the lower-right control and Space's first stroke: centre the selected
-// node at 100 %. Returns whether there was one to centre.
-function focusSelected() {
-  const stem = selectedStem.value
-  const n = stem && simNodes.find((x) => x.stem === stem)
-  if (!n || !viewport.w) return false
-  focusStem(n)
-  return true
-}
-
-// Keyboard navigation can land on a card the camera left off screen:
-// slide the map just far enough to show it, with the zoom untouched. A
-// card already in view asks for no move, so stepping around the visible
-// cluster never makes the map swim; the reveal is a smooth glide, and a
-// reduced-motion user gets the jump instead.
-function revealStem(stem) {
-  const n = stem && simNodes.find((x) => x.stem === stem)
-  if (!n || !viewport.w) return
-  measureBoxes()
-  const size = boxSize(n.stem, expandedStem.value)
-  const box = {
-    x: (n.fx ?? n.x) || 0,
-    y: (n.fy ?? n.y) || 0,
-    w: size.w,
-    h: measured.get(n.stem) ?? size.h,
-  }
-  const shift = revealShift(camera.value, box, viewport)
-  if (!shift) return
-  animateCamera({
-    x: camera.value.x + shift.dx,
-    y: camera.value.y + shift.dy,
-    k: camera.value.k,
-  })
-}
 
 // Expanding pins the open node — its box grew, so the neighbours make
 // room instead of the card drifting off camera; collapsing releases it.
@@ -806,7 +708,7 @@ onBeforeUnmount(() => {
   emitRootPositions()
   resizeObserver?.disconnect()
   window.removeEventListener('keydown', onKey)
-  stopCameraGlide()
+  stopGlide()
   stopGestures()
   sim?.stop()
 })
