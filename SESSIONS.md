@@ -7,6 +7,55 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**123. The map's card is a component (Tier 3, part 6)**
+`TreeView.vue` still drew every card inline: the head with the rename
+input and the action buttons, the add-child line, the prose box, the
+hint, the status chip and the pin star — six states and two editors in
+one template, repeated for every node in the `v-for`. It moves to
+`GraphNode.vue` (189 lines); the view keeps what is the map's business:
+the geometry (`nodeStyle`), the state classes (drag, re-parent target,
+kin, selection) and `data-stem`, which the fit and the drag both read.
+The card is a renderer: it gets its node and the open payload, and emits
+what the map then routes to the app.
+
+The two editors are the shared `useLineEditor` machines, so the card
+renders whichever one is open on its node and commits the name itself
+(⏎, blur, esc); the header's add-root editor stays in the view, and the
+one-at-a-time rule still lives in the machine's `siblings`.
+
+That move exposed a second duty inside `useLineEditor`: it held the
+input's template ref to focus it after opening, which only works while
+the input is in the same component. Focusing is what the element does
+when it appears, so it becomes `v-focus-on-open` (`focusOnOpen.js`):
+focus, plus select-all for a rename. `useLineEditor` is now pure state
+(57 → 48 lines), its three focus tests moved to the directive's, and the
+directive defers to `nextTick` because a `v-model`'s own mounted hook
+writes `el.value` afterwards and would collapse the selection to a caret
+at the end — the one behavioural trap in the whole change, caught by the
+CDP check that reads `selectionStart`.
+
+Frontend 131/131, build clean (171.96 kB). Over CDP 32/32 on a temp
+forest: the render contract (every card a `.graph-node` with
+`data-stem`, roots classed, pinned star, todo chip, ghost chip, inline
+position and width); click to select, click again to open, select
+another to collapse, double-click to open with the prose focused; the
+rename opening with the name preselected, esc cancelling, ⏎ committing
+and clicking away committing; the `+` line focused and committing; prose
+typing saved; the status chip rotating and the unwritten chip
+materializing; the pin toggle unpinning in the DOM and the store; a
+ctrl-drag re-parenting a card; and the ✕ confirming and deleting with
+the stem gone from the forest and the parent's dash line. The same
+script on the pre-refactor bundle is also 32/32.
+
+Harness corrections, all assumptions of mine: a plain drag only places
+a card — re-parenting needs ctrl (the UI's rule, not a regression); an
+added child is a ghost until a status makes it real, and a ghost can be
+neither re-parented nor deleted; a re-parent re-settles the whole map,
+so a click at a measured centre must wait for the cards to stop (the map
+had moved 100px between measuring and clicking); and
+`GET /api/node/<missing>` answers 200 with an empty ghost payload, not
+404, so "is it deleted" is a forest-and-parent question.
+
 **122. One home for the map's keys and its force layout (Tier 3, part 5)**
 `TreeView.vue` still carried two unrelated concerns. The first was the
 keyboard: the forest walk (↑ to the parent, ↓ to the first child, ←/→

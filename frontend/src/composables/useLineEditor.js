@@ -1,10 +1,11 @@
-// One inline one-line editor: open it on a target, the input takes the
-// focus, ⏎ hands the trimmed name to the caller, esc closes it. The tree
-// map has three — add a child, add a root, rename in place — and they are
-// the same machine; each caller only decides what the name means.
-import { nextTick, reactive, ref } from 'vue'
+// One inline one-line editor: open it on a target, ⏎ hands the trimmed
+// name to the caller, esc closes it. The tree map has three — add a child,
+// a root, and a rename in place — and they are the same machine; each
+// caller only decides what the name means. Focusing the input is the
+// input's own business (v-focus-on-open): this is the state, not the DOM.
+import { reactive, ref } from 'vue'
 
-export function useLineEditor(input, { select = false, siblings = () => [] } = {}) {
+export function useLineEditor({ siblings = () => [] } = {}) {
   // what the editor is open on: a stem, `true` for a parentless form (the
   // header's add-root), or null when closed
   const target = ref(null)
@@ -14,22 +15,12 @@ export function useLineEditor(input, { select = false, siblings = () => [] } = {
     return what === undefined ? target.value !== null : target.value === what
   }
 
-  // the input is rendered inside a v-for, so Vue hands back an array of
-  // refs (one per card, only the matching one filled) — take the first
-  function focus() {
-    const els = Array.isArray(input.value) ? input.value : [input.value]
-    const el = els.find(Boolean)
-    el?.focus?.() // a select-on-focus input (rename) also preselects
-    if (select) el?.select?.()
-  }
-
   function open(what, initial = '') {
     // one editor at a time: opening closes the others. The group usually
     // holds this editor too, so it skips itself.
     for (const other of siblings()) if (other !== editor) other.cancel()
     target.value = what
     name.value = initial
-    nextTick(focus) // straight into typing
   }
 
   function cancel() {

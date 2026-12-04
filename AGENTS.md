@@ -53,7 +53,9 @@ Single homes to extend rather than copy:
 - `useTreeCamera.js` — where the map looks: fit, focus, reveal, glide.
 - `useTreeKeyboard.js` — the map's keys: walk, stars, Enter/Escape/Space.
 - `useTreeSimulation.js` — the map's force layout: build, forces, settle, pause.
+- `GraphNode.vue` — the map's card: head, inline editors, prose box, chips.
 - `NodeCard.vue` — the card, roots and subnodes alike.
+- `focusOnOpen.js` — an editor's input focuses itself when it appears.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 
 ## One responsibility per file

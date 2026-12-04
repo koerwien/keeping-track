@@ -12,6 +12,8 @@ import {
   graphDistances,
 } from '../graph/proximity'
 import { useLineEditor } from '../composables/useLineEditor'
+import GraphNode from '../components/GraphNode.vue'
+import { focusOnOpen } from '../focusOnOpen'
 import { useTreeCamera } from '../composables/useTreeCamera'
 import { useTreeDrag } from '../composables/useTreeDrag'
 import { useTreeKeyboard } from '../composables/useTreeKeyboard'
@@ -53,6 +55,8 @@ const emit = defineEmits([
   'root-positions',
   'emphasis',
 ])
+
+const vFocusOnOpen = focusOnOpen
 
 const surface = ref(null)
 const viewport = reactive({ w: 0, h: 0 })
@@ -165,32 +169,14 @@ const simulation = useTreeSimulation({
 // the map's three one-line editors: add a child on an expanded node, add a
 // root in the header, rename the expanded node's title in place. One
 // machine, and opening any of them closes the other two (they share one
-// `editors` group, so the rule cannot be forgotten at a call site).
-const addChildInput = ref(null)
-const addRootInput = ref(null)
-const renameInput = ref(null)
+// `editors` group, so the rule cannot be forgotten at a call site). The
+// card renders the first two and commits their names; the header owns the
+// third. Each input focuses itself when it appears (v-focus-on-open).
 const editors = []
-const addChild = useLineEditor(addChildInput, { siblings: () => editors })
-const addRoot = useLineEditor(addRootInput, { siblings: () => editors })
-const rename = useLineEditor(renameInput, { select: true, siblings: () => editors })
+const addChild = useLineEditor({ siblings: () => editors })
+const addRoot = useLineEditor({ siblings: () => editors })
+const rename = useLineEditor({ siblings: () => editors })
 editors.push(addChild, addRoot, rename)
-
-function submitRename(n) {
-  // esc already cancelled: a blur fired by the input's removal must not save
-  if (!rename.isOpen(n.stem)) return
-  rename.submit((name) => {
-    if (name !== n.name) emit('rename', { stem: n.stem, name })
-  })
-}
-
-// clicking away commits the name like ⏎; an empty one simply closes
-function blurRename(n) {
-  if (!rename.name.trim()) {
-    rename.cancel()
-    return
-  }
-  submitRename(n)
-}
 
 // the title click is a click, not the tail of a placement drag; a click on
 // the expanded title renames, a collapsed title shares the node's click flow
@@ -230,10 +216,6 @@ watch(
     }
   },
 )
-
-function submitAddChild(n) {
-  addChild.submit((name) => emit('add-child', { parent: n.stem, name }))
-}
 
 function submitAddRoot() {
   addRoot.submit((name) => emit('add-root', name))
@@ -508,7 +490,7 @@ watch(
       <div class="home-actions">
         <div v-if="addRoot.isOpen()" class="add-root">
           <input
-            ref="addRootInput"
+            v-focus-on-open
             v-model="addRoot.name"
             class="add-root-input"
             placeholder="new root name"
@@ -600,10 +582,15 @@ watch(
       </svg>
 
       <div class="tree-world" :style="worldStyle">
-        <div
+        <GraphNode
           v-for="n in simNodes"
           :key="n.stem"
-          class="graph-node"
+          :node="n"
+          :expanded="expanded"
+          :rename="rename"
+          :add-child="addChild"
+          :style="nodeStyle(n)"
+          :data-stem="n.stem"
           :class="{
             ghost: n.ghost,
             root: !n.parent,
@@ -624,125 +611,22 @@ watch(
             'kin-sibling': siblingStems.has(n.stem),
             'kin-self': n.stem === kinStem,
           }"
-          :style="nodeStyle(n)"
-          :data-stem="n.stem"
-          @click.stop="onNodeClick(n, $event)"
-          @dblclick.stop="onNodeDoubleClick(n, $event)"
-        >
-          <div class="node-head">
-            <input
-              v-if="rename.isOpen(n.stem)"
-              ref="renameInput"
-              v-model="rename.name"
-              class="rename-input"
-              placeholder="node name"
-              aria-label="rename node"
-              @keydown.enter.stop.prevent="submitRename(n)"
-              @keydown.esc.stop.prevent="rename.cancel"
-              @keydown.stop
-              @blur="blurRename(n)"
-              @click.stop
-              @pointerdown.stop
-              @dblclick.stop
-            />
-            <span
-              v-else
-              class="node-name"
-              :class="{ renameable: expandedStem === n.stem }"
-              :title="n.name"
-              @click.stop="onNodeTitleClick(n, $event)"
-            >{{ n.name }}</span>
-            <span class="node-actions">
-              <button
-                v-if="expandedStem === n.stem"
-                class="node-open"
-                title="open the node page — merge, rename, delete archived"
-                @click.stop="emit('open-page', n.stem)"
-              >↗</button>
-              <button
-                v-if="expandedStem === n.stem"
-                class="node-add"
-                title="add a child node"
-                @click.stop="addChild.open(n.stem)"
-              >+</button>
-              <button
-                v-if="expandedStem === n.stem && !n.status"
-                class="node-todo"
-                title="make this note a todo"
-                @click.stop="emit('set-status', 'todo')"
-              >todo</button>
-              <button
-                v-if="expandedStem === n.stem"
-                class="node-pin-toggle"
-                :title="n.pinned ? 'unpin this note' : 'pin this note for quick access'"
-                @click.stop="emit('toggle-pin')"
-              >{{ n.pinned ? '★' : '☆' }}</button>
-              <button
-                v-if="expandedStem === n.stem"
-                class="node-del"
-                :title="n.parent ? 'delete this subnode — its whole subtree is removed' : 'delete this root — its whole subtree is removed'"
-                @click.stop="emit('del', n)"
-              >✕</button>
-            </span>
-          </div>
-
-          <div v-if="addChild.isOpen(n.stem)" class="add-child">
-            <input
-              ref="addChildInput"
-              v-model="addChild.name"
-              class="add-child-input"
-              placeholder="new child name"
-              aria-label="new child name"
-              @keydown.enter.stop.prevent="submitAddChild(n)"
-              @keydown.esc.stop.prevent="addChild.cancel"
-              @keydown.stop
-              @click.stop
-              @pointerdown.stop
-            />
-            <span class="add-child-hint">⏎ add · esc cancel</span>
-          </div>
-
-          <textarea
-            v-if="expandedStem === n.stem && expanded"
-            v-model="expanded.prose"
-            class="node-editor"
-            placeholder="Free prose. Lines starting with “- ” declare subnodes."
-            @input="emit('prose-input')"
-            @blur="emit('prose-blur')"
-            @click.stop
-            @pointerdown.stop
-            @wheel.stop
-            @keydown="onEditorKeydown"
-          ></textarea>
-
-          <div
-            v-if="n.hint && expandedStem !== n.stem"
-            class="card-hint"
-            :title="n.hint"
-          >{{ n.hint }}</div>
-
-          <button
-            v-if="n.ghost"
-            class="chip unwritten"
-            :title="`make “${n.name}” a todo — the note becomes real here, nothing opens`"
-            :aria-label="`make “${n.name}” a todo`"
-            @click.stop="emit('make-todo', n)"
-          >unwritten</button>
-          <span
-            v-else-if="n.status"
-            class="chip"
-            :class="n.status"
-            title="click to rotate the status — right-click to step back"
-            @click.stop="emit('rotate', n)"
-            @contextmenu.prevent.stop="emit('rotate-back', n)"
-          >{{ n.status }}</span>
-          <span
-            v-if="n.pinned && expandedStem !== n.stem"
-            class="node-pin"
-            role="img"
-            aria-label="pinned"
-          >★</span>
-        </div>
+          @select="onNodeClick(n, $event)"
+          @expand="onNodeDoubleClick(n, $event)"
+          @title-click="onNodeTitleClick(n, $event)"
+          @editor-key="onEditorKeydown"
+          @prose-input="emit('prose-input')"
+          @prose-blur="emit('prose-blur')"
+          @open-page="emit('open-page', $event)"
+          @add-child="emit('add-child', $event)"
+          @rename="emit('rename', $event)"
+          @toggle-pin="emit('toggle-pin')"
+          @del="emit('del', $event)"
+          @set-status="emit('set-status', $event)"
+          @make-todo="emit('make-todo', $event)"
+          @rotate="emit('rotate', $event)"
+          @rotate-back="emit('rotate-back', $event)"
+        />
       </div>
 
       <div
