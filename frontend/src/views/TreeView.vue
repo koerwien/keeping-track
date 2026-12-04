@@ -509,6 +509,7 @@ watch(
           class="btn add-root-button"
           title="add a root node"
           @click.stop="addRoot.open(true)"
+          @mousedown.prevent
         >+</button>
         <label
           class="near-control"
@@ -538,7 +539,7 @@ watch(
         </label>
         <!-- the classic status row's bulk actions, aimed at the selected
              card: shown only when that node actually has such children -->
-        <span v-if="selectedNode && (selectedNode.n_done || selectedNode.n_archived)" class="node-bulk">
+        <span v-if="selectedNode && (selectedNode.n_done || selectedNode.n_archived)" class="node-bulk" @mousedown.prevent>
           <button
             v-if="selectedNode.n_done"
             class="archive-done"
@@ -552,11 +553,11 @@ watch(
             @click.stop="emit('delete-archived', selectedNode.stem)"
           >delete archived ({{ selectedNode.n_archived }})</button>
         </span>
-        <div class="segmented mode-switch" role="group" aria-label="home display mode">
+        <div class="segmented mode-switch" role="group" aria-label="home display mode" @mousedown.prevent>
           <button class="seg" title="the roots as cards" @click="emit('toggle-mode')">classic</button>
           <button class="seg active" aria-pressed="true" title="the forest as a map">tree</button>
         </div>
-        <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
+        <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')" @mousedown.prevent>⚙</button>
       </div>
     </header>
 
@@ -636,6 +637,7 @@ watch(
       <div
         class="tree-controls"
         @pointerdown.stop
+        @mousedown.prevent
         @pointerup.stop
         @dblclick.stop
       >

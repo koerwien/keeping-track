@@ -95,7 +95,7 @@ function submitAddChild() {
         :title="node.name"
         @click.stop="emit('title-click', $event)"
       >{{ node.name }}</span>
-      <span class="node-actions">
+      <span class="node-actions" @mousedown.prevent>
         <button
           v-if="open"
           class="node-open"
@@ -170,6 +170,7 @@ function submitAddChild() {
       :title="`make “${node.name}” a todo — the note becomes real here, nothing opens`"
       :aria-label="`make “${node.name}” a todo`"
       @click.stop="emit('make-todo', node)"
+      @mousedown.prevent
     >unwritten</button>
     <span
       v-else-if="node.status"
