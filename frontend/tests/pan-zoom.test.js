@@ -13,6 +13,7 @@ import {
   fitCamera,
   movedBeyond,
   panBy,
+  revealShift,
   toScreen,
   toWorld,
   wheelFactor,
@@ -121,5 +122,56 @@ describe('framing', () => {
     const s = toScreen(c, { x: 800, y: 400 })
     expect(s.x).toBeCloseTo(600, 6)
     expect(s.y).toBeCloseTo(400, 6)
+  })
+})
+
+describe('reveal (keyboard navigation)', () => {
+  const box = { x: 0, y: 0, w: 168, h: 48 }
+  const centred = centerOn({ x: 0, y: 0 }, viewport, 1)
+
+  it('asks for no move when the box is already on screen', () => {
+    expect(revealShift(centred, box, viewport)).toBeNull()
+    // and not when it merely sits near the middle
+    expect(revealShift(centred, { ...box, x: 400, y: -250 }, viewport)).toBeNull()
+  })
+
+  it('slides just far enough to clear a margin, never re-zooming', () => {
+    // 600 px to the right: its right edge lands past the viewport
+    const shift = revealShift(centred, { ...box, x: 600 }, viewport)
+    expect(shift.dy).toBe(0)
+    const landed = { ...centred, x: centred.x + shift.dx }
+    const right = toScreen(landed, { x: 600 + box.w / 2, y: 0 })
+    expect(right.x).toBeCloseTo(viewport.w - 40, 6)
+    expect(landed.k).toBe(centred.k)
+  })
+
+  it('brings back a clipped box just clear of the edge, keeping the map', () => {
+    // half off the right edge: nudged in by the margin, not re-centred
+    const shift = revealShift(centred, { ...box, x: 520 }, viewport)
+    const landed = { ...centred, x: centred.x + shift.dx }
+    const right = toScreen(landed, { x: 520 + box.w / 2, y: 0 })
+    expect(right.x).toBeCloseTo(viewport.w - 40, 6)
+    // a card wholly above and left is centred instead
+    const far = { ...box, x: -900, y: -700 }
+    const centredShift = revealShift(centred, far, viewport)
+    const moved = { x: centred.x + centredShift.dx, y: centred.y + centredShift.dy, k: centred.k }
+    const middle = toScreen(moved, { x: -900, y: -700 })
+    expect(middle.x).toBeCloseTo(viewport.w / 2, 6)
+    expect(middle.y).toBeCloseTo(viewport.h / 2, 6)
+  })
+
+  it('shows the near edge of a box too big for the viewport', () => {
+    const huge = { x: 0, y: 0, w: 5000, h: 50 }
+    const landed = { ...centred, x: centred.x + revealShift(centred, huge, viewport).dx }
+    const left = toScreen(landed, { x: huge.x - huge.w / 2, y: 0 })
+    expect(left.x).toBeCloseTo(40, 6)
+  })
+
+  it('scales the margin with the zoom', () => {
+    // at 0.5×, the same world offset is half the screen travel
+    const zoomedOut = centerOn({ x: 0, y: 0 }, viewport, 0.5)
+    const far = { ...box, x: 800 }
+    expect(revealShift(zoomedOut, far, viewport)).toBeNull()
+    expect(revealShift(centred, far, viewport)).not.toBeNull()
   })
 })

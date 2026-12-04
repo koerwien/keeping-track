@@ -284,6 +284,12 @@ is reused unchanged:
 - If the expanded node is deleted or renamed in another view, the next
   payload collapses the box; a pending prose save still asks
   restore-or-discard, exactly as today.
+- **Arrows walk the forest** — ↑ parent, ↓ first child, ← / → cyclic
+  siblings — and the camera follows only when it has to: a target wholly
+  off screen is glided to the middle, one clipped at an edge is nudged
+  clear, and a target already in view moves nothing. Revealing never
+  re-zooms, so the map's scale stays the user's (`revealShift` in
+  `usePanZoom.js`).
 
 ## 7. Interaction reference
 
@@ -309,6 +315,7 @@ is reused unchanged:
 | ↑ | move selection to parent |
 | ↓ | move selection to first child in forest order |
 | ← / → | move selection to previous / next sibling, cyclic, in forest order |
+| any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
 | focus slider (header) | how strongly cards and edges recede from the selected node: 0 = none, 1 = full curve |
 | + / − / fit / reset | camera controls |
 

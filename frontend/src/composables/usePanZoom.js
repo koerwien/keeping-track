@@ -84,6 +84,32 @@ export function centerOn(point, viewport, k = 1) {
   return { k, x: viewport.w / 2 - point.x * k, y: viewport.h / 2 - point.y * k }
 }
 
+// The pan (screen px) that brings a box inside the viewport without
+// touching the zoom. A box already visible asks for no move, so keyboard
+// navigation only shifts the map when the focus actually left the screen.
+// A box wholly off screen is centred (the eye lands where the card is);
+// one merely clipped at an edge is nudged just clear of it, so the
+// surrounding map keeps its place.
+export function revealShift(camera, box, viewport, margin = 40) {
+  const left = (box.x - box.w / 2) * camera.k + camera.x
+  const right = (box.x + box.w / 2) * camera.k + camera.x
+  const top = (box.y - box.h / 2) * camera.k + camera.y
+  const bottom = (box.y + box.h / 2) * camera.k + camera.y
+  if (right < 0 || left > viewport.w || bottom < 0 || top > viewport.h) {
+    return {
+      dx: viewport.w / 2 - (box.x * camera.k + camera.x),
+      dy: viewport.h / 2 - (box.y * camera.k + camera.y),
+    }
+  }
+  let dx = 0
+  let dy = 0
+  if (left < margin) dx = margin - left
+  else if (right > viewport.w - margin) dx = viewport.w - margin - right
+  if (top < margin) dy = margin - top
+  else if (bottom > viewport.h - margin) dy = viewport.h - margin - bottom
+  return dx || dy ? { dx, dy } : null
+}
+
 export function usePanZoom() {
   const camera = ref({ x: 0, y: 0, k: 1 })
   return {

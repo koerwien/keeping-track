@@ -7,6 +7,21 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**98. Arrow navigation brings the card it lands on into view**
+Keyboard walking could select a card the camera had left off screen — the ring moved,
+the map did not, so the user had to find it. `revealShift` (pure, in `usePanZoom.js`)
+now answers the question "how far must the camera slide, without re-zooming, to show
+this box?": a box wholly off screen is centred (that is where the eye lands), one merely
+clipped at an edge is nudged 40 px clear (the surrounding map keeps its place), and a box
+already in view asks for no move at all — so stepping between two visible cards never
+makes the map swim. `TreeView` calls `revealStem` after every keyboard selection, using
+the same measured box the fit uses, and glides through the existing `animateCamera`
+(260 ms; a reduced-motion user gets the jump). Verified over CDP at ~2× zoom on a forest
+copy: 18 arrow steps, of which 12 targets were wholly off screen — each panned in and
+landed centred — 6 were visible and moved the camera by 0 px, no step changed the zoom,
+and every step ended with the selection fully visible. Five pure tests cover the null
+case, the edge nudge, the centre, the oversized box and the zoom scaling. Frontend 60/60.
+
 **97. The maximum focus now really bites: a steeper curve and fading edges**
 Even at slider 1 the map only felt slightly dimmed, because distance 2+ still kept most
 of its size and every edge stayed at full strength — the lines kept the whole forest

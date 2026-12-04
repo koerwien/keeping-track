@@ -399,7 +399,11 @@ one-node flow.
   collapses; typing never resizes the box or reheats the layout under
   the cursor. Its selected or expanded immediate parent and children
   are washed red and green, so the direction of the relation reads at
-  a glance.
+  a glance. **Arrows walk the forest** (↑ parent, ↓ first child, ← / →
+  cyclic siblings), and the camera follows only when the walk leaves the
+  screen: a wholly off-screen target glides to the middle, a clipped one
+  is nudged clear, a visible one moves nothing, and the zoom is never
+  touched.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the
@@ -414,8 +418,7 @@ one-node flow.
   Switching classic ↔ tree keeps the layout and camera for the
   session — disposable view state, never written to `settings.json`.
 - **Not in the map:** multiple open boxes, search,
-  filtering, a minimap, persisted camera, keyboard walking between
-  nodes.
+  filtering, a minimap, persisted camera.
 
 ## 4. Stack
 

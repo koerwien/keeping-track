@@ -25,7 +25,14 @@ import {
 import { forceTreeRepel } from '../graph/forces'
 import { DEFAULT_EMPHASIS, emphasisFor, graphDistances } from '../graph/proximity'
 import { canReparent } from '../graph/reparent'
-import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
+import {
+  centerOn,
+  movedBeyond,
+  revealShift,
+  toWorld,
+  usePanZoom,
+  wheelFactor,
+} from '../composables/usePanZoom'
 
 const props = defineProps({
   nodes: { type: Array, default: () => [] },
@@ -810,6 +817,31 @@ function focusExpanded() {
   animateCamera(centerOn({ x: n.fx, y: n.fy }, viewport, 1))
 }
 
+// Keyboard navigation can land on a card the camera left off screen:
+// slide the map just far enough to show it, with the zoom untouched. A
+// card already in view asks for no move, so stepping around the visible
+// cluster never makes the map swim; the reveal is a smooth glide, and a
+// reduced-motion user gets the jump instead.
+function revealStem(stem) {
+  const n = stem && simNodes.find((x) => x.stem === stem)
+  if (!n || !viewport.w) return
+  measureBoxes()
+  const size = boxSize(n.stem, expandedStem.value)
+  const box = {
+    x: (n.fx ?? n.x) || 0,
+    y: (n.fy ?? n.y) || 0,
+    w: size.w,
+    h: measured.get(n.stem) ?? size.h,
+  }
+  const shift = revealShift(camera.value, box, viewport)
+  if (!shift) return
+  animateCamera({
+    x: camera.value.x + shift.dx,
+    y: camera.value.y + shift.dy,
+    k: camera.value.k,
+  })
+}
+
 // Expanding pins the open node — its box grew, so the neighbours make
 // room instead of the card drifting off camera; collapsing releases it.
 // Only a change of stem triggers this, never a payload refresh.
@@ -941,6 +973,9 @@ function moveKeyboardSelection(target) {
   // match clicks: moving selection collapses any open box
   if (expandedStem.value && expandedStem.value !== target) emit('collapse')
   selectedStem.value = target
+  // a target the camera left behind is glided into view; one already on
+  // screen leaves the map exactly where it is
+  revealStem(target)
 }
 
 // Escape closes the open box (the map has no ↑ to fall back to); a
@@ -976,7 +1011,7 @@ function onKey(event) {
   event.preventDefault()
   const currentStem = currentKeyboardStem()
   if (!currentStem) {
-    if (simNodes[0]) selectedStem.value = simNodes[0].stem
+    if (simNodes[0]) moveKeyboardSelection(simNodes[0].stem)
     return
   }
   moveKeyboardSelection(keyboardTargetFor(currentStem, key))
