@@ -183,20 +183,23 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   SVG; both live under one `translate(x, y) scale(k)` transform. The
   expanded editor is therefore native HTML — no `foreignObject`.
 - **Node visuals:** truncated name (≈22–26 chars, full name on hover);
-  status is a chip, no redundant dot. Ghosts drawn dashed. An unexpanded **root** gets a thicker (3 px) solid
-  dark-gray border and a bold name. A pinned note takes the home pinned section's warm wash and
-  darker border, with a yellow ★ in the card's lower-right corner (the
-  ↗ open owns the upper right); the expanded box drops the star. The
-  flag comes from the same pin list as the classic pinned section.
-  `n_children` is not re-rendered as a count — the map shows
-  structure; the cards own the counts.
+  status is a chip, no redundant dot. Ghosts drawn dashed. An
+  unexpanded **root** gets a thicker (3 px) solid dark-gray border, a
+  light grey fill (a pinned root keeps its warm wash) and a bold name.
+  A pinned note takes the home pinned section's warm wash and darker
+  border, with a yellow ★ in the card's lower-right corner (the ↗ open
+  owns the upper right); the expanded box drops the star. The flag comes
+  from the same pin list as the classic pinned section. `n_children` is
+  not re-rendered as a count — the map shows structure; the cards own
+  the counts.
 - **The selected or open node's level is colored.** While a node is
   selected (or expanded), the node itself takes blue — the level colour,
-  with the accent selection ring still on top — its immediate parent
-  takes a red border and faint red wash, its children green ones, and its
-  **siblings the same blue**. Siblings are the other children of the same
-  parent; roots have none, since each root is its own tree. Each colour
-  marks a relation, never status: the dot and chip keep that job.
+  and the selection ring wears that same blue (a wide line plus a soft
+  halo) — its immediate parent takes a red border and faint red wash, its
+  children green ones, and its **siblings the same blue**. Siblings are
+  the other children of the same parent; roots have none, since each root
+  is its own tree. Each colour marks a relation, never status: the dot
+  and chip keep that job.
 - **The map recedes away from the selected node.** Distance is
   undirected tree hops: the selected node, its parent and its children
   (0–1) stay full size; from 2 hops outward cards shrink and fade, with a

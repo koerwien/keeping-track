@@ -7,6 +7,33 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**124. A wider selection ring in the node's own blue, grey trunks**
+The tree map's `.selected` ring was still too quiet: a 2.5 px orange
+border with a 1 px line and a 4 px halo, and its orange fought the blue
+the selected node already wears. It is now the same blue as the node's
+level (`--kin-sibling`): a 3 px border, a 2 px solid line and a 9 px
+soft halo — the outline, the card and its neighbourhood read as one
+colour. Roots get a light warm-grey fill by default (`#f1efec`) behind
+their existing dark-grey border, so a trunk is distinguishable from its
+children at a glance; a pinned root keeps its star wash.
+
+Looking at the first screenshot showed every root painted **green** with
+nothing selected, which hid both changes. The cause was older than this
+edit: `childStems` filtered `n.parent === kinStem`, and with no selection
+`kinStem` is null — so every root, whose parent is also null, counted as
+"the focus's child" and took the green border and wash. It now returns
+an empty set without a focus. `siblingStems` was already guarded, and
+`parentStem`/`kin-self` compare against real stems, so children was the
+only leak.
+
+Verified by screenshots over CDP on a temp forest in four states —
+nothing selected, a child selected, a root selected, an expanded root
+selected — plus computed border/background/shadow for every card: grey
+trunks, the pinned wash intact, red parent / green children / blue
+siblings, and the wide blue ring on collapsed and open cards. Frontend
+131/131, build clean (CSS 23.19 kB). TREE-VIEW.md's node-visuals and
+kin-colour notes follow.
+
 **123. The map's card is a component (Tier 3, part 6)**
 `TreeView.vue` still drew every card inline: the head with the rename
 input and the action buttons, the add-child line, the prose box, the

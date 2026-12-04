@@ -103,9 +103,13 @@ const kinStem = computed(() => selectedStem.value ?? expandedStem.value)
 const parentStem = computed(
   () => simNodes.find((n) => n.stem === kinStem.value)?.parent ?? null,
 )
-const childStems = computed(
-  () => new Set(simNodes.filter((n) => n.parent === kinStem.value).map((n) => n.stem)),
-)
+const childStems = computed(() => {
+  // a root's parent is null too: without a focus every root would count as
+  // the focus's child and paint green
+  const current = kinStem.value
+  if (!current) return new Set()
+  return new Set(simNodes.filter((n) => n.parent === current).map((n) => n.stem))
+})
 const siblingStems = computed(() => {
   const current = simNodes.find((n) => n.stem === kinStem.value)
   if (!current || current.parent == null) return new Set()

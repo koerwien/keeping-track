@@ -1744,6 +1744,13 @@ button.chip.unwritten:focus-visible {
 
 .graph-node.root {
   border-color: #6b6b6b;
+  /* roots read as trunks: a shade of grey behind the card, while a pinned
+     root keeps its star wash */
+  background: #f1efec;
+}
+
+.graph-node.root.pinned {
+  background: var(--star-bg);
 }
 
 /* unexpanded roots read as trunks: a thicker solid edge */
@@ -1762,13 +1769,15 @@ button.chip.unwritten:focus-visible {
   box-shadow: var(--shadow-lift);
 }
 
-/* selection is independent of expansion: a strong accent ring */
+/* selection is independent of expansion: a wide ring in the node's own blue
+   (the kin blue its border already wears), so the outline, the card and its
+   neighbourhood speak one colour — a tight line plus a soft halo */
 .graph-node.selected {
-  border-color: #e8734a;
-  border-width: 2.5px;
+  border-color: var(--kin-sibling);
+  border-width: 3px;
   box-shadow:
-    0 0 0 1px #e8734a,
-    0 0 0 4px rgba(232, 115, 74, 0.28),
+    0 0 0 2px var(--kin-sibling),
+    0 0 0 9px rgba(91, 134, 201, 0.2),
     var(--shadow-lift);
 }
 
