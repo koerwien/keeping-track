@@ -7,6 +7,44 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**118. `store.py` keeps the forest's files, not its state (Tier 3, part 1)**
+`store.py` (1379 lines) was two responsibilities under one roof: the
+forest's files (paths, dash-line surgery, prose, moves, orphans, the zip)
+and the app's state — `settings.json`, the forests list, each forest's
+last position, remote, pinned stems, tree layout and preferences. The
+second half also dragged in the platform work: WSL/Windows spellings of a
+path and the OS file manager. So it split three ways:
+
+- `state.py` — `ForestState`: `_read_state`/`_write_state`, `_current`,
+  `_dir_key`, `_ensure_entry`, `get_state`/`set_state`, the preferences,
+  the remote, the emphasis and root-position writers, `set_nodes_dir`,
+  `remove_forest`, plus `PREFERENCE_DEFAULTS` and `snap_emphasis`.
+- `locations.py` — `ForestLocations`: `_wsl_distro`, `_windows_dir`,
+  `_plain_dir`, `resolve_dir`, and `open_dir` with its Explorer/PowerShell
+  focus dance.
+- `store.py` — 1379 → 941 lines: the forest's files only. `roots`,
+  `forest_payload`, `orphans`, `sweep` and `promote_orphan` stay: they
+  blindly walk the forest's files.
+
+`Store` inherits both mixins, so every public call site is unchanged; the
+seam is internal. Mixins, not composition, because the only non-public
+callers are tests (`_plain_dir`, `_read_state`, `_write_state`) — moving
+the state into a `self.state = ForestState(...)` object would churn ~35
+call sites in `main.py` for no behavioural gain. `SnapshotStore` still
+overrides `_current`, which the MRO resolves as before. `PREFERENCE_DEFAULTS`
+moved with its meaning: `main.py` imports it from `.state` (the `PUT
+/api/preferences/{key}` whitelist), and `PREFERENCE_KEYS = tuple(...)`
+already derived it rather than repeating the names.
+
+The tests that patch platform modules (`sys.platform`, `shutil.which`,
+`subprocess.Popen`, `Path`) now patch `keeping_track.locations` — the
+module that owns those calls — which is what they were reaching for.
+Backend 255 passed with the same 6 platform-specific failures as before
+the split (3 Explorer focus tests, 2 case-only-rename, 1 WSL spelling),
+proving the move is behaviour-preserving. `/api` re-checked live after a
+server restart: state, home, forest, orphans, sync status, a preference
+write and a tree-positions write all 200.
+
 **117. One home for the node page's family panel (Tier 2, part 3)**
 `NodePage.vue` (583 lines) still carried the family panel inline: the
 collapsed-until-hovered strip and its close latch, the scroll choreography

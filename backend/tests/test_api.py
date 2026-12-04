@@ -553,8 +553,8 @@ def test_open_dir_endpoint(client, monkeypatch):
         def __init__(self, args, **kwargs):
             calls.append(args)
 
-    monkeypatch.setattr("keeping_track.store.subprocess.Popen", FakePopen)
-    monkeypatch.setattr("keeping_track.store.shutil.which", lambda name: None)
+    monkeypatch.setattr("keeping_track.locations.subprocess.Popen", FakePopen)
+    monkeypatch.setattr("keeping_track.locations.shutil.which", lambda name: None)
     base = Path(client.get("/api/home").json()["nodes_dir"])
     r = client.post("/api/open-dir", json={"dir": str(base)})
     assert r.status_code == 200

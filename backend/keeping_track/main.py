@@ -17,7 +17,8 @@ from pydantic import BaseModel
 from watchfiles import awatch
 
 from . import forest, git_sync
-from .store import PREFERENCE_DEFAULTS, Store, SnapshotStore
+from .state import PREFERENCE_DEFAULTS
+from .store import Store, SnapshotStore
 
 STATUS_VOCAB = forest.STATUS_VOCABULARY
 

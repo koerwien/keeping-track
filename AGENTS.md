@@ -28,8 +28,11 @@ Single homes to extend rather than copy:
 
 - `forest.py` — the file contract: `split_content` (missing file → no
   status, empty prose), `valid_name` (the name rule), dash-line surgery.
-- `store.py` — the state model: `_current` / `_ensure_entry`, the clash
-  auto-rename loop.
+- `store.py` — the forest's files: the clash auto-rename loop.
+- `state.py` (`ForestState`) — the state model: `_current` /
+  `_ensure_entry`, the per-forest entries.
+- `locations.py` (`ForestLocations`) — a directory's platform spellings
+  (`resolve_dir`) and the OS file manager.
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 
