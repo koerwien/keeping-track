@@ -102,17 +102,24 @@ export function useTreeKeyboard({
     event.preventDefault()
   }
 
-  // Escape closes the open box (the map has no ↑ to fall back to); a
-  // collapse flushes the prose, so typing gets no free pass.
+  // Escape closes an open box (the map has no ↑ to fall back to); a
+  // collapse flushes prose and keeps selection. With nothing expanded,
+  // Escape on a selected collapsed node clears the selection.
   function onKey(event) {
     if (!visible()) return
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
     const key = event.key
 
     if (key === 'Escape') {
-      if (!expanded()) return
-      event.preventDefault()
-      onCollapse()
+      if (expanded()) {
+        event.preventDefault()
+        onCollapse()
+        return
+      }
+      if (selectedStem.value) {
+        event.preventDefault()
+        selectedStem.value = null
+      }
       return
     }
 

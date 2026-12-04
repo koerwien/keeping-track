@@ -296,7 +296,8 @@ is reused unchanged:
   - click the expanded node itself: toggle collapse;
   - clicks **inside** the box never collapse (textarea, chip, ↗);
   - Escape collapses (instead of navigating up) while a node is
-    expanded in tree mode;
+    expanded in tree mode; with nothing expanded it clears a selected
+    collapsed node;
   - switching to classic or ↗ open flushes first.
 - Box size feeds collision (`radius = max(w, h) / 2`, over-reserving
   but honest at this scale); edges get `distance = r₁ + r₂ + gap` so
@@ -350,7 +351,7 @@ is reused unchanged:
 | click chip | rotate status (never opens/collapses) |
 | right-click chip | step the status back; `todo` removes the status line |
 | click ↗ | open the classic node page |
-| Escape | collapse the expanded node, keep selection |
+| Escape | collapse the expanded node, keep selection; on a selected collapsed node, clear selection |
 | Enter | select + expand the currently selected node |
 | S | act on selected node's status chip like a left click; empty status becomes todo |
 | Shift+S | act on selected node's status chip like a right click; `todo` removes the status line |
