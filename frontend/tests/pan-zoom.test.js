@@ -8,6 +8,7 @@ import {
   FIT_MAX_ZOOM,
   MAX_ZOOM,
   MIN_ZOOM,
+  atFit,
   atFocus,
   centerOn,
   clampZoom,
@@ -153,6 +154,17 @@ describe('the already-focused check', () => {
     const drifted = { ...focused, x: focused.x + 1.5 }
     expect(atFocus(drifted, point, viewport, { centerSlop: 1 })).toBe(false)
     expect(atFocus(drifted, point, viewport, { centerSlop: 2 })).toBe(true)
+  })
+
+  it('accepts an already fitted set of boxes', () => {
+    const boxes = [
+      { x: -200, y: -100, w: 100, h: 40 },
+      { x: 300, y: 250, w: 168, h: 34 },
+    ]
+    const fitted = fitCamera(boxes, viewport)
+    expect(atFit(fitted, boxes, viewport)).toBe(true)
+    expect(atFit({ ...fitted, k: fitted.k + 0.02 }, boxes, viewport)).toBe(false)
+    expect(atFit(fitted, [], viewport)).toBe(false)
   })
 })
 

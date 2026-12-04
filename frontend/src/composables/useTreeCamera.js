@@ -5,7 +5,7 @@
 //
 // The cards and their measured boxes belong to the view; this is the camera
 // over them. usePanZoom stays the pure transform — this composes it.
-import { centerOn, revealShift, usePanZoom, wheelFactor } from './usePanZoom'
+import { atFit, centerOn, fitCamera, revealShift, usePanZoom, wheelFactor } from './usePanZoom'
 
 export function useTreeCamera({
   surface,
@@ -13,6 +13,7 @@ export function useTreeCamera({
   nodes,
   expandedStem,
   selectedStem,
+  kinStems,
   reduceMotion,
   measureBoxes,
   boxes,
@@ -111,14 +112,33 @@ export function useTreeCamera({
     focusStem(n)
   }
 
-  // the lower-right control and Space's first stroke: centre the selected
-  // node at 100 %. Returns whether there was one to centre.
-  function focusSelected() {
-    const stem = selectedStem.value
-    const n = stem && nodes.find((x) => x.stem === stem)
-    if (!n || !viewport.w) return false
-    focusStem(n)
+  // the selected node and its immediate kin (parent, children, siblings),
+  // measured; `kinStems` is owned by the view's kin computation
+  function kinBoxes() {
+    return kinStems().map((stem) => boxFor(stem)).filter(Boolean)
+  }
+
+  // the lower-right control and Space's first stroke: fit the whole kin
+  // on display, not center the selected node at 100%. Returns whether
+  // there was anything to fit.
+  function focusKin() {
+    if (!viewport.w || !viewport.h) return false
+    measureBoxes()
+    const kin = kinBoxes()
+    if (!kin.length) return false
+    animateCamera(fitCamera(kin, viewport))
     return true
+  }
+
+  // Space reads this before toggling back to whole-forest fit.
+  function kinFitted() {
+    if (!viewport.w || !viewport.h) return false
+    measureBoxes()
+    return atFit(camera.value, kinBoxes(), viewport)
+  }
+
+  function focusSelected() {
+    return focusKin()
   }
 
   // Keyboard navigation can land on a card the camera left off screen:
@@ -161,6 +181,8 @@ export function useTreeCamera({
     resetView,
     focusStem,
     focusExpanded,
+    focusKin,
+    kinFitted,
     focusSelected,
     revealStem,
     maybeFit,

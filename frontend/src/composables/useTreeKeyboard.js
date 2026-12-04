@@ -3,7 +3,6 @@
 // frames the selection. It listens on the window, so it must ignore keys
 // while the map is hidden — the node page's Escape is not the map's.
 import { onBeforeUnmount, onMounted } from 'vue'
-import { atFocus } from './usePanZoom'
 import { ownsKeys } from './useKeyboard'
 import { nextStarred } from '../graph/starred'
 
@@ -19,7 +18,8 @@ export function useTreeKeyboard({
   camera,
   viewport,
   revealStem,
-  focusStem,
+  focusKin,
+  kinFitted,
   fitView,
   onExpand,
   onCollapse,
@@ -112,22 +112,18 @@ export function useTreeKeyboard({
       return
     }
 
-    // Space reads the camera first: if the selected node already sits
-    // centred at 1:1 (within a couple of pixels and a hair of zoom), it
-    // fits the whole forest; otherwise it centres the node. With no
-    // selection there is no focus to make, so it just fits every time.
-    // Holding Space must not flicker between the two views, so a repeat
-    // is swallowed.
+    // Space reads the camera first: if kin is already fitted it fits the
+    // whole forest; otherwise it fits kin. With no selection there is no
+    // kin, so it just fits every time. Holding Space must not flicker
+    // between the two views, so a repeat is swallowed.
     if (key === ' ') {
       event.preventDefault()
       if (event.repeat) return
-      const stem = selectedStem.value
-      const node = stem && nodes.find((n) => n.stem === stem)
-      if (node && !atFocus(camera.value, { x: node.fx ?? node.x, y: node.fy ?? node.y }, viewport)) {
-        focusStem(node)
+      if (kinFitted()) {
+        fitView()
         return
       }
-      fitView()
+      if (!focusKin()) fitView()
       return
     }
 

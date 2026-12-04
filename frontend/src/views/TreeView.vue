@@ -148,6 +148,12 @@ const siblingStems = computed(() => {
       .map((n) => n.stem),
   )
 })
+// the focus fit's boxes: selected + immediate kin, no duplicates
+const kinStems = computed(() => [
+  ...new Set(
+    [kinStem.value, parentStem.value, ...childStems.value, ...siblingStems.value].filter(Boolean),
+  ),
+])
 const reduceMotion =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -166,6 +172,8 @@ const {
   resetView,
   focusStem,
   focusExpanded,
+  focusKin,
+  kinFitted,
   focusSelected,
   revealStem,
   maybeFit,
@@ -175,6 +183,7 @@ const {
   nodes: simNodes,
   expandedStem,
   selectedStem,
+  kinStems: () => kinStems.value,
   reduceMotion,
   measureBoxes,
   boxes,
@@ -480,7 +489,8 @@ const { onEditorKeydown } = useTreeKeyboard({
   camera,
   viewport,
   revealStem,
-  focusStem,
+  focusKin,
+  kinFitted,
   fitView,
   onExpand: (stem) => emit('expand', stem),
   onCollapse: () => emit('collapse'),
@@ -675,7 +685,7 @@ watch(
       >
         <button
           class="btn"
-          title="focus the selected node at 100 % — Space toggles this with the whole-forest fit"
+          title="fit the selected node, parent, children and siblings — Space toggles kin with whole-forest fit"
           :disabled="!selectedStem"
           @click.stop="focusSelected"
         >◎</button>

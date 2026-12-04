@@ -105,6 +105,23 @@ export function atFocus(
   )
 }
 
+// Already fitted: camera equals fitCamera(...) for this set of boxes.
+export function atFit(
+  camera,
+  boxes,
+  viewport,
+  opts,
+  { centerSlop = FOCUS_CENTER_SLOP, zoomSlop = FOCUS_ZOOM_SLOP } = {},
+) {
+  if (!viewport.w || !viewport.h || !boxes.length) return false
+  const target = fitCamera(boxes, viewport, opts)
+  return (
+    Math.abs(camera.k - target.k) <= zoomSlop &&
+    Math.abs(camera.x - target.x) <= centerSlop &&
+    Math.abs(camera.y - target.y) <= centerSlop
+  )
+}
+
 // The pan (screen px) that brings a box inside the viewport without
 // touching the zoom. A box already visible asks for no move, so keyboard
 // navigation only shifts the map when the focus actually left the screen.

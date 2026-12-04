@@ -408,11 +408,11 @@ one-node flow.
   touched. **Tab walks the stars** — the selection rotates through the
   pinned notes in map order, backwards with Shift+Tab, always landing
   collapsed; with no stars it stays native. The same reveal rule follows
-  a star jump. **Space checks the camera before acting** — if the selected
-  node already sits centred at 100 % (within a small pixel and zoom slop),
-  it fits the whole forest; otherwise it centres the node. With no
-  selection it only ever fits, and the lower-right target button performs
-  the same focus.
+  a star jump. **Space checks the camera before acting** — if kin is
+  already fitted (within a small pixel and zoom slop), it fits the whole
+  forest; otherwise it fits kin (selected + parent + children +
+  siblings). With no selection it only ever fits, and the lower-right
+  target button performs the same kin-fit.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the
