@@ -140,9 +140,9 @@ describe('boxes', () => {
 
 describe('sameForest', () => {
   const payload = [
-    { stem: 'a', name: 'a', parent: null, status: null, ghost: false, n_children: 1, pinned: false },
-    { stem: 'a_b', name: 'b', parent: 'a', status: 'todo', ghost: false, n_children: 0, pinned: false },
-    { stem: 'a_c', name: 'c', parent: 'a', status: null, ghost: true, n_children: 0, pinned: true },
+    { stem: 'a', name: 'a', parent: null, status: null, ghost: false, n_children: 1, n_done: 0, n_archived: 1, pinned: false },
+    { stem: 'a_b', name: 'b', parent: 'a', status: 'todo', ghost: false, n_children: 0, n_done: 0, n_archived: 0, pinned: false },
+    { stem: 'a_c', name: 'c', parent: 'a', status: null, ghost: true, n_children: 0, n_done: 2, n_archived: 0, pinned: true },
   ]
 
   it('calls a repeated payload the same forest, whatever its order', () => {
@@ -159,6 +159,8 @@ describe('sameForest', () => {
       { ghost: true },
       { parent: null },
       { n_children: 2 },
+      { n_done: 1 },
+      { n_archived: 1 },
       { pinned: true },
     ]) {
       expect(sameForest(changed(patch), payload)).toBe(false)

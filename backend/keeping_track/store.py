@@ -821,6 +821,8 @@ class Store:
         def visit(stem: str, name: str, parent: str | None, raw: str | None) -> None:
             status, prose = forest.split_content(raw)
             kids = []
+            n_done = 0
+            n_archived = 0
             for child_name in forest.child_names(prose):
                 cstem = forest.child_stem(stem, child_name)
                 key = forest.identity(cstem)
@@ -829,6 +831,12 @@ class Store:
                 seen.add(key)
                 craw = self.read_raw(cstem)
                 cstatus, _ = forest.split_content(craw)
+                # the header's bulk signals, counted preference-blind: a
+                # hidden archived child is still deletable from the map
+                if cstatus == "done":
+                    n_done += 1
+                elif cstatus == "archived":
+                    n_archived += 1
                 if hide and cstatus == "archived":
                     continue  # the view preference: off the map too
                 kids.append((cstem, child_name, craw))
@@ -842,6 +850,10 @@ class Store:
                 "hint": self._hint(prose),
                 # direct children, written or not — the visible ones
                 "n_children": len(kids),
+                # how many of them are done / archived (all of them, not
+                # just the visible): the header's bulk actions act on those
+                "n_done": n_done,
+                "n_archived": n_archived,
                 # the map's yellow star; orthogonal to status
                 "pinned": self._pinned_key(stem) in pinned,
             })

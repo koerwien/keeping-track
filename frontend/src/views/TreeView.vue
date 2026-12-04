@@ -65,6 +65,8 @@ const emit = defineEmits([
   'set-status',
   'make-todo',
   'del',
+  'archive-done',
+  'delete-archived',
   'root-positions',
   'emphasis',
 ])
@@ -91,12 +93,16 @@ watch(
 function commitEmphasis() {
   emit('emphasis', nearAmount.value)
 }
+// the selected card's payload entry — the focus slider, the kin wash and
+// the header's bulk actions all read their subject from here
+const selectedNode = computed(
+  () => simNodes.find((n) => n.stem === selectedStem.value) ?? null,
+)
 // the selected node's tree-hop distances; null when nothing is selected.
 // Kept apart from the slider so dragging it never re-walks the forest.
-const proximity = computed(() => {
-  const selected = simNodes.find((n) => n.stem === selectedStem.value)
-  return selected ? graphDistances(simNodes, selected.stem) : null
-})
+const proximity = computed(() =>
+  selectedNode.value ? graphDistances(simNodes, selectedNode.value.stem) : null,
+)
 // immediate kin of the selected (or expanded) node: parent red, children
 // green, so direction reads without tracing the edges
 const kinStem = computed(() => selectedStem.value ?? expandedStem.value)
@@ -408,6 +414,8 @@ function build(payload, { animate = false } = {}) {
         ghost: n.ghost,
         hint: n.hint,
         n_children: n.n_children,
+        n_done: n.n_done,
+        n_archived: n.n_archived,
         pinned: n.pinned,
       })
       return prev
@@ -1091,6 +1099,22 @@ watch(
             @change="commitEmphasis"
           />
         </label>
+        <!-- the classic status row's bulk actions, aimed at the selected
+             card: shown only when that node actually has such children -->
+        <span v-if="selectedNode && (selectedNode.n_done || selectedNode.n_archived)" class="node-bulk">
+          <button
+            v-if="selectedNode.n_done"
+            class="archive-done"
+            :title="`archive the done children of “${selectedNode.name}” — direct children only, no cascade down the tree`"
+            @click.stop="emit('archive-done', selectedNode.stem)"
+          >archive done ({{ selectedNode.n_done }})</button>
+          <button
+            v-if="selectedNode.n_archived"
+            class="delete-archived"
+            :title="`delete the archived children of “${selectedNode.name}” — each one's whole subtree goes with it`"
+            @click.stop="emit('delete-archived', selectedNode.stem)"
+          >delete archived ({{ selectedNode.n_archived }})</button>
+        </span>
         <div class="segmented mode-switch" role="group" aria-label="home display mode">
           <button class="seg" title="the roots as cards" @click="emit('toggle-mode')">classic</button>
           <button class="seg active" aria-pressed="true" title="the forest as a map">tree</button>

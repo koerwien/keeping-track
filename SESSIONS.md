@@ -7,6 +7,29 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**100. The map header carries the classic bulk actions, aimed at the selection**
+`archive done` and `delete archived` were node-page-only; the map now offers both beside
+the focus slider, acting on the **selected** node's direct children. The wording, the
+confirm and the endpoints were already one meaning in `useTreeActions`, so they moved to
+`bulkStatus.js` (`archiveDoneChildren`, `deleteArchivedChildren`) and the classic status
+row calls the same functions — the views only decide what to re-read (the node page
+reloads the node, the map refreshes the forest). Each button appears only when the
+selected card has such children, and the counts are **preference-blind**: the payload's
+new `n_done` / `n_archived` (store.py counts direct children by status before the
+`hide_archived` filter) let a hidden archived child still be deleted from the map. The
+delete flushes pending prose first, since it rewrites dash lines. Two stale-copy bugs
+surfaced while verifying: `build()` copies a payload node's fields onto the existing
+sim node and `sameForest()` compares them — both needed the new counts, or the buttons
+kept yesterday's numbers until a reload. Verified over CDP on a controlled forest: no
+selection → no buttons; selecting the parent shows `archive done (2)` and
+`delete archived (1)`; archive-done moves them across to `delete archived (3)` (the
+archived children are off the map but counted); the confirm names all three, and
+accepting leaves only the live child, the dash lines gone and the server's archived list
+empty; a childless card offers neither; the classic status row still shows and performs
+the same action. The header also gained a narrow-window fix — the brand keeps its name
+and the controls wrap instead of running off the right edge (620 px: no overflow, ⚙
+visible). Backend 250 passed (same 6 macOS failures); frontend 60/60.
+
 **99. v0.7.0**
 The tree map ships. Since v0.6.0 the forest became a pannable, zoomable map of cards
 (`fa62687` onward) and then grew into the place the work happens: content-sized cards

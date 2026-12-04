@@ -411,7 +411,10 @@ one-node flow.
   the payload a read; clicking a ghost
   materializes it through the existing `resolve`, as opening a ghost does
   everywhere — and so does its **unwritten chip**, the same call asked
-  for a todo (principle 4 holds).
+  for a todo (principle 4 holds). The header's **archive done** /
+  **delete archived** are the node page's own endpoints, aimed at the
+  selected node, sharing one implementation (`bulkStatus.js`) with the
+  classic status row.
 - **Nothing else moves.** Pinned notes, the orphan count and sweep, and
   the settings page stay on classic home; the map carries no counts.
   **+ child** adds a child in tree view; it does not re-parent.

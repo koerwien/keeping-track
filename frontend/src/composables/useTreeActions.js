@@ -1,4 +1,5 @@
 import { api } from '../api'
+import { archiveDoneChildren, deleteArchivedChildren } from '../bulkStatus'
 import { loud } from '../loud'
 import { nextStatus, previousStatus } from '../status'
 
@@ -126,28 +127,15 @@ export function useTreeActions({
   // status row: archive every done child in one click — direct children
   // only, no cascade down the tree
   const archiveDone = loud(async () => {
-    const { stems } = await api.archiveDone(node.value.stem)
+    const stems = await archiveDoneChildren(node.value.stem)
     if (stems.length) setNode(await api.node(node.value.stem))
   })
 
   // status row: delete every archived child — each one's whole subtree
-  // goes, so it confirms the same way a single delete does. The
-  // archived list comes from the server: the view preference may hide
-  // these children from the payloads
+  // goes, so the shared confirm names what goes with it
   const deleteArchived = loud(async () => {
-    const archived = await api.archived(node.value.stem)
-    if (!archived.length) return
-    const total = archived.reduce((sum, c) => sum + c.size, 0)
-    const rest = total - archived.length
-    const extra =
-      rest > 0
-        ? `\n\nTheir subtrees hold ${rest} more node${rest === 1 ? '' : 's'} — they go too.`
-        : ''
-    const label =
-      archived.length === 1 ? `“${archived[0].name}”` : `${archived.length} archived nodes`
-    if (!confirm(`Delete ${label}?${extra}\n\nThis cannot be undone.`)) return
-    const { deleted } = await api.deleteArchived(node.value.stem)
-    if (deleted) setNode(await api.node(node.value.stem))
+    if (await deleteArchivedChildren(node.value.stem))
+      setNode(await api.node(node.value.stem))
   })
 
   return { del, renameNode, moveToRoot, mergeIntoParent, delChild, delRoot, setStatus, rotateStatus, rotateStatusBack, archiveDone, deleteArchived, confirmDelete }

@@ -123,6 +123,8 @@ export function sameForest(next, current) {
       old.ghost === n.ghost &&
       old.hint === n.hint &&
       old.n_children === n.n_children &&
+      old.n_done === n.n_done &&
+      old.n_archived === n.n_archived &&
       old.pinned === n.pinned
     )
   })

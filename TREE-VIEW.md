@@ -209,6 +209,16 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   from untouched at 0 to the full curve at 1; it dims until a node is
   selected, since there is nothing to focus on. The curve lives in
   `graph/proximity.js` (`graphDistances`, `emphasisFor`).
+- **The header carries the classic bulk actions.** `archive done` and
+  `delete archived` sit by the focus slider and act on the **selected**
+  node's direct children — the same two operations the node page's
+  status row offers, so the wording, the confirm and the endpoints live
+  once in `bulkStatus.js` and both views call it. Each button appears
+  only when the selected node has such children (`n_done` /
+  `n_archived` on the card), and those counts are **preference-blind**:
+  an archived child hidden by `hide_archived` is still counted, and so
+  still deletable from here. Deleting flushes pending prose first — the
+  removal rewrites dash lines.
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting
   the push reconcile. A right-click steps back
@@ -317,6 +327,8 @@ is reused unchanged:
 | ← / → | move selection to previous / next sibling, cyclic, in forest order |
 | any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
 | focus slider (header) | how strongly cards and edges recede from the selected node: 0 = none, 1 = full curve |
+| archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any |
+| delete archived (header) | delete the selected node's archived children, each with its whole subtree, after a confirm; shown when it has any |
 | + / − / fit / reset | camera controls |
 
 ## 8. Frontend shape
@@ -327,6 +339,9 @@ is reused unchanged:
   header switch + ⚙. One file; a `GraphNode.vue` split waits until the
   box owns a second responsibility, not for a line count.
 - `composables/useForestGraph.js` — fetch + refresh the payload.
+- `bulkStatus.js` — the two bulk status operations on a node's direct
+  children (archive done, delete archived with its confirm), shared by
+  the classic status row and the map's header.
 - `graph/layout.js` — deterministic seeding, position merging, `ancestry`
   (depth bands + tree roots), box sizing, and the payload comparison that
   skips a no-op rebuild (pure).

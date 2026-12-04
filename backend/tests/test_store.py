@@ -1554,13 +1554,38 @@ def test_forest_payload_hides_archived_by_preference(store):
     # on by default: the archived child is off the map too
     payload = store.forest_payload()
     assert [n["stem"] for n in payload["nodes"]] == ["root", "root_live"]
-    assert next(n for n in payload["nodes"] if n["stem"] == "root")["n_children"] == 1
+    root = next(n for n in payload["nodes"] if n["stem"] == "root")
+    assert root["n_children"] == 1
+    # the header's bulk signals count the hidden child all the same
+    assert root["n_archived"] == 1
+    assert root["n_done"] == 0
 
     store.set_preference("hide_archived", False)
     payload = store.forest_payload()
     assert {n["stem"] for n in payload["nodes"]} == {
         "root", "root_live", "root_put away",
     }
+
+
+def test_forest_payload_counts_done_and_archived_children(store):
+    # the map's header offers archive-done / delete-archived for the
+    # selected node, so each card carries its direct children's counts
+    store.capture(None, "root")
+    store.capture("root", "a", "done")
+    store.capture("root", "b", "done")
+    store.capture("root", "c", "archived")
+    store.capture("root", "deep", "todo")
+
+    root = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root")
+    assert root["n_done"] == 2
+    assert root["n_archived"] == 1
+    # a childless card offers neither action
+    child = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root_deep")
+    assert (child["n_done"], child["n_archived"]) == (0, 0)
+    # grandchildren are not the node's business: counts are direct only
+    store.capture("root_deep", "leaf", "done")
+    root = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root")
+    assert root["n_done"] == 2
 
 
 def test_forest_payload_dedupes_lines_and_skips_orphans(store):

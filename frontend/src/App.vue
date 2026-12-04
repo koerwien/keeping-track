@@ -21,6 +21,7 @@ import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
 import { followMovedStem } from './graph/reparent'
 import { DEFAULT_EMPHASIS } from './graph/proximity'
+import { archiveDoneChildren, deleteArchivedChildren } from './bulkStatus'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
@@ -315,6 +316,19 @@ const addRoot = loud(async (name) => {
   await flushSave()
   await api.capture(null, title, null) // existing root capture
   await refreshForest()
+})
+
+// the map's header carries the classic status row's two bulk actions,
+// aimed at the selected node. Same shared operations, same wording; the
+// delete rewrites dash lines, so pending prose is flushed first — the
+// broadcast then re-reads the map (and any open box) on its own.
+const archiveDoneInTree = loud(async (stem) => {
+  if ((await archiveDoneChildren(stem)).length) await refreshForest()
+})
+
+const deleteArchivedInTree = loud(async (stem) => {
+  await flushSave()
+  if (await deleteArchivedChildren(stem)) await refreshForest()
 })
 
 // Ctrl/⌘-drag on the map: the moved subtree cascades to a new lineage.
@@ -639,6 +653,8 @@ onBeforeUnmount(() => {
       @set-status="setStatus"
       @make-todo="makeTodo"
       @del="delTreeNode"
+      @archive-done="archiveDoneInTree"
+      @delete-archived="deleteArchivedInTree"
       @root-positions="saveRootPositions"
       :root-positions="treeRootPositions"
       @emphasis="saveTreeEmphasis"
