@@ -5,6 +5,31 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-12-04
+
+**94. The map recedes from the selected node, and a header slider sets how much**
+Selecting a node now dims and shrinks the map away from it: undirected tree hops decide
+the step (0–1 full size, 2 → 0.92, 3 → 0.84, 4 → 0.76, 5+ and other trees → 0.70),
+with opacity falling alongside (1 → 0.55 at the floor). The selected node and its kin
+stay full size deliberately: the ring and the red/green kin borders already own the
+"near" signal, and a distance-1 card that also shrank would contradict them. The
+effect is painted only — a CSS `scale()` about each card's centre plus `opacity` — so
+the force layout, the fit, the measured content heights and every drag position stay
+put; `boxes()` never sees it. Distances are BFS over parent links, so siblings are 2
+(up and down) and another tree's nodes are absent (read as the floor); the same map is
+kept apart from the slider so dragging it never re-walks the forest. The header gains a
+session-only **focus** slider (default 0.7, 0 = off, 1 = the full curve) that lerps
+every card's step and dims itself until a node is selected. The policy lives in the new
+`graph/proximity.js` (`graphDistances`, `emphasisFor`, 11 unit tests) rather than
+growing `TreeView.vue`; keyboard arrows on the focused slider adjust it and do not move
+the map selection. Verified over CDP against a 62-node copy of the real forest: the
+slider sits in the header at 0..1; no selection paints nothing; selecting Fokus puts
+every card on the 0.7 curve (kin full, distance-2 bent, the other 17 nodes on the
+floor); selecting moves no card's centre or size; 0 restores every card; 1 matches the
+full curve exactly; the slider's own ArrowLeft moves it to 0.95 while selection stays;
+a background click clears and restores; and the expanded box stays 340×270 at scale 1
+with its editor open.
+
 ## 2026-12-03
 
 **93. The map's cards are content-sized: the chip stays inside, no dead space below**

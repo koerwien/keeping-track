@@ -23,6 +23,7 @@ import {
   sameForest,
 } from '../graph/layout'
 import { forceTreeRepel } from '../graph/forces'
+import { emphasisFor, graphDistances } from '../graph/proximity'
 import { canReparent } from '../graph/reparent'
 import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
@@ -67,6 +68,16 @@ const expandedStem = computed(() => props.expanded?.stem ?? null)
 // selection is separate from expansion: a click selects, a click on the
 // selected node toggles expansion, and a double-click selects + expands
 const selectedStem = ref(null)
+// how strongly the map recedes away from the selected node (0 = none).
+// Session-only: the header slider tunes it, and it only bites while
+// something is selected.
+const nearAmount = ref(0.7)
+// the selected node's tree-hop distances; null when nothing is selected.
+// Kept apart from the slider so dragging it never re-walks the forest.
+const proximity = computed(() => {
+  const selected = simNodes.find((n) => n.stem === selectedStem.value)
+  return selected ? graphDistances(simNodes, selected.stem) : null
+})
 // immediate kin of the selected (or expanded) node: parent red, children
 // green, so direction reads without tracing the edges
 const kinStem = computed(() => selectedStem.value ?? expandedStem.value)
@@ -292,6 +303,14 @@ function nodeStyle(n) {
     minHeight: `${COLLAPSED_SIZE.h}px`,
   }
   if (n.stem === expandedStem.value) style.height = `${size.h}px`
+  // proximity is painted by CSS: a transform scale and an opacity, never
+  // a layout change — the simulation, the fit and the measured boxes stay
+  // exactly where they were, so nothing drifts while you navigate
+  if (proximity.value) {
+    const e = emphasisFor(proximity.value.get(n.stem) ?? Infinity, nearAmount.value)
+    style['--near-scale'] = `${e.scale}`
+    style['--near-opacity'] = `${e.opacity}`
+  }
   return style
 }
 
@@ -994,6 +1013,24 @@ watch(
           title="add a root node"
           @click.stop="openAddRoot"
         >+</button>
+        <label
+          class="near-control"
+          :class="{ idle: !proximity }"
+          :title="proximity
+            ? 'how strongly cards recede away from the selected node'
+            : 'select a node to highlight its neighbourhood'"
+        >
+          <span class="near-label" aria-hidden="true">focus</span>
+          <input
+            v-model.number="nearAmount"
+            class="near-range"
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            aria-label="how strongly cards recede away from the selected node"
+          />
+        </label>
         <div class="segmented mode-switch" role="group" aria-label="home display mode">
           <button class="seg" title="the roots as cards" @click="emit('toggle-mode')">classic</button>
           <button class="seg active" aria-pressed="true" title="the forest as a map">tree</button>

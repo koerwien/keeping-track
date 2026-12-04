@@ -195,6 +195,17 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   faint red wash, its immediate children green ones — direction at a
   glance, without tracing every edge. One level only, and color marks
   relation, never status: the dot and chip keep that job.
+- **The map recedes away from the selected node.** Distance is
+  undirected tree hops: the selected node and its kin (0–1) stay full
+  size; from 2 hops outward cards shrink and fade, with a floor from 5
+  hops on and for nodes in another tree (no path over parent links).
+  The effect is **painted only** — a scale about each card's centre plus
+  an opacity — so the simulation, the fit, the measured boxes and the
+  drag positions never move, and nothing drifts while the selection
+  changes. A **focus slider** in the header (session-only, default 0.7)
+  lerps every card from untouched at 0 to the full curve at 1; it dims
+  until a node is selected, since there is nothing to focus on. The
+  curve lives in `graph/proximity.js` (`graphDistances`, `emphasisFor`).
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting
   the push reconcile. A right-click steps back
@@ -295,6 +306,7 @@ is reused unchanged:
 | ↑ | move selection to parent |
 | ↓ | move selection to first child in forest order |
 | ← / → | move selection to previous / next sibling, cyclic, in forest order |
+| focus slider (header) | how strongly cards recede from the selected node: 0 = none, 1 = full curve |
 | + / − / fit / reset | camera controls |
 
 ## 8. Frontend shape
@@ -310,6 +322,8 @@ is reused unchanged:
   skips a no-op rebuild (pure).
 - `graph/forces.js` — the cross-tree repulsion (a pure d3 force; the
   alpha scaling and pairwise push are tested).
+- `graph/proximity.js` — tree-hop distances from the selected node and
+  the scale/opacity curve the header slider lerps (pure, tested).
 - `composables/usePanZoom.js` — transform state and math (pure helpers
   + reactive camera).
 - `App.vue` — the `'tree'` branch, flush wiring, `tree_view` toggle,

@@ -1177,6 +1177,40 @@ button.chip.unwritten:focus-visible {
   background: #f3efe8;
 }
 
+/* the focus slider: how strongly the map recedes from the selected node.
+   Dimmed (but still draggable) until a node is selected — at no selection
+   there is nothing to focus on. */
+.near-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: opacity 0.15s ease;
+}
+
+.near-control.idle {
+  opacity: 0.5;
+}
+
+.near-range {
+  width: 104px;
+  accent-color: #e8734a; /* the selection ring's accent */
+  cursor: pointer;
+}
+
+@media (max-width: 620px) {
+  .near-label {
+    display: none;
+  }
+  .near-range {
+    width: 84px;
+  }
+}
+
 .tree-view {
   position: fixed;
   inset: 0;
@@ -1251,7 +1285,9 @@ button.chip.unwritten:focus-visible {
 
 .graph-node {
   position: absolute;
-  transform: translate(-50%, -50%);
+  /* the translate centres the card on its simulation point; the scale is
+     the proximity emphasis, painted about that same centre */
+  transform: translate(-50%, -50%) scale(var(--near-scale, 1));
   display: flex;
   flex-direction: column;
   /* the card is as tall as its content — name, hint, chip, padding — and
@@ -1264,9 +1300,20 @@ button.chip.unwritten:focus-visible {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--shadow);
+  opacity: var(--near-opacity, 1);
   cursor: grab;
   user-select: none;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-node {
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  }
 }
 
 .graph-node.expanded {
