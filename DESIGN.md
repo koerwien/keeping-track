@@ -404,7 +404,10 @@ one-node flow.
   cyclic siblings), and the camera follows only when the walk leaves the
   screen: a wholly off-screen target glides to the middle, a clipped one
   is nudged clear, a visible one moves nothing, and the zoom is never
-  touched.
+  touched. **Tab walks the stars** — the selection rotates through the
+  pinned notes in map order, backwards with Shift+Tab, always landing
+  collapsed; with no stars it stays native. The same reveal rule follows
+  a star jump.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the

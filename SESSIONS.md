@@ -7,6 +7,26 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**103. Tab walks the map's starred notes**
+Tab on the tree map now jumps the selection through the **pinned notes** in the map's
+own payload order (Tab forward, Shift+Tab backward, cyclic). The rotation is one pure
+function, `nextStarred(stems, current, direction)` in `graph/starred.js`: no star
+selected (or a non-star selected) starts at the first star forward / the last one
+backward, and a single star stays put. The view feeds it `simNodes.filter(n =>
+n.pinned)`, not the home pinned list's manual order — the payload carries only a
+`pinned` flag. Each jump reuses `moveKeyboardSelection`, so it collapses any open box
+and glides an off-screen target into view exactly like the arrows; when the target is
+the box that is already open (the one-star case), the view emits the collapse itself.
+Because expanding a note focuses its prose textarea, that editor hands Tab to the star
+walk while every other input (rename, add child, the slider) keeps native Tab; with no
+stars at all, Tab is not captured. Known trade-off, recorded in TREE-VIEW.md: while
+stars exist, keyboard-only users cannot Tab to the header controls. Verified over CDP
+against a forest copy with the real five pins: no-selection and non-star starts, both
+directions, a full cycle, expansion collapsing, the prose-editor path, a flung-away
+star gliding back into view (card centre off screen at x ≈ −1075 → on screen at
+x ≈ 703 after Tab), the lone-star collapse, and no-star Tab staying native — **19/19
+checks**. Frontend 67/67 (five new `nextStarred` tests), backend untouched.
+
 **102. The focus slider starts in the middle, and its five stops are visible**
 The default drops from the fourth stop (0.75) to the middle one (**0.5**): a visible
 focus that leaves the map readable. Both homes move together —

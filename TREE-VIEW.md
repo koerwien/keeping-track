@@ -303,6 +303,15 @@ is reused unchanged:
   clear, and a target already in view moves nothing. Revealing never
   re-zooms, so the map's scale stays the user's (`revealShift` in
   `usePanZoom.js`).
+- **Tab walks the stars** — Tab selects the next pinned note, Shift+Tab
+  the previous one, in the map's payload order and cyclic. It works from
+  any state: with nothing selected it starts at the first star (Shift+Tab
+  at the last), from a non-star it also starts at the first, and it always
+  lands collapsed — an open box closes even when the target is the open
+  node itself. The expanded prose editor is the one input that hands Tab
+  to the map (expanding focuses it); other inputs keep their native Tab.
+  With no stars, Tab is left alone. The rotation is `nextStarred` in
+  `graph/starred.js` (pure, tested).
 
 ## 7. Interaction reference
 
@@ -325,6 +334,8 @@ is reused unchanged:
 | click ↗ | open the classic node page |
 | Escape | collapse the expanded node, keep selection |
 | Enter | select + expand the currently selected node |
+| Tab | select the next starred (pinned) note in map order, collapsed; starts at the first star from nothing or a non-star, wraps cyclically |
+| Shift+Tab | the same walk backwards: starts at the last star, wraps cyclically |
 | ↑ | move selection to parent |
 | ↓ | move selection to first child in forest order |
 | ← / → | move selection to previous / next sibling, cyclic, in forest order |
@@ -352,6 +363,8 @@ is reused unchanged:
   alpha scaling and pairwise push are tested).
 - `graph/proximity.js` — tree-hop distances from the selected node and
   the scale/opacity curve the header slider lerps (pure, tested).
+- `graph/starred.js` — Tab's rotation through the pinned notes: the next
+  star in map order, either way, cyclically (pure, tested).
 - `composables/usePanZoom.js` — transform state and math (pure helpers
   + reactive camera).
 - `App.vue` — the `'tree'` branch, flush wiring, `tree_view` toggle,
@@ -413,11 +426,13 @@ Each step committed on the branch; the finished branch merged to
 - Search, filtering, minimap, cross-tree status views.
 - Persisting camera or node positions in `settings.json`: view state
   stays disposable and session-only.
-- Canvas/WebGL; keyboard navigation of the map; arrow-key walking
-  between nodes.
+- Canvas/WebGL; a full keyboard story for the header controls (Tab is
+  spent on the star walk while stars exist).
 
 ## 12. Open questions
 
 - Should the expanded box later grow the segmented control and the bulk
   buttons, or does the ↗ node page remain the only place for them?
 - Does the map need a keyboard story (Tab across nodes, Enter expand)?
+  Arrows, Enter and the Tab star walk answer the map itself; the header's
+  controls still need the mouse, since Tab is spoken for.

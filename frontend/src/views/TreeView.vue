@@ -30,6 +30,7 @@ import {
   graphDistances,
 } from '../graph/proximity'
 import { canReparent } from '../graph/reparent'
+import { nextStarred } from '../graph/starred'
 import {
   centerOn,
   movedBeyond,
@@ -85,6 +86,9 @@ const expandedStem = computed(() => props.expanded?.stem ?? null)
 // selection is separate from expansion: a click selects, a click on the
 // selected node toggles expansion, and a double-click selects + expands
 const selectedStem = ref(null)
+// Tab's walk: the stars in the map's own payload order. The payload carries
+// only a `pinned` flag, so this is the one order both directions share.
+const pinnedStems = computed(() => simNodes.filter((n) => n.pinned).map((n) => n.stem))
 // how strongly the map recedes away from the selected node (0 = none).
 // The parent owns the persisted value; the local copy keeps dragging
 // smooth, and a commit on release writes it back to this forest.
@@ -960,8 +964,10 @@ function onNodeDoubleClick(n, event) {
 
 // Keyboard navigation reuses selection: arrows move `selectedStem` in
 // forest order (parent / first child / cyclic siblings), Enter opens,
-// Escape closes. Keystrokes inside editable controls are left alone,
-// except Escape still collapses; Ctrl/⌘/Alt combos are not hijacked.
+// Escape closes, and Tab / Shift+Tab rotate through the starred notes.
+// Keystrokes inside editable controls are left alone, except Escape still
+// collapses and the prose editor hands Tab to the star walk; Ctrl/⌘/Alt
+// combos are not hijacked.
 const KEYBOARD_ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 
 function currentKeyboardStem() {
@@ -994,6 +1000,29 @@ function moveKeyboardSelection(target) {
   revealStem(target)
 }
 
+// Tab's star jump: rotate to the next/previous pinned note, always landing
+// collapsed. Returns whether a star was there to land on. The prose editor
+// handles Tab through this too, since expanding a note focuses its textarea.
+function rotateStar(direction) {
+  const target = nextStarred(pinnedStems.value, selectedStem.value, direction)
+  if (!target) return false
+  // moveKeyboardSelection keeps an open box when it is the target itself;
+  // Tab closes it anyway, so the star it lands on is always collapsed
+  if (expandedStem.value === target) emit('collapse')
+  moveKeyboardSelection(target)
+  return true
+}
+
+// Tab in the prose editor is the map's star jump, not a focus move; the
+// other keys fall through to the window handler, whose editable guard
+// leaves them to the editor.
+function onEditorKeydown(event) {
+  if (event.key !== 'Tab') return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+  if (!rotateStar(event.shiftKey ? -1 : 1)) return
+  event.preventDefault()
+}
+
 // Escape closes the open box (the map has no ↑ to fall back to); a
 // collapse flushes the prose, so typing gets no free pass. The handler
 // listens on the window, so it must ignore keys while the map is hidden
@@ -1020,6 +1049,15 @@ function onKey(event) {
     event.preventDefault()
     selectedStem.value = stem
     if (expandedStem.value !== stem) emit('expand', stem)
+    return
+  }
+
+  // Tab is the star jump list: rotate the selection through the pinned
+  // notes in map order, always landing collapsed. With no stars there is
+  // nothing to walk, so Tab keeps its native focus move.
+  if (key === 'Tab') {
+    if (!rotateStar(event.shiftKey ? -1 : 1)) return
+    event.preventDefault()
     return
   }
 
@@ -1274,6 +1312,7 @@ watch(
             @click.stop
             @pointerdown.stop
             @wheel.stop
+            @keydown="onEditorKeydown"
           ></textarea>
 
           <div
