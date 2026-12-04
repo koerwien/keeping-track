@@ -7,6 +7,27 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**104. Space toggles a node's 1:1 focus with the whole-forest fit**
+Space on the tree map now alternates between two cameras: with a node selected, the
+first press centres it at **100 %** (`centerOn(point, viewport, 1)`, the same move that
+opening a box makes) and the next fits the whole forest; subsequent presses toggle the
+same way. With **no selection** there is no focus to toggle, so every press simply
+fits — the second stroke changes nothing. The lower-right controls gained a matching
+**focus selected** button (the ◎ target): it does the same centring, is disabled while
+nothing is selected, and arms the same toggle. The toggle's memory is `focusedStem`,
+set by any 1:1 focus — Space, the button, or expanding/returning to an open box — and
+cleared by every user camera move (pan, wheel/zoom, fit, reset, a reveal that has to
+shift, a completed card drag); direct moves also cancel an in-flight glide so the two
+cannot fight over the camera. Focus and fit share the existing `fitView` / `centerOn`
+paths, and the Space branch sits behind the editable guard, so the prose editor keeps
+Space as typing. Verified over CDP against a six-node forest: no-selection fits are
+byte-identical across presses, Space centres the selection at `k = 1` with the card
+centre 0.01 px from the viewport centre, the next press restores the fit zoom
+(`k = 1.311`), a third focuses again, a wheel zoom makes the following Space focus
+(rather than fit), selecting another node focuses that node, the button focuses and
+arms the toggle, clearing the selection disables it, and Space in the open prose editor
+is not prevented — **18/18 checks**. Frontend 67/67; backend untouched.
+
 **103. Tab walks the map's starred notes**
 Tab on the tree map now jumps the selection through the **pinned notes** in the map's
 own payload order (Tab forward, Shift+Tab backward, cyclic). The rotation is one pure

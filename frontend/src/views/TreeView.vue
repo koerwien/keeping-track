@@ -86,6 +86,9 @@ const expandedStem = computed(() => props.expanded?.stem ?? null)
 // selection is separate from expansion: a click selects, a click on the
 // selected node toggles expansion, and a double-click selects + expands
 const selectedStem = ref(null)
+// the node the camera last centred at 1:1, if any: Space toggles from this
+// focus out to the whole-forest fit, and any user camera move drops it
+const focusedStem = ref(null)
 // Tab's walk: the stars in the map's own payload order. The payload carries
 // only a `pinned` flag, so this is the one order both directions share.
 const pinnedStems = computed(() => simNodes.filter((n) => n.pinned).map((n) => n.stem))
@@ -126,7 +129,22 @@ const childStems = computed(
 )
 const panning = ref(false)
 
-const { camera, pan, zoomAtPoint, fit, center, set: setCamera } = usePanZoom()
+const { camera, pan: panCamera, zoomAtPoint: zoomCamera, fit, center, set: setCamera } = usePanZoom()
+
+// A camera move the user makes drops the remembered 1:1 focus: the next
+// Space starts from "focus the selection" again instead of fitting. Direct
+// moves also stop an in-flight glide so the two cannot fight over the camera.
+function pan(dx, dy) {
+  cancelAnimationFrame(cameraRaf)
+  focusedStem.value = null
+  panCamera(dx, dy)
+}
+
+function zoomAtPoint(point, factor) {
+  cancelAnimationFrame(cameraRaf)
+  focusedStem.value = null
+  zoomCamera(point, factor)
+}
 
 const reduceMotion =
   typeof window !== 'undefined' &&
@@ -665,6 +683,7 @@ function endNodeDrag(event, cancelled = false) {
   stopEdgePan()
   clearReparent()
   if (!moved) return
+  focusedStem.value = null // the card left the camera's centre
 
   if (didReparent) {
     // the refreshed forest rebuilds this branch under its new parent
@@ -784,6 +803,8 @@ function zoomBy(factor) {
 }
 
 function fitView() {
+  cancelAnimationFrame(cameraRaf)
+  focusedStem.value = null
   fitted = true
   measureBoxes()
   fit(boxes(), viewport)
@@ -791,6 +812,8 @@ function fitView() {
 
 // reset: back to 100 %, centred on the forest — not the fit's zoom-out
 function resetView() {
+  cancelAnimationFrame(cameraRaf)
+  focusedStem.value = null
   measureBoxes()
   const all = boxes()
   if (!all.length) return
@@ -826,6 +849,13 @@ function animateCamera(target, ms = 260) {
   cameraRaf = requestAnimationFrame(step)
 }
 
+// centre a node at 100 % and remember it as the camera's focus, so Space
+// can zoom out from here on its next stroke
+function focusStem(node) {
+  focusedStem.value = node.stem
+  animateCamera(centerOn({ x: node.fx ?? node.x, y: node.fy ?? node.y }, viewport, 1))
+}
+
 // centre the open box at 100 % — also on return from classic, where the
 // box was already open and the expansion watcher did not re-fire
 function focusExpanded() {
@@ -834,7 +864,17 @@ function focusExpanded() {
   if (!n || !viewport.w) return
   if (n.fx == null) n.fx = n.x
   if (n.fy == null) n.fy = n.y
-  animateCamera(centerOn({ x: n.fx, y: n.fy }, viewport, 1))
+  focusStem(n)
+}
+
+// the lower-right control and Space's first stroke: centre the selected
+// node at 100 %. Returns whether there was one to centre.
+function focusSelected() {
+  const stem = selectedStem.value
+  const n = stem && simNodes.find((x) => x.stem === stem)
+  if (!n || !viewport.w) return false
+  focusStem(n)
+  return true
 }
 
 // Keyboard navigation can land on a card the camera left off screen:
@@ -855,6 +895,7 @@ function revealStem(stem) {
   }
   const shift = revealShift(camera.value, box, viewport)
   if (!shift) return
+  focusedStem.value = null
   animateCamera({
     x: camera.value.x + shift.dx,
     y: camera.value.y + shift.dy,
@@ -964,7 +1005,8 @@ function onNodeDoubleClick(n, event) {
 
 // Keyboard navigation reuses selection: arrows move `selectedStem` in
 // forest order (parent / first child / cyclic siblings), Enter opens,
-// Escape closes, and Tab / Shift+Tab rotate through the starred notes.
+// Escape closes, Tab / Shift+Tab rotate through the starred notes, and
+// Space toggles the selected node's focus with the whole-forest fit.
 // Keystrokes inside editable controls are left alone, except Escape still
 // collapses and the prose editor hands Tab to the star walk; Ctrl/⌘/Alt
 // combos are not hijacked.
@@ -1058,6 +1100,18 @@ function onKey(event) {
   if (key === 'Tab') {
     if (!rotateStar(event.shiftKey ? -1 : 1)) return
     event.preventDefault()
+    return
+  }
+
+  // Space toggles the selected node's 1:1 focus with the whole-forest fit:
+  // one stroke centres it, the next zooms out. With no selection there is
+  // no focus to toggle, so it just fits — every stroke. Holding Space must
+  // not flicker between the two views, so a repeat is swallowed.
+  if (key === ' ') {
+    event.preventDefault()
+    if (event.repeat) return
+    if (selectedStem.value && focusedStem.value !== selectedStem.value && focusSelected()) return
+    fitView()
     return
   }
 
@@ -1351,6 +1405,12 @@ watch(
         @pointerup.stop
         @dblclick.stop
       >
+        <button
+          class="btn"
+          title="focus the selected node at 100 % — Space toggles this with the whole-forest fit"
+          :disabled="!selectedStem"
+          @click.stop="focusSelected"
+        >◎</button>
         <button class="btn" title="fit the whole forest" @click.stop="fitView">⤢</button>
         <button class="btn" title="zoom in" @click.stop="zoomBy(1.25)">+</button>
         <button class="btn" title="zoom out" @click.stop="zoomBy(0.8)">−</button>

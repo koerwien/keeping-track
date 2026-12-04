@@ -1704,6 +1704,17 @@ button.chip.unwritten:focus-visible {
   font-size: 15px;
 }
 
+/* the focus button needs a selection to aim at; a disabled map tool sits
+   flat and quiet instead of lifting under the pointer */
+.tree-controls .btn:disabled,
+.tree-controls .btn:disabled:hover {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  box-shadow: var(--shadow);
+  border-color: var(--line);
+}
+
 .tree-empty {
   position: absolute;
   inset: 0;

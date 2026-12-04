@@ -368,9 +368,9 @@ one-node flow.
   one root's subtree from mingling with another's. Pinned notes take the
   home pinned section's warm wash, with a yellow ★ in the lower-right
   corner (not while expanded). Background drag pans;
-  the wheel (or trackpad pinch) zooms at the cursor; fit / + / − / 1:1
-  are the controls. **A card reads like a classic card**: its name, the
-  hint — three lines, exactly the classic cards' excerpt, with the full
+  the wheel (or trackpad pinch) zooms at the cursor; fit / focus selected /
+  + / − / 1:1 are the controls. **A card reads like a classic card**: its
+  name, the hint — three lines, exactly the classic cards' excerpt, with the full
   text as the card's title — and the chip. The card is content-sized: a
   190px width and a 48px floor, and the browser grows it to hold the
   name, hint and chip, so the chip never spills past the border and a
@@ -407,7 +407,10 @@ one-node flow.
   touched. **Tab walks the stars** — the selection rotates through the
   pinned notes in map order, backwards with Shift+Tab, always landing
   collapsed; with no stars it stays native. The same reveal rule follows
-  a star jump.
+  a star jump. **Space toggles the selected node's focus with the whole
+  forest** — one press centres it at 100 % (the lower-right target button
+  does the same), the next fits; with no selection it only ever fits, and
+  a user camera move re-arms the focus.
 - **No new write paths.** The chip is the existing status `PATCH`, the
   editor the existing prose save, **+ child** the existing `POST
   /api/capture`, **✕** the existing `DELETE /api/node/{stem}` with the
