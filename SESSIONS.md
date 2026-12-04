@@ -7,6 +7,51 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**126. The store tests split by operation (Tier 3, part 8)**
+`test_store.py` was 1718 lines and 129 tests: capture, rename, move,
+merge, prose saves, status, children counts, forests, platform paths,
+pins and the tree payload, all in one file with a `store` fixture at
+the top. It becomes thirteen files, one per operation:
+
+| test file | tests | lines | what it covers |
+| --- | --: | --: | --- |
+| `test_store_nodes.py` | 16 | 180 | capture, read a node, resolve, delete (+ size, orphans) |
+| `test_store_rename.py` | 7 | 79 | the filename cascade and the parent's dash line |
+| `test_store_move.py` | 10 | 118 | re-parenting, root moves, cycles, clashes |
+| `test_store_merge.py` | 13 | 155 | dissolve into the parent, verbose form, refusals |
+| `test_store_names.py` | 14 | 189 | the name rule, case, illegal chars, WSL spelling |
+| `test_store_prose.py` | 16 | 209 | dash-line edits as renames, ghosts, todos, removals |
+| `test_store_status.py` | 9 | 112 | set status, archive/delete sweeps, hide-archived view |
+| `test_store_children.py` | 9 | 130 | hints, counts, dots, archived peek, the save diff |
+| `test_store_forests.py` | 12 | 146 | roots, the forests list, positions, migration, remove |
+| `test_store_preferences.py` | 4 | 65 | hide-archived, capture-todo, child panel, emphasis |
+| `test_store_platform.py` | 8 | 186 | WSL/Windows spellings and the file manager |
+| `test_store_pinned.py` | 4 | 61 | pin toggle, order, renames and deletes |
+| `test_store_payload.py` | 7 | 112 | the tree map's payload |
+
+The `store` fixture moved to `tests/conftest.py`, the one home every
+store test builds on; the split itself is mechanical — each test block
+(decorators included) is copied verbatim, and each file opens with a
+charter line. Imports are per file: `test_store_preferences.py` needed
+`Store` for its fresh-store check, the others only `pytest`, `forest`,
+`os`/`Path` where they use them.
+
+The first cut looked plausible in counts but every file was garbage: I
+had written `ordered = sorted(starts)` — the test *names* alphabetized,
+not their line numbers — so each block ran from its start to the
+next-alphabetical test's line. The sandbox run caught it before the repo
+was touched (`test_store_nodes.py` came out 5750 lines for 16 tests).
+The corrected cut splits cleanly; the first pytest run then found one
+missing import (`Store` in the preferences test, which builds a fresh
+store).
+
+Proof: parsing both the old file and the thirteen new ones and
+comparing name → block text gives 129 tests on each side, the same
+names, and **every body byte-identical**. Backend `pytest -q`: 255
+passed, the same 6 known platform failures (3 `open_dir`, the two
+case-only rename tests, `resolve_dir`). AGENTS.md gains the fixture's
+home and the test layout.
+
 **125. One stylesheet per surface (Tier 3, part 7)**
 `style.css` was 1835 lines holding every surface in the app: the
 palette and shell, the shared buttons and overflow menu, the classic
