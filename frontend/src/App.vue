@@ -225,7 +225,7 @@ const reorderPinned = loud(async (ordered) => {
 })
 
 // --- keyboard controls: navigation when nothing is being typed ---
-// (the arrow keys are NodePage's — see the panel keys there)
+// (the arrow keys are the node page's family panel — useFamilyPanel)
 useKeyboard({
   view,
   node,

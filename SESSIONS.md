@@ -7,6 +7,38 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**117. One home for the node page's family panel (Tier 2, part 3)**
+`NodePage.vue` (583 lines) still carried the family panel inline: the
+collapsed-until-hovered strip and its close latch, the scroll choreography
+that reveals the capture when the panel opens (after the 0.18s grid
+transition) and puts the prose back when it closes, the keyboard walk over
+the cards, and the archived peek with its reload-on-un-archive. That is one
+concern — the panel — so it now lives in `useFamilyPanel`, and `NodePage`
+drops to 342 lines of template plus the menu, the status row and the prose
+drop target.
+
+The walk's arithmetic moved to `src/familyWalk.js` — `groupCards` (a
+wrapping grid's visual rows), `verticalStep` (keep the column, clamp it to a
+shorter row, leave the list from the top, stay at the bottom) and
+`horizontalStep` (wrap, and start at the first card from either key). It is
+pure, so it is the part tests can pin without a DOM; the composable is the
+DOM and the state around it.
+
+Two subtle behaviours were kept deliberately, not simplified away: the
+vertical walk starts from the **focused** card (a chip rotate focuses its
+card without touching the walked index), while ←/→ and ⏎ use the walked
+index. The panel is opened by drag without the reveal scroll, because the
+pointer is committed to its drop.
+
+Frontend 131/131 (16 new `familyWalk` tests; dropping the column clamp fails
+two of them, dropping the top-edge exit fails the first-row test). Over CDP
+16/16 on a temp forest: collapsed at start, hover opens, ↑ closes before it
+navigates and a closed ↑ navigates, ArrowDown opens on the first card, → then
+⏎ lands on that child, the peek names and lists the archived card, the
+capture box adds a child, and the pinned-open preference turns ↑ into
+navigation. The same script on the pre-refactor bundle is also 16/16 —
+behaviour preserved, as a pure move should be.
+
 **116. A saved position never outlives its note**
 The app reopens where you were: `last_position` is opened on mount, after a
 forest switch, and when another tab navigates. Opening a missing stem

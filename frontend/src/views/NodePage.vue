@@ -1,10 +1,8 @@
 <script setup>
 // the node page: the crumbs, the status, the prose, and the subnodes
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, toRef } from 'vue'
 import NodeCard from '../NodeCard.vue'
-import { api } from '../api'
-import { loud } from '../loud'
-import { editableTarget, isEditable } from '../composables/useKeyboard'
+import { useFamilyPanel } from '../composables/useFamilyPanel'
 import { STATUS_ORDER } from '../status'
 
 const props = defineProps({
@@ -52,57 +50,30 @@ const archivedCount = computed(() => props.node.n_archived)
 // nothing to merge, so the menu item stays hidden until there is prose
 const canMerge = computed(() => Boolean(props.node.parent && props.node.prose.trim()))
 
-// the family panel: collapsed until the strip is hovered, clicked, or
-// dragged over — mouseenter never fires mid-drag, so dragenter opens it
-// too. Moving the mouse out of the zone (back above the dot hint)
-// collapses it again — but never while the capture box holds the focus,
-// or typing would yank it away mid-sentence. Click-granted card focus
-// (a chip rotate) does not count: a click inside the panel is not typing.
-// With the preference on, none of that applies: it starts open, never
-// collapses, and ↑ navigates instead of closing it first.
-const familyOpen = ref(props.childPanelAlwaysOpen)
+// the family panel's open/close, keyboard walk, scroll and archived peek are
+// one concern; useFamilyPanel owns them (familyWalk.js holds the walk's math)
 const panel = ref(null)
 const proseWrap = ref(null)
-
-// the family panel's scroll: opening must reveal the panel's bottom —
-// the capture input sits below the fold once the prose is tall — and
-// closing must put the whole prose back in view. The browser clamps
-// the scroll when the page shrinks, but never scrolls to the prose,
-// and never scrolls for the panel's growth. Both scrolls only run when
-// there is something to gain. A drag that opens the panel scrolls
-// nothing: the pointer is committed to its drop, and moving the page
-// under it would move the drop targets.
-
-// the reveal: the panel opens over 0.18s, so the capture's true bottom
-// is only known once the grid transition ends — the scroll waits for
-// it. A quick close before the timer fires scrolls nothing.
-function revealCapture() {
-  setTimeout(() => {
-    if (!familyOpen.value || !panel.value) return
-    const rect = panel.value.getBoundingClientRect()
-    const target = rect.bottom + window.scrollY + 24 - window.innerHeight
-    if (target > window.scrollY) {
-      scrollTo(target)
-    }
-  }, 200)
-}
-
-// the restore: the prose never moves when the panel collapses, so the
-// target is known at once — the prose's top, back inside the viewport.
-function restoreProse() {
-  if (!proseWrap.value) return
-  const rect = proseWrap.value.getBoundingClientRect()
-  const target = rect.top + window.scrollY - 12
-  if (target < window.scrollY) {
-    scrollTo(target)
-  }
-}
-
-// smooth, unless the user asked for reduced motion
-function scrollTo(top) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
-}
+const {
+  familyOpen,
+  peekOpen,
+  archived,
+  showPeek,
+  openFamily,
+  openByDrag,
+  onStripEnter,
+  onZoneLeave,
+  onUpClick,
+  togglePeek,
+} = useFamilyPanel({
+  node: toRef(props, 'node'),
+  hideArchived: toRef(props, 'hideArchived'),
+  alwaysOpen: toRef(props, 'childPanelAlwaysOpen'),
+  panel,
+  proseWrap,
+  openNode: (stem) => emit('open', stem),
+  up: () => emit('up'),
+})
 
 // the node menu: the top-right buttons collapsed behind a ⋯ icon —
 // hover opens, leaving the menu closes
@@ -112,222 +83,10 @@ function onMenuLeave() {
   menuOpen.value = false
 }
 
-// the ↑ button: a deliberate close first — only a closed panel navigates
-// (Escape navigates regardless). The close wins over the hover: after
-// it, the strip's mouseenter is ignored until the mouse leaves the
-// zone — Chrome re-fires mouseenter when the layout reflows under a
-// stationary cursor, which would undo the close. With the always-open
-// preference there is no first click: ↑ navigates straight away.
-const closeLatch = ref(false)
-
-function upFromPanel() {
-  selected.value = -1
-  if (props.childPanelAlwaysOpen) {
-    emit('up')
-  } else {
-    familyOpen.value = false
-    closeLatch.value = true
-    restoreProse()
-  }
-}
-
-function onUpClick() {
-  if (familyOpen.value) upFromPanel()
-  else emit('up')
-}
-
-// opening the panel by hand — hover or the strip button — also reveals
-// the capture; a drag that opens it does not
-function openFamily() {
-  if (familyOpen.value) return
-  familyOpen.value = true
-  revealCapture()
-}
-
-function onStripEnter() {
-  if (closeLatch.value) return
-  openFamily()
-}
-
-function onZoneLeave() {
-  closeLatch.value = false // the mouse left: the hover may open again
-  if (props.childPanelAlwaysOpen) return
-  // only typing holds the panel open — click-granted card focus (a chip
-  // rotate focuses the card's li) must not pin it
-  const ae = document.activeElement
-  if (isEditable(ae) && panel.value?.contains(ae)) return
-  const wasOpen = familyOpen.value
-  familyOpen.value = false
-  selected.value = -1
-  if (wasOpen) restoreProse()
-}
-
-// the panel's keys: closed, ArrowDown opens it and ArrowUp navigates;
-// open, ArrowLeft/ArrowRight walk the cards (real focus, wrapping),
-// ArrowUp/ArrowDown move a row up or down (up from the first row closes,
-// or navigates when the panel is pinned open), Enter navigates to the
-// selection — nothing happens while an editable element has the focus
-const selected = ref(-1) // the walked card's index, -1 = none
-
-// the panel's cards in DOM order: the walk's home — the visible
-// children, plus the peeked archived ones while the peek is open
-function cardList() {
-  return [...(panel.value?.querySelectorAll('.cards > li') ?? [])]
-}
-
-// select a card by index: real focus on it, and the walked index
-// follows — the one home for every selection act
-function select(i) {
-  const cards = cardList()
-  if (!cards.length) return
-  selected.value = i
-  cards[i]?.focus()
-}
-
-// the cards grouped into their visual rows: a wrapped grid, so a row is
-// a run of cards sharing an offsetTop
-function cardRows() {
-  const cards = cardList()
-  const rows = []
-  let top = null
-  for (const card of cards) {
-    if (top === null || Math.abs(card.offsetTop - top) > 2) {
-      rows.push([])
-      top = card.offsetTop
-    }
-    rows[rows.length - 1].push(card)
-  }
-  return rows
-}
-
-// ArrowUp/ArrowDown: a row up or down, keeping the column where the
-// target row has one. Up past the first row closes the panel — or goes
-// up when it is pinned open; at the bottom, ArrowDown stays
-function moveVertical(dir) {
-  const rows = cardRows()
-  const flat = rows.flat()
-  if (!flat.length) {
-    // no cards at all: up goes up, down does nothing
-    if (dir < 0) upFromPanel()
-    return
-  }
-  const current = document.activeElement
-  const pos = flat.indexOf(current)
-  if (pos < 0) {
-    // nothing walked yet: Up goes up, Down enters the list
-    if (dir < 0) {
-      upFromPanel()
-    } else {
-      select(0) // down enters the list at the first card
-    }
-    return
-  }
-  let rowIdx = 0
-  let col = 0
-  rows.forEach((r, i) => {
-    const c = r.indexOf(current)
-    if (c >= 0) {
-      rowIdx = i
-      col = c
-    }
-  })
-  if (dir < 0 && rowIdx === 0) {
-    // up past the top: close, or go up when the panel is pinned open
-    upFromPanel()
-    return
-  }
-  if (dir > 0 && rowIdx === rows.length - 1) return // the bottom: stay
-  const target = rows[rowIdx + dir]
-  select(flat.indexOf(target[Math.min(col, target.length - 1)]))
-}
-
-function onPanelKey(e) {
-  if (editableTarget(e)) return
-  if (e.ctrlKey || e.metaKey || e.altKey) return
-  if (!familyOpen.value) {
-    // the panel is closed: ArrowDown opens it with the first card
-    // already selected, ArrowUp navigates
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      openFamily()
-      nextTick(() => select(0)) // the cards render with the open
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      emit('up')
-    }
-    return
-  }
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-    // moveVertical handles no-cards too: up still closes
-    e.preventDefault()
-    moveVertical(e.key === 'ArrowDown' ? 1 : -1)
-    return
-  }
-  const cards = cardList()
-  if (!cards.length) return
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    e.preventDefault()
-    const dir = e.key === 'ArrowRight' ? 1 : -1
-    if (selected.value < 0) {
-      select(0) // both keys start the walk at the first card
-    } else {
-      select((selected.value + dir + cards.length) % cards.length)
-    }
-    return
-  }
-  if (e.key === 'Enter' && selected.value >= 0) {
-    e.preventDefault()
-    const stem = cards[selected.value]?.dataset.stem
-    if (stem) emit('open', stem)
-  }
-}
-
-onMounted(() => window.addEventListener('keydown', onPanelKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onPanelKey))
-
-// the archived peek: the global hide stays on — when the node has
-// archived children, a quiet disclosure under the cards reveals them as
-// full cards, so the chip rotate un-archives and every card act works
-const peekOpen = ref(false)
-const archived = ref([])
-const showPeek = computed(() => props.hideArchived && props.node.n_archived > 0)
-
-const loadArchived = loud(async () => {
-  archived.value = await api.archived(props.node.stem)
-})
-
-function togglePeek() {
-  peekOpen.value = !peekOpen.value
-  if (peekOpen.value) loadArchived() // fresh on every open
-}
-
-watch(
-  () => props.node.n_archived,
-  () => {
-    if (peekOpen.value) loadArchived() // an un-archive re-lists the peek
-  },
-)
-
 watch(
   () => props.node.stem,
   () => {
-    familyOpen.value = props.childPanelAlwaysOpen
     menuOpen.value = false
-    selected.value = -1
-    closeLatch.value = false
-    peekOpen.value = false
-    archived.value = []
-  },
-)
-
-watch(
-  () => props.childPanelAlwaysOpen,
-  (always) => {
-    familyOpen.value = always
-    if (!always) {
-      selected.value = -1
-      closeLatch.value = false
-    }
   },
 )
 
@@ -481,7 +240,7 @@ function onProseDrop(event) {
             title="hover to open"
             @mouseenter="onStripEnter"
             @click="openFamily"
-            @dragenter.prevent="familyOpen = true"
+            @dragenter.prevent="openByDrag"
           >
             <svg class="strip-caret" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
               <path
