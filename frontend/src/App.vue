@@ -2,9 +2,10 @@
 // One page, two views: home (the roots) or the current node (DESIGN.md §3).
 // App is the thin composition layer: state, navigation, and wiring —
 // each concern lives in its own composable, each view in its own file.
-import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { api } from './api'
 import { loud } from './loud'
+import { withTransition } from './viewTransition'
 import { useProseSave } from './composables/useProseSave'
 import { useDragDrop } from './composables/useDragDrop'
 import { useForests } from './composables/useForests'
@@ -95,19 +96,6 @@ const { roots, pinned, orphans, refreshHome, sweep, promoteOrphan } = useHome(no
 
 // --- the tree view's data: the whole forest in one light payload ---
 const { nodes: forestNodes, refresh: refreshForest } = useForestGraph()
-
-// smooth navigation: the browser cross-fades the old and new states
-// (View Transition API; instant where unsupported)
-function withTransition(update) {
-  if (document.startViewTransition) {
-    document.startViewTransition(async () => {
-      await update()
-      await nextTick() // the DOM must reflect the new state before the snapshot
-    })
-  } else {
-    update()
-  }
-}
 
 async function openStem(stem, announce = true) {
   await flushSave()

@@ -7,6 +7,34 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**113. An interrupted navigation is not a failure**
+`withTransition` called `document.startViewTransition` and dropped the
+promise it returns, so navigating again before the cross-fade had settled
+logged `AbortError: Transition was skipped` as an unhandled rejection.
+Two card clicks in one task reproduce it every time — a superseded
+transition is skipped and the browser rejects one of its promises.
+
+The first fix guarded the wrong promise. Measuring it in Chrome 158 (start
+a transition, start another immediately, watch both) showed the split: the
+superseded transition's **`ready`** rejects with AbortError while its
+`finished` still fulfils. Guarding `finished` alone changed nothing; the
+noise is `ready`. `withTransition` now settles both, ignoring only an
+`AbortError` and rethrowing anything else, so an update callback that threw
+(or an unexpected start failure) still rejects the returned promise — which
+callers ignore, leaving it loud.
+
+`withTransition` moved to `src/viewTransition.js`: it is its own concern,
+App.vue drops the `nextTick` import with it, and the rule is now testable
+without a component harness. Six tests: the no-API path, the update running
+inside the callback, `ready` aborting (the real shape) and both aborting
+quietly, and a real error on either promise still surfacing.
+
+Verified over CDP: two card clicks in one task, three rounds each —
+**pre-fix 3 and 4 unhandled rejections**, counted per round; **fixed 0 and
+0**, with the same final node either way. Six further runs of the
+30ms-apart card-then-settings interruption were clean, and every interrupted
+navigation still landed. Frontend 97/97.
+
 **112. One home for the per-forest preferences (Tier 2, part 1)**
 `App.vue` listed the same nine per-forest fields three times: as refs, as
 a toggle table, and in the startup hydration — plus a fourth, partial copy
