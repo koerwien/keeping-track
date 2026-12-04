@@ -199,13 +199,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   undirected tree hops: the selected node and its kin (0–1) stay full
   size; from 2 hops outward cards shrink and fade, with a floor from 5
   hops on and for nodes in another tree (no path over parent links).
-  The effect is **painted only** — a scale about each card's centre plus
-  an opacity — so the simulation, the fit, the measured boxes and the
-  drag positions never move, and nothing drifts while the selection
-  changes. A **focus slider** in the header (persisted per forest, default
-  0.7) lerps every card from untouched at 0 to the full curve at 1; it
-  dims until a node is selected, since there is nothing to focus on. The
-  curve lives in `graph/proximity.js` (`graphDistances`, `emphasisFor`).
+  The effect is **painted only** — a scale about each card's centre, an
+  inner canvas wash and faded contents, never card opacity, so the map's
+  edges can never shine through a card — and the simulation, the fit, the
+  measured boxes and the drag positions never move. A **focus slider** in
+  the header (persisted per forest, default 0.7) lerps every card from
+  untouched at 0 to the full curve at 1; it dims until a node is selected,
+  since there is nothing to focus on. The curve lives in
+  `graph/proximity.js` (`graphDistances`, `emphasisFor`).
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting
   the push reconcile. A right-click steps back

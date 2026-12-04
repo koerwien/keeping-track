@@ -315,13 +315,15 @@ function nodeStyle(n) {
     minHeight: `${COLLAPSED_SIZE.h}px`,
   }
   if (n.stem === expandedStem.value) style.height = `${size.h}px`
-  // proximity is painted by CSS: a transform scale and an opacity, never
-  // a layout change — the simulation, the fit and the measured boxes stay
-  // exactly where they were, so nothing drifts while you navigate
+  // proximity is painted by CSS: a transform scale, an inner canvas wash
+  // and faded contents — never card opacity, which would let the map's
+  // edges show through the card. The layout still never changes, so the
+  // simulation, the fit and the measured boxes stay exactly where they were
   if (proximity.value) {
     const e = emphasisFor(proximity.value.get(n.stem) ?? Infinity, nearAmount.value)
     style['--near-scale'] = `${e.scale}`
-    style['--near-opacity'] = `${e.opacity}`
+    style['--near-content'] = `${e.opacity}`
+    style['--near-wash'] = `${1 - e.opacity}`
   }
   return style
 }

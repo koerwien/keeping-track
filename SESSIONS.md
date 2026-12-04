@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**96. A faded card stays opaque: the emphasis washes its fill, never its opacity**
+Entry 94 painted the proximity emphasis with `opacity` on the card, which made every
+faded card translucent — the SVG edges behind it showed straight through the fill. The
+card's opacity is now always 1: an inner `::after` wash (the canvas's solid middle tone,
+`--canvas`, at `1 - emphasis`) fades the fill while staying above the card's own
+background and below its content (negative `z-index` in the card's transform-created
+stacking context), and the card's direct children fade on their own via
+`--near-content`. Both are opaque layers over an opaque fill, so no edge can ever show
+through; the wash also blends the pinned/kin fills toward the canvas without touching
+their rules. Verified over CDP: every card computes to opacity 1, the wash opacity is
+exactly `1 - emphasis`, the content opacity exactly `emphasis`, and a screenshot at full
+strength shows the receded trees without any line crossing a card. The curve, slider
+and persistence are unchanged.
+
 **95. The focus slider persists per forest, and its full curve now bites**
 The slider added in entry 94 was session-only and its maximum was too polite. It now
 saves per forest, mirroring `tree_root_positions` end to end: `Store.get_state()` carries

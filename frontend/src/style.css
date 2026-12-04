@@ -11,6 +11,10 @@
   /* the body's base gradient without the stripes — elements that sit
      on the pattern sample this instead of shining it through */
   --base-bg: linear-gradient(180deg, #ffffff 0%, #f7fcf8 60%, #ecf5ef 100%);
+  /* the gradient's middle tone as a solid: where something must blend
+     toward the canvas without becoming transparent (the map card's
+     proximity wash — a translucent card would let edges show through) */
+  --canvas: #f6fbf7;
 }
 
 * {
@@ -1300,20 +1304,55 @@ button.chip.unwritten:focus-visible {
   border: 1.5px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  opacity: var(--near-opacity, 1);
   cursor: grab;
   user-select: none;
   transition:
     border-color 0.12s ease,
     box-shadow 0.12s ease,
-    transform 0.18s ease,
-    opacity 0.18s ease;
+    transform 0.18s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .graph-node {
     transition: border-color 0.12s ease, box-shadow 0.12s ease;
   }
+  .graph-node::after,
+  .graph-node > .node-head,
+  .graph-node > .add-child,
+  .graph-node > .node-editor,
+  .graph-node > .card-hint,
+  .graph-node > .chip,
+  .graph-node > .node-pin {
+    transition: none;
+  }
+}
+
+/* Proximity emphasis must never make a card translucent: opacity on the
+   card would let the map's edges shine through it. Instead the fill stays
+   opaque and an inner canvas wash fades it, while the contents fade on
+   their own. The negative z-index paints the wash above the card's
+   background but below its content (the transform makes a stacking
+   context, so this holds). */
+.graph-node::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--canvas);
+  opacity: var(--near-wash, 0);
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.graph-node > .node-head,
+.graph-node > .add-child,
+.graph-node > .node-editor,
+.graph-node > .card-hint,
+.graph-node > .chip,
+.graph-node > .node-pin {
+  opacity: var(--near-content, 1);
+  transition: opacity 0.18s ease;
 }
 
 .graph-node.expanded {
