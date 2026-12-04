@@ -205,10 +205,12 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   inner canvas wash and faded contents, never card opacity, so the map's
   edges can never shine through a card — and the simulation, the fit, the
   measured boxes and the drag positions never move. A **focus slider** in
-  the header (persisted per forest, default 0.7) lerps every card and edge
-  from untouched at 0 to the full curve at 1; it dims until a node is
-  selected, since there is nothing to focus on. The curve lives in
-  `graph/proximity.js` (`graphDistances`, `emphasisFor`).
+  the header (persisted per forest, default the fourth stop) offers **five
+  positions** — off, then quarters up to the full curve — so the map is
+  never left at an in-between strength; it dims until a node is selected,
+  since there is nothing to focus on. The stops live in
+  `graph/proximity.js` (`EMPHASIS_STEP`, `DEFAULT_EMPHASIS`), and the
+  backend snaps whatever it is handed to the nearest stop.
 - **The header carries the classic bulk actions.** `archive done` and
   `delete archived` sit by the focus slider and act on the **selected**
   node's direct children — the same two operations the node page's
@@ -326,7 +328,7 @@ is reused unchanged:
 | ↓ | move selection to first child in forest order |
 | ← / → | move selection to previous / next sibling, cyclic, in forest order |
 | any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
-| focus slider (header) | how strongly cards and edges recede from the selected node: 0 = none, 1 = full curve |
+| focus slider (header) | how strongly cards and edges recede from the selected node: five stops, off → a quarter → half → three quarters → the full curve |
 | archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any |
 | delete archived (header) | delete the selected node's archived children, each with its whole subtree, after a confirm; shown when it has any |
 | + / − / fit / reset | camera controls |

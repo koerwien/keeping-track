@@ -36,9 +36,18 @@ PREFERENCE_DEFAULTS = {
     "auto_sync": True,
 }
 
-# the focus slider's per-forest default: the map recedes from the selected
-# node at this share of its full strength until the user moves it
-TREE_EMPHASIS_DEFAULT = 0.7
+# the focus slider's five stops: off, then quarters up to the full curve.
+# The stored value is always one of them, so the map never sits at an
+# in-between strength — the default is the fourth stop.
+TREE_EMPHASIS_STEP = 0.25
+TREE_EMPHASIS_DEFAULT = 0.75
+
+
+def snap_emphasis(value: float) -> float:
+    """The nearest slider stop: a quarter between 0 (off) and 1 (the full
+    curve). A hand-edited state file snaps too, never breaks the map."""
+    stops = TREE_EMPHASIS_STEP
+    return min(1.0, max(0.0, round(value / stops) * stops))
 
 
 class Store:
@@ -1023,15 +1032,15 @@ class Store:
 
     def set_tree_emphasis(self, amount: float) -> float:
         """Persist the tree map's focus strength for this forest. The
-        slider spans 0..1; anything else is clamped, a non-number is
-        refused (a hand-edited state file can never break the map)."""
+        slider's five stops are quarters of the full curve; anything else
+        snaps to the nearest, a non-number is refused."""
         try:
             value = float(amount)
         except (TypeError, ValueError):
             raise ValueError("invalid emphasis") from None
         if not math.isfinite(value):
             raise ValueError("invalid emphasis")
-        value = min(1.0, max(0.0, value))
+        value = snap_emphasis(value)
         state = self._read_state()
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
@@ -1042,7 +1051,7 @@ class Store:
         return value
 
     def _tree_emphasis(self, entry: dict) -> float:
-        """The saved focus strength, clamped for safety; a missing or
+        """The saved focus strength, snapped to a stop; a missing or
         hand-edited value falls back to the default."""
         try:
             value = float(entry.get("tree_emphasis", TREE_EMPHASIS_DEFAULT))
@@ -1050,7 +1059,7 @@ class Store:
             return TREE_EMPHASIS_DEFAULT
         if not math.isfinite(value):
             return TREE_EMPHASIS_DEFAULT
-        return min(1.0, max(0.0, value))
+        return snap_emphasis(value)
 
     def set_tree_root_positions(self, positions: dict) -> dict:
         """Persist per-forest root x/y seeds; children are not stored."""

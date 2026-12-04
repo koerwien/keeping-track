@@ -1608,15 +1608,19 @@ def test_forest_payload_empty_forest(store):
 
 # --- the tree map's focus slider ---
 
-def test_tree_emphasis_persists_per_forest_and_clamps(store):
-    assert store.get_state()["tree_emphasis"] == 0.7
-    assert store.set_tree_emphasis(0.35) == 0.35
-    assert store.get_state()["tree_emphasis"] == 0.35
+def test_tree_emphasis_persists_per_forest_and_snaps_to_a_stop(store):
+    assert store.get_state()["tree_emphasis"] == 0.75
+    assert store.set_tree_emphasis(0.5) == 0.5
+    assert store.get_state()["tree_emphasis"] == 0.5
     # the value lives in the state file, so a fresh store over the same
     # forest finds it again
     again = Store(store.nodes, store.settings_file)
-    assert again.get_state()["tree_emphasis"] == 0.35
-    # a hand-edited or out-of-range value is clamped, never trusted
+    assert again.get_state()["tree_emphasis"] == 0.5
+    # the slider has five stops: an in-between ask snaps to the nearest
+    assert store.set_tree_emphasis(0.35) == 0.25
+    assert store.set_tree_emphasis(0.6) == 0.5
+    assert store.set_tree_emphasis(0.9) == 1.0
+    # out-of-range asks land on the end stops
     assert store.set_tree_emphasis(4) == 1.0
     assert store.set_tree_emphasis(-2) == 0.0
     with pytest.raises(ValueError):
@@ -1628,4 +1632,8 @@ def test_tree_emphasis_persists_per_forest_and_clamps(store):
     entry = next(f for f in state["forests"] if f["nodes_dir"] == str(store.nodes))
     entry["tree_emphasis"] = "loud"
     store._write_state(state)
-    assert store.get_state()["tree_emphasis"] == 0.7
+    assert store.get_state()["tree_emphasis"] == 0.75
+    # a hand-edited in-between value snaps on read, never reaches the map
+    entry["tree_emphasis"] = 0.7
+    store._write_state(state)
+    assert store.get_state()["tree_emphasis"] == 0.75

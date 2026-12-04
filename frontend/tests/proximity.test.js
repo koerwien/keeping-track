@@ -3,7 +3,13 @@
 // full. No DOM, no randomness — the map's look must be reproducible.
 
 import { describe, it, expect } from 'vitest'
-import { FLOOR_DISTANCE, emphasisFor, graphDistances } from '../src/graph/proximity'
+import {
+  DEFAULT_EMPHASIS,
+  EMPHASIS_STEP,
+  FLOOR_DISTANCE,
+  emphasisFor,
+  graphDistances,
+} from '../src/graph/proximity'
 
 const forest = [
   { stem: 'root', parent: null },
@@ -85,5 +91,22 @@ describe('emphasisFor', () => {
   it('clamps a slider amount outside 0..1', () => {
     expect(emphasisFor(4, -2)).toEqual(emphasisFor(4, 0))
     expect(emphasisFor(4, 3)).toEqual(emphasisFor(4, 1))
+  })
+})
+
+describe('the slider stops', () => {
+  // the header's range input steps by EMPHASIS_STEP over 0..1, so these
+  // five values are the only strengths the map can be asked for
+  const stops = [0, 1, 2, 3, 4].map((i) => i * EMPHASIS_STEP)
+
+  it('offers five positions from off to the full curve', () => {
+    expect(stops).toHaveLength(5)
+    expect(stops[0]).toBe(0)
+    expect(stops[4]).toBe(1)
+    expect(EMPHASIS_STEP * 4).toBe(1)
+  })
+
+  it('starts at one of them, so the slider shows the saved default', () => {
+    expect(stops).toContain(DEFAULT_EMPHASIS)
   })
 })

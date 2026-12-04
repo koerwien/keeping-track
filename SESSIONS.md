@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**101. The focus slider has five positions, not a continuum**
+A continuous 0..1 slider let the map sit at any in-between strength, which made the
+setting hard to describe or return to. It now has **five stops** — off, 0.25, 0.5, 0.75
+and the full curve at 1 — so `EMPHASIS_STEP = 0.25` (proximity.js) drives the range's
+`step`, and the default moves from 0.7 to **0.75**, the fourth stop. The stop set has one
+home per side: the view's step attribute on the frontend, and `snap_emphasis` on the
+backend, which rounds any stored or asked value to the nearest quarter and clamps — so a
+hand-edited state file or an old 0.7 lands on 0.75 instead of breaking the slider, and
+the API answers with the stop it actually stored. Verified over CDP against a forest
+copy: the input reports `min 0 max 1 step 0.25` and opens at 0.75; each of the five stops
+round-trips through the UI, persists and paints exactly its curve; an in-between ask
+(0.6) snaps to 0.5 in the UI and on disk, and `PUT 0.35` answers 0.25; a reload restores
+the saved stop. Backend tests now cover the snapping (0.35 → 0.25, 0.6 → 0.5, 0.9 → 1,
+4 → 1, −2 → 0, a stored 0.7 read back as 0.75); frontend tests pin the five stops and
+that the default is one of them. Backend 250 passed (same 6 macOS failures), frontend
+62/62.
+
 **100. The map header carries the classic bulk actions, aimed at the selection**
 `archive done` and `delete archived` were node-page-only; the map now offers both beside
 the focus slider, acting on the **selected** node's direct children. The wording, the

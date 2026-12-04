@@ -23,7 +23,12 @@ import {
   sameForest,
 } from '../graph/layout'
 import { forceTreeRepel } from '../graph/forces'
-import { DEFAULT_EMPHASIS, emphasisFor, graphDistances } from '../graph/proximity'
+import {
+  DEFAULT_EMPHASIS,
+  EMPHASIS_STEP,
+  emphasisFor,
+  graphDistances,
+} from '../graph/proximity'
 import { canReparent } from '../graph/reparent'
 import {
   centerOn,
@@ -1094,7 +1099,7 @@ watch(
             type="range"
             min="0"
             max="1"
-            step="0.05"
+            :step="EMPHASIS_STEP"
             aria-label="how strongly cards recede away from the selected node"
             @change="commitEmphasis"
           />

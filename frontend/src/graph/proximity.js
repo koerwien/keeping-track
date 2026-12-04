@@ -18,9 +18,12 @@ const STEPS = [
 ]
 const FLOOR = { scale: 0.42, opacity: 0.2 }
 
-// The slider's starting point (and the backend's stored default): gentle
-// enough to read the map, strong enough to notice the focus.
-export const DEFAULT_EMPHASIS = 0.7
+// The slider has five stops — off, then quarters up to the full curve —
+// so the map is never left at an in-between strength. The starting point
+// (and the backend's stored default) is the fourth stop: gentle enough to
+// read the map, strong enough to notice the focus.
+export const EMPHASIS_STEP = 0.25
+export const DEFAULT_EMPHASIS = 0.75
 
 // The distance at which the floor takes over; exported so tests and the
 // docs share the one number.
