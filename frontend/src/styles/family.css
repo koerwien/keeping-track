@@ -1,0 +1,214 @@
+/* The family zone: the strip that opens the subnode panel, the panel
+   and its capture line, the archived peek and the orphan list. */
+
+/* dragging a child card over the prose: the drop re-parents it up one
+   level — the same highlight the card drop targets get */
+.prose.drop-parent {
+  border-color: var(--ring);
+  box-shadow: var(--shadow-lift);
+}
+
+/* the family zone: hover the dot hint and the panel opens beneath it;
+   moving back above the hint collapses it again */
+.family-zone {
+  margin-top: 24px;
+  position: relative;
+}
+
+/* a generous margin below the panel that keeps it open on the way
+   down — hover-only, so it never shifts the layout */
+.family-zone::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 80px;
+}
+
+/* the dot hint retracts as the panel opens */
+.strip-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.18s ease;
+}
+
+.strip-wrap.open {
+  grid-template-rows: 0fr;
+}
+
+.strip-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.family-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--base-bg);
+  background-attachment: fixed;
+  font: inherit;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.family-strip:focus-visible {
+  outline: 3px solid var(--ring);
+  border-color: var(--line-strong);
+}
+
+/* the caret */
+.strip-caret {
+  flex: none;
+  display: block;
+}
+
+.strip-label {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* the revealed family: cards + capture, expanding under the strip */
+.family {
+  display: grid;
+  /* minmax(0, …): the track must collapse fully when closed — a bare
+     0fr's auto minimum includes the panel's own padding, which would
+     hold the row open a few pixels whatever the item's min-height says */
+  grid-template-rows: minmax(0, 0fr);
+  transition: grid-template-rows 0.18s ease;
+  /* the closed panel must not peek out below the strip */
+  overflow: hidden;
+  /* the clip edge sits 4px high so the panel's top padding — room for
+     the first card's hover lift — doesn't push the cards down: they
+     keep the strip's distance from the prose */
+  margin-top: -4px;
+}
+
+.family.open {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.family-panel {
+  overflow: hidden;
+  min-height: 0;
+  /* room for the capture input's focus ring, which the overflow clip
+     would otherwise cut off at the panel's edges — and room above the
+     first card for its hover lift */
+  padding: 4px;
+}
+
+/* the first card sits flush with the panel's top: the same distance
+   from the prose as the collapsed strip hint it replaces */
+
+/* the archived peek: the global hide stays on — a quiet disclosure
+   under the cards reveals this node's archived children, full cards
+   that act like any card (the chip rotate un-archives) */
+.peek-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.peek-caret {
+  flex: none;
+  display: block;
+  transition: transform 0.15s ease;
+  transform: rotate(-90deg); /* closed: pointing at the reveal */
+}
+
+.peek.open .peek-caret {
+  transform: rotate(0deg);
+}
+
+.cards.archived li {
+  opacity: 0.55;
+}
+
+.family .capture {
+  margin-top: 14px;
+}
+
+.capture {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.capture input {
+  flex: 1;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  padding: 8px 16px;
+  font: inherit;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.hint {
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--faint);
+  font-style: italic;
+  margin: 18px 2px;
+}
+
+.empty::before {
+  content: "🌿 ";
+  font-style: normal;
+}
+
+.orphan-list {
+  list-style: none;
+  margin: 10px 2px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.orphan-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.orphan-add {
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font: 700 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  padding: 2px 7px;
+  border-radius: 8px;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.orphan-add:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+/* navigation cross-fade (View Transition API) */

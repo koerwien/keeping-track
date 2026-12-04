@@ -1,0 +1,349 @@
+/* The settings page: the nodes folder row, per-forest git sync, the
+   folder browser modal, the forest list, the setting rows, the info
+   tip and the toggle switch. */
+
+/* nodes directory row (settings page) */
+.nodes-dir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.path-text {
+  flex: 1;
+  min-width: 0;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* per-forest git sync (settings page) */
+.sync-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1; /* the input stretches across the setting row's free width */
+}
+
+.sync-actions .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.remote-input {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--base-bg);
+  color: var(--ink);
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.remote-input:focus-visible {
+  outline: 3px solid var(--ring);
+  border-color: var(--line-strong);
+}
+
+.sync-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.sync-state span + span::before {
+  content: '·';
+  margin-right: 12px;
+}
+
+.sync-state .sync-behind {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.btn.sync-due {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.auto-sync-row {
+  margin-top: 10px;
+}
+
+.credential-form {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--base-bg);
+}
+
+.credential-hint {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+/* the folder browser modal (backend-driven filesystem walk) */
+.modal-veil {
+  position: fixed;
+  inset: 0;
+  background: rgba(74, 63, 53, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.browser {
+  width: min(560px, 92vw);
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+}
+
+.browser-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 2px dashed var(--line);
+}
+
+.browser-path {
+  flex: 1;
+  min-width: 0;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browser-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.browser-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browser-row:hover {
+  background: var(--line);
+}
+
+.browser-empty {
+  padding: 14px 10px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.browser-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 2px dashed var(--line);
+}
+
+/* the list of every forest ever chosen (settings page) */
+.forest-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.forest-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+  padding-left: 6px;
+}
+
+.forest-row:hover {
+  background: var(--line);
+}
+
+.forest-row.current {
+  background: var(--line);
+  font-weight: 700;
+}
+
+.forest-go {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 6px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.forest-path {
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.forest-pos {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.settings-title {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ink);
+  margin: 6px 0 10px;
+}
+
+/* the break between the settings page's items */
+.settings-sep {
+  border: none;
+  border-top: 2px dashed var(--line);
+  margin: 20px 0 16px;
+}
+
+/* the settings page's toggle switch */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* the info icon: the explanation hides behind it — hover or focus
+   reveals a small panel; the wrapper is the hover bridge, so the
+   pointer reaches the panel across the gap */
+.info {
+  position: relative;
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-left: 6px;
+  color: var(--faint);
+  cursor: help;
+}
+
+.info:hover,
+.info:focus {
+  color: var(--ink);
+  outline: none;
+}
+
+.info-icon {
+  display: block;
+}
+
+.info .tip-wrap {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: -10px;
+  width: max-content; /* not the icon's width: the shrink-to-fit would wrap every word */
+  padding-top: 8px;
+  z-index: 30;
+}
+
+.info:hover .tip-wrap,
+.info:focus .tip-wrap {
+  display: block;
+}
+
+.info .tip {
+  display: block; /* inline spans ignore width and max-width */
+  width: max-content;
+  max-width: 340px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lift);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: default;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 23px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  border-radius: 99px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.switch .knob {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--faint);
+  transition: left 0.15s ease, background 0.15s ease;
+}
+
+.switch.active {
+  border-color: var(--ok-mark);
+}
+
+.switch.active .knob {
+  left: 21.5px;
+  background: var(--ok-mark);
+}

@@ -1,0 +1,130 @@
+/* The node page: the status row with its rotate buttons and bulk
+   actions, the segmented control that sets a status, and the prose
+   box itself. */
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* the status row's bulk buttons: one right-aligned group, so the pair
+   pushes right whichever of the two is visible */
+.row-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+
+/* the status row's quiet bulk buttons */
+.archive-done,
+.delete-archived {
+  border: none;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 9px;
+  border-radius: 9px;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.archive-done:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+/* a destructive bulk action gets the danger tint */
+.delete-archived:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.label {
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.seg {
+  border: none;
+  border-right: 1.5px solid var(--line);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 13px;
+  cursor: pointer;
+  color: var(--faint);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.seg:last-child {
+  border-right: none;
+}
+
+.seg:hover {
+  color: var(--ink);
+}
+
+.seg.active.todo {
+  color: #4a5db4;
+  background: #eef2fd;
+}
+
+.seg.active.doing {
+  color: #a3611a;
+  background: #fdf4e7;
+}
+
+.seg.active.done {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.seg.active.archived {
+  color: #5f5f5f;
+  background: #f2f2f2;
+}
+
+.seg.unset.active {
+  color: var(--ink);
+  background: #f3efe8;
+}
+
+.prose-wrap {
+  position: relative;
+}
+
+.prose {
+  width: 100%;
+  min-height: 180px;
+  max-height: 60vh; /* the page keeps its shape: the prose never dominates */
+  field-sizing: content; /* the box grows with the note, within the bounds */
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 15px 16px;
+  font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+  resize: vertical;
+  box-shadow: var(--shadow);
+}
+
+.prose:focus,
+.capture input:focus {
+  outline: 3px solid var(--ring);
+  border-color: var(--line-strong);
+}

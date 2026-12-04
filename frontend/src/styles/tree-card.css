@@ -1,0 +1,339 @@
+/* The map's card as a tile: the box, the proximity wash, the head
+   with its name and action buttons, the two inline editors, the
+   prose box, the pin star, the ghost and the hint. tree-states.css
+   adds the map's vocabulary: trunk, open, selected, dragged, kin. */
+
+.graph-node {
+  position: absolute;
+  /* the translate centres the card on its simulation point; the scale is
+     the proximity emphasis, painted about that same centre */
+  transform: translate(-50%, -50%) scale(var(--near-scale, 1));
+  display: flex;
+  flex-direction: column;
+  /* the card is as tall as its content — name, hint, chip, padding — and
+     its floor (48px) arrives inline from COLLAPSED_SIZE; content aligns
+     to the top like a classic card, so no slack is split above the title */
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 5px 10px;
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  cursor: grab;
+  user-select: none;
+  transition:
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-node {
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .graph-node::after,
+  .graph-node > .node-head,
+  .graph-node > .add-child,
+  .graph-node > .node-editor,
+  .graph-node > .card-hint,
+  .graph-node > .chip,
+  .graph-node > .node-pin {
+    transition: none;
+  }
+}
+
+/* Proximity emphasis must never make a card translucent: opacity on the
+   card would let the map's edges shine through it. Instead the fill stays
+   opaque and an inner canvas wash fades it, while the contents fade on
+   their own. The negative z-index paints the wash above the card's
+   background but below its content (the transform makes a stacking
+   context, so this holds). */
+.graph-node::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--canvas);
+  opacity: var(--near-wash, 0);
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.graph-node > .node-head,
+.graph-node > .add-child,
+.graph-node > .node-editor,
+.graph-node > .card-hint,
+.graph-node > .chip,
+.graph-node > .node-pin {
+  opacity: var(--near-content, 1);
+  transition: opacity 0.18s ease;
+}
+
+.graph-node.expanded {
+  gap: 6px;
+}
+
+.node-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* the ↗ that leaves for another view — the classic prose corner and the
+   tree's expanded card share the look, each with its own spot */
+.node-open,
+.prose-open {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.node-open {
+  margin-left: auto;
+}
+
+.prose-open {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  padding: 3px 6px;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  box-shadow: 0 1px 4px rgba(51, 117, 74, 0.15);
+}
+
+.node-open:hover {
+  color: var(--ink);
+}
+
+.node-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.node-actions .node-open {
+  margin-left: 0;
+  padding: 2px 5px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.node-add,
+.node-pin-toggle,
+.node-todo,
+.node-del {
+  border: none;
+  background: none;
+  padding: 0 3px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.node-add {
+  font-size: 16px;
+}
+
+.node-pin-toggle {
+  font-size: 14px;
+}
+
+.node-todo {
+  font-size: 10.5px;
+}
+
+.node-del {
+  font-size: 13px;
+}
+
+.node-actions .node-open,
+.node-add,
+.node-pin-toggle,
+.node-todo,
+.node-del {
+  border-radius: 6px;
+  transition: color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+}
+
+.node-actions .node-open:hover {
+  color: var(--star);
+  border-color: var(--star-line);
+  background: var(--star-bg);
+  transform: translateY(-1px);
+}
+
+.node-add:hover {
+  color: var(--ok);
+  background: var(--ok-bg);
+  transform: translateY(-1px);
+}
+
+.node-pin-toggle:hover {
+  color: var(--star);
+  background: var(--star-bg);
+  transform: translateY(-1px);
+}
+
+.node-todo:hover {
+  color: #7d90d9;
+  background: #eef1fb;
+  transform: translateY(-1px);
+}
+
+.node-del:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+  transform: translateY(-1px);
+}
+
+.node-actions .node-open:active,
+.node-add:active,
+.node-pin-toggle:active,
+.node-todo:active,
+.node-del:active {
+  transform: translateY(0);
+}
+
+.add-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-child-input,
+.rename-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 3px 7px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fffdf9;
+  color: var(--ink);
+}
+
+.add-child-hint {
+  color: var(--faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.prose-open:hover {
+  color: var(--accent);
+}
+
+/* the expanded prose: a fixed box that scrolls, so typing never resizes
+   the card and never reheats the simulation under the cursor */
+.node-editor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: #fffdf9;
+}
+
+.node-editor:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* a pinned note takes the home screen's pinned-card theme: the same
+   warm wash and darker border, with the star in the free lower-right
+   corner (the ↗ open owns the upper right) */
+.graph-node.pinned {
+  background: var(--star-bg);
+  border-color: var(--star-line);
+}
+
+/* hover may lift the shadow, but the pinned border keeps its color */
+.graph-node.pinned:hover {
+  border-color: var(--star-line);
+}
+
+/* the star never steals a click or a drag; the open box drops it */
+.node-pin {
+  position: absolute;
+  right: 8px;
+  bottom: 2px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--star);
+  pointer-events: none;
+}
+
+.graph-node:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+.graph-node.ghost {
+  border-style: dashed;
+  background: #fbfdfb;
+}
+
+.node-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the expanded title is a rename target, so it reads as text, not a card */
+.node-name.renameable {
+  cursor: text;
+}
+
+.graph-node.ghost .node-name {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+/* the card's hint, at the map's smaller scale: three clamped lines under
+   the name, never while expanded (the editor shows the prose itself) */
+.graph-node .card-hint {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* the chip hugs the card's bottom edge, the classic card's foot */
+.graph-node .chip {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0 7px;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+/* the unwritten chip brings its own hover (the todo preview) */
+.graph-node .chip:not(.unwritten):hover {
+  filter: brightness(0.96);
+}

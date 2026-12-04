@@ -7,6 +7,47 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**125. One stylesheet per surface (Tier 3, part 7)**
+`style.css` was 1835 lines holding every surface in the app: the
+palette and shell, the shared buttons and overflow menu, the classic
+rows and cards, the status pill, the node page's status row and prose
+box, the family panel, the whole settings page and the tree map. One
+file, eleven responsibilities. It becomes ten sheets under
+`frontend/src/styles/` plus a 13-line `index.css` that is the one
+import the app makes:
+
+| sheet | lines | what it is |
+| --- | --- | --- |
+| `base.css` | 102 | tokens, reset, canvas, header, view transition |
+| `controls.css` | 107 | buttons, overflow menu, links |
+| `home.css` | 234 | classic rows/cards, gear, pin, pinned section |
+| `chips.css` | 64 | the status pill and its tints |
+| `node.css` | 130 | status row, segmented control, prose box |
+| `family.css` | 214 | family strip, panel, capture, orphans |
+| `settings.css` | 349 | folder row, git sync, browser modal, toggles |
+| `tree.css` | 234 | map chrome: header, slider, surface, edges, controls |
+| `tree-card.css` | 339 | the card as a tile: head, editors, prose, pin |
+| `tree-states.css` | 96 | trunk, open, selected, dragged, kin, targets |
+
+Cascade order is the one thing a CSS split can break, so the split is
+contiguous slices of the original file with the import order matching
+the old order. Three groups were rehomed and are the only rules that
+moved: the view transition (app-level, so base), the home tail (gear,
+pin, pinned section — moved next to the classic cards that use them),
+and the map's corner controls and empty note (moved from between the
+card rules into the chrome). None of the thirteen crosses a selector it
+can override.
+
+Proof, not eyeballing: the built CSS is 242 rules before and after; the
+thirteen moved rules are still present and the remaining 229 are in
+byte-identical order. In the browser the sheet loads all 242 rules with
+no failed request, and the classic home and the settings page render as
+before (pinned wash, kid dots, toggles, info tips, zip button).
+
+Frontend 131/131, build clean (23.19 kB). `main.js` imports
+`styles/index.css`; `style.css` is gone. AGENTS.md gains the cascade
+rule and the map's three sheets.
+
 **124. A wider selection ring in the node's own blue, grey trunks**
 The tree map's `.selected` ring was still too quiet: a 2.5 px orange
 border with a 1 px line and a 4 px halo, and its orange fought the blue

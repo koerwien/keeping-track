@@ -57,6 +57,10 @@ Single homes to extend rather than copy:
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `focusOnOpen.js` — an editor's input focuses itself when it appears.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
+- `styles/index.css` — the stylesheets' cascade order; a rule moved
+  between sheets keeps its place relative to what it can override.
+- `styles/tree.css` / `tree-card.css` / `tree-states.css` — the map's
+  chrome, the card as a tile, and what the map says about a card.
 
 ## One responsibility per file
 
@@ -66,4 +70,7 @@ responsibility — the signal is a second responsibility inside it, not a
 line count. App.vue is the live example: navigation, the prose save,
 drag & drop, the settings page, and the websocket share one file; each
 is a candidate for its own home (a composable, a component), leaving
-App.vue as the thin composition layer.
+App.vue as the thin composition layer. The stylesheets follow the same
+rule: one sheet per surface (`base`, `controls`, `home`, `chips`,
+`node`, `family`, `settings`, `tree`), with the map's card and its
+states apart from the chrome.

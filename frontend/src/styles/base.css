@@ -1,0 +1,102 @@
+/* The shell every view sits in: the palette every sheet reads, the
+   reset, the striped canvas, the header row and the view-transition
+   cross-fade. Component sheets below assume these tokens. */
+
+:root {
+  --panel: #ffffff;
+  --ink: #4a3f35;
+  --faint: #b3a594;
+  --line: #f0e4d7;
+  --line-strong: #e8d5bd;
+  --accent: #e8734a;
+  --ring: rgba(232, 115, 74, 0.26);
+  --shadow: 0 3px 12px rgba(51, 117, 74, 0.2);
+  --shadow-lift: 0 5px 18px rgba(51, 117, 74, 0.3);
+  /* the one palette for status and kin colour: text, tint and mark.
+     Danger is destructive/red, ok is done/confirm/green, warn is the
+     sweep/archived yellow, star is a pinned note */
+  --danger: #c04b42;
+  --danger-bg: #fdf3f1;
+  --ok: #33754a;
+  --ok-bg: #ecf7f0;
+  --ok-mark: #6fb389; /* the dot & switch green, a shade brighter */
+  --warn: #8a6d1f;
+  --warn-bg: #fdf8e7;
+  --star: #d99a00;
+  --star-line: #d8b870;
+  --star-bg: #fff8e1;
+  --kin-sibling: #5b86c9;
+  --kin-sibling-bg: #eef3fc;
+  /* the body's base gradient without the stripes — elements that sit
+     on the pattern sample this instead of shining it through */
+  --base-bg: linear-gradient(180deg, #ffffff 0%, #f7fcf8 60%, #ecf5ef 100%);
+  /* the gradient's middle tone as a solid: where something must blend
+     toward the canvas without becoming transparent (the map card's
+     proximity wash — a translucent card would let edges show through) */
+  --canvas: #f6fbf7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh; /* the pattern is positioned against the body box — cover the viewport, or it re-phases below .app */
+  background:
+    repeating-linear-gradient(45deg, transparent 0 24px, rgba(51, 117, 74, 0.14) 24px 25.5px),
+    repeating-linear-gradient(-45deg, transparent 0 24px, rgba(51, 117, 74, 0.14) 24px 25.5px),
+    var(--base-bg);
+  background-attachment: scroll, scroll, fixed;
+  color: var(--ink);
+  font: 15px/1.55 'Nunito', ui-rounded, -apple-system, "Segoe UI", sans-serif;
+}
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 22px 90px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 2px dashed var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+  color: #3e352c;
+}
+
+.brand::before {
+  content: "🌱 ";
+}
+
+.crumbs {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.sep {
+  color: var(--faint);
+}
+
+.actions {
+  display: flex;
+  gap: 7px;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.16s;
+}

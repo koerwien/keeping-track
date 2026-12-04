@@ -1,0 +1,234 @@
+/* The tree map's chrome: the full-screen view and its header, the
+   mode switch, the focus slider and its ticks, the bulk actions, the
+   add-root line, the surface, edges and world transform, the corner
+   controls and the empty-map note. The card itself is
+   tree-card.css; what the map says about one is tree-states.css. */
+
+/* --- the tree view: the whole forest as a map (TREE-VIEW.md) --- */
+
+.home-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-switch .seg {
+  padding: 4px 11px;
+}
+
+.mode-switch .seg.active {
+  color: var(--ink);
+  background: #f3efe8;
+}
+
+/* the focus slider: how strongly the map recedes from the selected node.
+   Dimmed (but still draggable) until a node is selected — at no selection
+   there is nothing to focus on. */
+.near-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: opacity 0.15s ease;
+}
+
+.near-control.idle {
+  opacity: 0.5;
+}
+
+/* the map header's copy of the classic status row's bulk buttons: same
+   classes and wording, tightened for the header's one-line rhythm */
+.node-bulk {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.node-bulk .archive-done,
+.node-bulk .delete-archived {
+  font-size: 12px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+
+/* the slider and its stop ticks share one box: the ticks span the thumb's
+   travel — inset by half a thumb on each side — so each notch sits exactly
+   where the thumb can land, and five of them say "five positions" */
+.near-slider {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.near-range {
+  width: 104px;
+  margin: 0; /* the UA's 2px side margin would offset the thumb travel */
+  accent-color: #e8734a; /* the selection ring's accent */
+  cursor: pointer;
+}
+
+.near-ticks {
+  position: absolute;
+  /* inset by half a thumb and by half a notch: the notch *centres* then
+     land exactly on the two ends of the thumb's travel */
+  left: 7px;
+  right: 7px;
+  top: calc(50% + 8px);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+/* the notches sit just under the track, out of the thumb's way; five of
+   them say where the slider can land */
+.near-ticks i {
+  width: 2px;
+  height: 5px;
+  border-radius: 1px;
+  background: #d3c3ae;
+}
+
+@media (max-width: 620px) {
+  .near-label {
+    display: none;
+  }
+  .near-range {
+    width: 84px;
+  }
+}
+
+.tree-view {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--base-bg);
+}
+
+.tree-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 2px dashed var(--line);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(6px);
+}
+
+/* the one-line header cannot hold the brand and every control side by
+   side on a narrow window: the brand keeps its name intact and the
+   controls wrap to a second line instead of running off the right edge */
+.tree-top .brand {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .tree-top {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
+
+.tree-surface {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.tree-top .add-root-button {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 10px;
+  border-radius: 8px;
+}
+
+.tree-top .add-root-input {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fffdf9;
+  color: var(--ink);
+  min-width: 150px;
+}
+
+.tree-surface.panning {
+  cursor: grabbing;
+}
+
+.tree-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.tree-edges line {
+  stroke: #c9dccf;
+  stroke-width: 1.5;
+  transition: stroke-opacity 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-edges line {
+    transition: none;
+  }
+}
+
+.tree-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.tree-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tree-controls .btn {
+  min-width: 36px;
+  padding: 4px 9px;
+  font-size: 15px;
+}
+
+/* the focus button needs a selection to aim at; a disabled map tool sits
+   flat and quiet instead of lifting under the pointer */
+.tree-controls .btn:disabled,
+.tree-controls .btn:disabled:hover {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  box-shadow: var(--shadow);
+  border-color: var(--line);
+}
+
+.tree-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--faint);
+  pointer-events: none;
+}

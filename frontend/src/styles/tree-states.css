@@ -1,0 +1,96 @@
+/* What the map says about a card: a root is a trunk, an open box
+   lifts, the selection wears a wide blue ring, the dragged card
+   rides above, a delivery target goes green or red, and the focus's
+   kin take their relation colours. */
+
+.graph-node.root {
+  border-color: #6b6b6b;
+  /* roots read as trunks: a shade of grey behind the card, while a pinned
+     root keeps its star wash */
+  background: #f1efec;
+}
+
+.graph-node.root.pinned {
+  background: var(--star-bg);
+}
+
+/* unexpanded roots read as trunks: a thicker solid edge */
+.graph-node.root:not(.expanded) {
+  border-width: 3px;
+  border-style: solid;
+}
+
+.graph-node.root .node-name {
+  font-weight: 800;
+}
+
+.graph-node.expanded {
+  z-index: 2;
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+/* selection is independent of expansion: a wide ring in the node's own blue
+   (the kin blue its border already wears), so the outline, the card and its
+   neighbourhood speak one colour — a tight line plus a soft halo */
+.graph-node.selected {
+  border-color: var(--kin-sibling);
+  border-width: 3px;
+  box-shadow:
+    0 0 0 2px var(--kin-sibling),
+    0 0 0 9px rgba(91, 134, 201, 0.2),
+    var(--shadow-lift);
+}
+
+/* a card being placed sits above everything, open box included */
+.graph-node.dragging {
+  z-index: 3;
+  cursor: grabbing;
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lift);
+}
+
+/* the selected or open node's immediate kin: parent red, children green,
+   siblings blue — relation without tracing every edge (TREE-VIEW.md §4).
+   The focused node itself takes the same blue as its level; the accent
+   selection ring still marks it. */
+.graph-node.kin-parent {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.graph-node.kin-child {
+  border-color: var(--ok-mark);
+  background: var(--ok-bg);
+}
+
+.graph-node.kin-self,
+.graph-node.kin-sibling {
+  border-color: var(--kin-sibling);
+  background: var(--kin-sibling-bg);
+}
+
+/* Ctrl/⌘ turns a placement drag into a re-parent drag: the dragged card
+   changes cursor and wears a dashed ring, and the card under the pointer
+   lights up green when it can receive the node (red when it cannot) */
+.graph-node.dragging.reparenting {
+  cursor: copy;
+  outline: 2px dashed var(--ring);
+  outline-offset: 3px;
+}
+
+.graph-node.dragging.reparent-blocked {
+  cursor: not-allowed;
+}
+
+.graph-node.reparent-target {
+  border-color: #4f9e6b;
+  box-shadow: 0 0 0 3px rgba(79, 158, 107, 0.22), var(--shadow-lift);
+  cursor: copy;
+}
+
+.graph-node.reparent-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(192, 75, 66, 0.16);
+  cursor: not-allowed;
+}
