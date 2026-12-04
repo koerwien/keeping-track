@@ -19,6 +19,18 @@ export function editableTarget(e) {
   return isEditable(e.target)
 }
 
+// the elements that own their own keys: typing anywhere, plus the map's
+// card buttons (star, ↗, status chip). A selector, so one list answers
+// for the element and for any ancestor of it.
+const KEY_OWNERS = 'input, textarea, select, button, [contenteditable]'
+
+// does this element — or an ancestor — own the key? The map's window
+// handler asks exactly this; typing alone is a narrower question and is
+// `isEditable`'s (a focused button still holds the family panel open).
+export function ownsKeys(target) {
+  return !!target?.closest?.(KEY_OWNERS)
+}
+
 // Escape maps by view: settings returns, a node goes up — regardless of
 // the panel. The arrow keys are the family panel's keys and live in
 // NodePage, where the panel state is; this composable must not handle

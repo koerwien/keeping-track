@@ -163,20 +163,26 @@ class Store:
             rows.append((name, cstem, craw, cstatus, cprose))
         return rows
 
-    def _visible_child_rows(self, stem: str, prose: str, hide: bool) -> list["ChildRow"]:
-        """The rows the view shows — archived children dropped when the
-        hide preference is on."""
+    def _child_summary(
+        self, stem: str, prose: str, hide: bool
+    ) -> tuple[list["ChildRow"], int, int]:
+        """The one read of a node's direct children: the rows the view
+        shows (archived dropped when the preference hides them), plus the
+        preference-blind done/archived counts the bulk actions read — a
+        hidden archived child is still deletable from the map."""
         rows = self._child_rows(stem, prose)
-        if not hide:
-            return rows
-        return [row for row in rows if row[3] != "archived"]
+        n_done = sum(1 for row in rows if row[3] == "done")
+        n_archived = sum(1 for row in rows if row[3] == "archived")
+        if hide:
+            rows = [row for row in rows if row[3] != "archived"]
+        return rows, n_done, n_archived
 
     def _card(self, row: "ChildRow", hide: bool) -> dict:
         """The one card shape for any materialized node, child or pinned —
         built from a `_child_rows` entry, so its child count and its dots
         always describe the same deduped children."""
         name, cstem, craw, cstatus, cprose = row
-        kids = self._visible_child_rows(cstem, cprose, hide)
+        kids, _, _ = self._child_summary(cstem, cprose, hide)
         return {
             "name": name,
             "stem": cstem,
@@ -813,7 +819,7 @@ class Store:
                 continue
             seen.add(key)
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
-            kids = self._visible_child_rows(stem, prose, hide)
+            kids, _, _ = self._child_summary(stem, prose, hide)
             out.append({
                 "stem": stem,
                 "name": forest.parse(stem)[0],
@@ -845,19 +851,8 @@ class Store:
 
         def visit(stem: str, name: str, parent: str | None, raw: str | None) -> None:
             status, prose = forest.split_content(raw)
-            kids = []
-            n_done = 0
-            n_archived = 0
-            for child_name, cstem, craw, cstatus, _ in self._child_rows(stem, prose):
-                # the header's bulk signals, counted preference-blind: a
-                # hidden archived child is still deletable from the map
-                if cstatus == "done":
-                    n_done += 1
-                elif cstatus == "archived":
-                    n_archived += 1
-                if hide and cstatus == "archived":
-                    continue  # the view preference: off the map too
-                kids.append((child_name, cstem, craw))
+            rows, n_done, n_archived = self._child_summary(stem, prose, hide)
+            kids = [(row[0], row[1], row[2]) for row in rows]
             nodes.append({
                 "stem": stem,
                 "name": name,

@@ -7,6 +7,53 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**110. Tier 1: one line editor, one status list, one key-ownership rule**
+The three code-quality fixes that were cheap and safe after the audit.
+
+- **One line editor.** `TreeView` had three copies of the same state machine
+  — add a child on an expanded card, add a root in the header, rename the
+  expanded title in place — each with its own `stem`/`name`/`input` trio and
+  a web of cross-cancels. `useLineEditor(input, { select })` is the machine:
+  `open`, `focus` (straight into typing, preselecting for a rename), `cancel`,
+  and `submit(commit)`. The rule that `⏎` with an empty name leaves the editor
+  open (esc is the way out) now lives in one place, as does "close before
+  committing", which is what stops the input's own blur from re-submitting a
+  name the commit already sent. TreeView's editor block drops from ~140 lines
+  to ~40, and each call site is one line: `addChild.open(n.stem)`.
+
+  "One editor at a time" is now structural, not a list of cross-cancels: the
+  three share an `editors` group and `open` cancels the others (skipping
+  itself). Building it proved the point — the old hand-written cross-cancels
+  looked complete but left two inputs on screen in the add-root-while-renaming
+  case, which the CDP run caught. Both directions are now covered.
+- **One status list.** `status.js` exports `STATUS_ORDER` and the node page's
+  status row walks it; the literal array in the template was the third copy
+  of the vocabulary and the only one that would have missed a new status.
+- **One key-ownership rule.** `useKeyboard` gains `ownsKeys(target)` — one
+  selector for "this element or an ancestor owns the key" (typing plus the
+  map's card buttons), replacing the inline `closest('input, textarea,
+  select, button, [contenteditable]')` in `TreeView`. `isEditable` stays the
+  narrower typing question, because the family panel deliberately treats a
+  click-granted button focus as "not typing" and lets the hover close.
+- Free cleanups: `useForestGraph` no longer keeps a `roots` list nothing
+  read, and `store._child_summary` is now the one read of a node's direct
+  children (visible rows *and* the preference-blind done/archived counts),
+  so `forest_payload` no longer re-implements the hide-and-count loop.
+
+Verified: frontend 81/81 (9 new `useLineEditor` tests, two of them for the
+group rule), backend 254 passed with the same 6 macOS platform failures.
+Over CDP on a temp forest, all three editors add/rename/cancel/close
+correctly (17/17: esc, empty-`⏎`, both exclusivity directions, and arrows
+being ignored on a focused card button while still navigating from a
+focused card), and the node page's status row still reads
+`todo, doing, done, archived, —`.
+
+One pre-existing quirk noticed, not fixed: renaming the node whose box is
+open closes the box. The rename's broadcast refreshes the map before
+`renameTreeNode` can re-point `node` at the new stem, so the "the open box
+follows to the new stem" comment loses the race. Same in the old code —
+worth a follow-up of its own.
+
 **109. One home per meaning: the child walk, the preference keys, the payload fields, the palette**
 An audit of the tree for oversized files, natural responsibility splits and
 multiple sources of truth. The files are not bloated for no reason — the

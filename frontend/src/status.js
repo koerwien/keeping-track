@@ -2,6 +2,10 @@
 // archived is reached only forwards — todo's reverse would wrap to it,
 // so todo has no reverse step at all.
 
+// the vocabulary in display order: the node page's status row walks it,
+// and it is the same four the backend accepts (forest.STATUS_VOCABULARY)
+export const STATUS_ORDER = ['todo', 'doing', 'done', 'archived']
+
 const FORWARD = {
   todo: 'doing',
   doing: 'done',

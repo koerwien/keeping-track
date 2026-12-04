@@ -40,6 +40,8 @@ import {
   usePanZoom,
   wheelFactor,
 } from '../composables/usePanZoom'
+import { useLineEditor } from '../composables/useLineEditor'
+import { ownsKeys } from '../composables/useKeyboard'
 
 const props = defineProps({
   nodes: { type: Array, default: () => [] },
@@ -176,75 +178,31 @@ const reparentTargetValid = ref(false)
 const EDGE_PAN_MARGIN = 56
 const EDGE_PAN_SPEED = 14
 let edgePanRaf = 0
-// one-line "add a child" input on an expanded node; the rest is cancel
-const addChildStem = ref(null)
-const addChildName = ref('')
+// the map's three one-line editors: add a child on an expanded node, add a
+// root in the header, rename the expanded node's title in place. One
+// machine, and opening any of them closes the other two (they share one
+// `editors` group, so the rule cannot be forgotten at a call site).
 const addChildInput = ref(null)
-// header "add a root" — same one-line flow, no parent
-const addRootOpen = ref(false)
-const addRootName = ref('')
 const addRootInput = ref(null)
-// the expanded node's title, clicked: the same one-line flow, in place
-const renameStem = ref(null)
-const renameName = ref('')
 const renameInput = ref(null)
-
-function openAddChild(stem) {
-  cancelAddRoot()
-  addChildStem.value = stem
-  addChildName.value = ''
-  nextTick(focusAddChild) // straight into typing
-}
-
-function focusAddChild() {
-  const list = Array.isArray(addChildInput.value)
-    ? addChildInput.value
-    : [addChildInput.value]
-  list.find(Boolean)?.focus?.()
-}
-
-function cancelAddChild() {
-  addChildStem.value = null
-  addChildName.value = ''
-}
-
-// the expanded title opens the rename input in place: focus, select the
-// current name, ⏎ submits, esc cancels — the add-child input's flow
-function openRename(n) {
-  cancelAddChild()
-  cancelAddRoot()
-  renameStem.value = n.stem
-  renameName.value = n.name
-  nextTick(focusRename)
-}
-
-function focusRename() {
-  const list = Array.isArray(renameInput.value)
-    ? renameInput.value
-    : [renameInput.value]
-  const el = list.find(Boolean)
-  el?.focus?.()
-  el?.select?.()
-}
-
-function cancelRename() {
-  renameStem.value = null
-  renameName.value = ''
-}
+const editors = []
+const addChild = useLineEditor(addChildInput, { siblings: () => editors })
+const addRoot = useLineEditor(addRootInput, { siblings: () => editors })
+const rename = useLineEditor(renameInput, { select: true, siblings: () => editors })
+editors.push(addChild, addRoot, rename)
 
 function submitRename(n) {
   // esc already cancelled: a blur fired by the input's removal must not save
-  if (renameStem.value !== n.stem) return
-  const name = renameName.value.trim()
-  if (!name) return
-  if (name !== n.name) emit('rename', { stem: n.stem, name })
-  cancelRename()
+  if (!rename.isOpen(n.stem)) return
+  rename.submit((name) => {
+    if (name !== n.name) emit('rename', { stem: n.stem, name })
+  })
 }
 
 // clicking away commits the name like ⏎; an empty one simply closes
 function blurRename(n) {
-  if (!renameName.value.trim()) {
-    cancelRename()
+  if (!rename.name.trim()) {
+    rename.cancel()
     return
   }
   submitRename(n)
@@ -264,7 +222,8 @@ function onNodeTitleClick(n, event) {
   // a double-click's second click is owned by onNodeDoubleClick
   if (event?.detail > 1) return
   if (expandedStem.value === n.stem) {
-    openRename(n)
+    // the title opens the rename input in place, current name selected
+    rename.open(n.stem, n.name)
     return
   }
   onNodeClick(n, event)
@@ -274,8 +233,8 @@ function onNodeTitleClick(n, event) {
 // an expanded node is always the selected node
 watch(expandedStem, (stem) => {
   if (stem) selectedStem.value = stem
-  cancelAddChild()
-  cancelRename()
+  addChild.cancel()
+  rename.cancel()
 }, { immediate: true })
 
 // a saved-roots update applies only to roots not currently in-session
@@ -296,29 +255,11 @@ watch(
 )
 
 function submitAddChild(n) {
-  const name = addChildName.value.trim()
-  if (!name) return
-  emit('add-child', { parent: n.stem, name })
-  cancelAddChild()
-}
-
-function openAddRoot() {
-  cancelAddChild()
-  addRootOpen.value = true
-  addRootName.value = ''
-  nextTick(() => addRootInput.value?.focus?.())
-}
-
-function cancelAddRoot() {
-  addRootOpen.value = false
-  addRootName.value = ''
+  addChild.submit((name) => emit('add-child', { parent: n.stem, name }))
 }
 
 function submitAddRoot() {
-  const name = addRootName.value.trim()
-  if (!name) return
-  emit('add-root', name)
-  cancelAddRoot()
+  addRoot.submit((name) => emit('add-root', name))
 }
 
 let resizeObserver = null
@@ -729,7 +670,7 @@ function onPointerDown(event) {
   if (card) {
     // a click on the card while its title input is open commits the rename;
     // the click that follows must not also collapse the box
-    if (renameStem.value === card.dataset.stem) {
+    if (rename.isOpen(card.dataset.stem)) {
       renameClickStem = card.dataset.stem
     }
     // the editor, the chip and ↗ keep their own gestures; anywhere else
@@ -987,7 +928,7 @@ function onNodeDoubleClick(n, event) {
     renameClickStem = null
     return
   }
-  if (renameStem.value === n.stem) return
+  if (rename.isOpen(n.stem)) return
   // interactive controls inside a card keep their own gestures
   if (event?.target?.closest?.('button, .chip, .rename-input, .node-editor, .add-child-input')) return
   selectedStem.value = n.stem
@@ -1064,7 +1005,6 @@ function onKey(event) {
   if (!props.visible) return
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
   const key = event.key
-  const editable = event.target?.closest?.('input, textarea, select, button, [contenteditable]')
 
   if (key === 'Escape') {
     if (!props.expanded) return
@@ -1073,8 +1013,8 @@ function onKey(event) {
     return
   }
 
-  // don't steal arrows/Enter from prose, rename, add-child or other inputs
-  if (editable) return
+  // typing, or a card button, has the focus: arrows and Enter are not ours
+  if (ownsKeys(event.target)) return
 
   if (key === 'Enter') {
     const stem = currentKeyboardStem()
@@ -1160,15 +1100,15 @@ watch(
     <header class="tree-top">
       <span class="brand">keeping-track</span>
       <div class="home-actions">
-        <div v-if="addRootOpen" class="add-root">
+        <div v-if="addRoot.isOpen()" class="add-root">
           <input
             ref="addRootInput"
-            v-model="addRootName"
+            v-model="addRoot.name"
             class="add-root-input"
             placeholder="new root name"
             aria-label="new root name"
             @keydown.enter.stop.prevent="submitAddRoot"
-            @keydown.esc.stop.prevent="cancelAddRoot"
+            @keydown.esc.stop.prevent="addRoot.cancel"
             @keydown.stop
             @click.stop
           />
@@ -1176,7 +1116,7 @@ watch(
         <button
           class="btn add-root-button"
           title="add a root node"
-          @click.stop="openAddRoot"
+          @click.stop="addRoot.open(true)"
         >+</button>
         <label
           class="near-control"
@@ -1285,14 +1225,14 @@ watch(
         >
           <div class="node-head">
             <input
-              v-if="renameStem === n.stem"
+              v-if="rename.isOpen(n.stem)"
               ref="renameInput"
-              v-model="renameName"
+              v-model="rename.name"
               class="rename-input"
               placeholder="node name"
               aria-label="rename node"
               @keydown.enter.stop.prevent="submitRename(n)"
-              @keydown.esc.stop.prevent="cancelRename"
+              @keydown.esc.stop.prevent="rename.cancel"
               @keydown.stop
               @blur="blurRename(n)"
               @click.stop
@@ -1317,7 +1257,7 @@ watch(
                 v-if="expandedStem === n.stem"
                 class="node-add"
                 title="add a child node"
-                @click.stop="openAddChild(n.stem)"
+                @click.stop="addChild.open(n.stem)"
               >+</button>
               <button
                 v-if="expandedStem === n.stem && !n.status"
@@ -1340,15 +1280,15 @@ watch(
             </span>
           </div>
 
-          <div v-if="addChildStem === n.stem" class="add-child">
+          <div v-if="addChild.isOpen(n.stem)" class="add-child">
             <input
               ref="addChildInput"
-              v-model="addChildName"
+              v-model="addChild.name"
               class="add-child-input"
               placeholder="new child name"
               aria-label="new child name"
               @keydown.enter.stop.prevent="submitAddChild(n)"
-              @keydown.esc.stop.prevent="cancelAddChild"
+              @keydown.esc.stop.prevent="addChild.cancel"
               @keydown.stop
               @click.stop
               @pointerdown.stop

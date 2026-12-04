@@ -5,6 +5,7 @@ import NodeCard from '../NodeCard.vue'
 import { api } from '../api'
 import { loud } from '../loud'
 import { editableTarget, isEditable } from '../composables/useKeyboard'
+import { STATUS_ORDER } from '../status'
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -416,7 +417,7 @@ function onProseDrop(event) {
       <span class="label">status:</span>
       <div class="segmented">
         <button
-          v-for="s in ['todo', 'doing', 'done', 'archived']"
+          v-for="s in STATUS_ORDER"
           :key="s"
           class="seg"
           :class="[s, { active: node.status === s }]"
