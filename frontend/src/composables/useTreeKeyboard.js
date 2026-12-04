@@ -23,6 +23,8 @@ export function useTreeKeyboard({
   fitView,
   onExpand,
   onCollapse,
+  onRotate,
+  onRotateBack,
 }) {
   function currentStem() {
     return selectedStem.value ?? expandedStem.value ?? nodes[0]?.stem ?? null
@@ -93,6 +95,17 @@ export function useTreeKeyboard({
 
     // typing, or a card button, has the focus: arrows and Enter are not ours
     if (ownsKeys(event.target)) return
+
+    // S / Shift+S: the status chip's left / right click on the selected node
+    if (key === 's' || key === 'S') {
+      const stem = selectedStem.value ?? expandedStem.value
+      const node = stem && nodes.find((n) => n.stem === stem)
+      if (!node) return
+      event.preventDefault()
+      if (event.shiftKey) onRotateBack?.(node)
+      else onRotate?.(node)
+      return
+    }
 
     if (key === 'Enter') {
       const stem = currentStem()

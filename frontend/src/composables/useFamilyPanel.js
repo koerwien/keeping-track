@@ -17,7 +17,7 @@ import { groupCards, horizontalStep, verticalStep } from '../familyWalk'
 // yank it away mid-sentence. Click-granted card focus (a chip rotate) does not
 // count: a click inside the panel is not typing. With the preference on, none
 // of that applies: it starts open, never collapses.
-export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWrap, openNode, up }) {
+export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWrap, openNode, up, onRotate, onRotateBack }) {
   const familyOpen = ref(alwaysOpen.value)
   // the ↑ button: a deliberate close first — only a closed panel navigates
   // (Escape navigates regardless). The close wins over the hover: after it,
@@ -138,6 +138,14 @@ export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWra
     else if (step) select(step.index)
   }
 
+  // the walked or focused child card, if any — S acts on it like its chip
+  function selectedCard(cards) {
+    const active = document.activeElement?.closest?.('.cards > li')
+    if (active && cards.includes(active)) return active
+    if (selected.value >= 0 && selected.value < cards.length) return cards[selected.value]
+    return null
+  }
+
   function onPanelKey(e) {
     if (editableTarget(e)) return
     if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -161,6 +169,15 @@ export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWra
     }
     const cards = cardList()
     if (!cards.length) return
+    // S / Shift+S: the chip's left / right click on the selected child
+    if (e.key === 's' || e.key === 'S') {
+      e.preventDefault()
+      const stem = selectedCard(cards)?.dataset.stem
+      if (!stem) return
+      if (e.shiftKey) onRotateBack?.(stem)
+      else onRotate?.(stem)
+      return
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       const next = horizontalStep(selected.value, cards.length, e.key === 'ArrowRight' ? 1 : -1)

@@ -115,9 +115,14 @@ export function useTreeActions({
     await api.setStatus(c.stem, next)
   })
 
-  // right-click walks the chip back. todo has no reverse step: its only
-  // predecessor would be archived, which is forward-only.
+  // right-click / Shift+S walks the chip back. `todo` has no previous
+  // task state — it reverses to no status; no status itself is a no-op.
   const rotateStatusBack = loud(async (c) => {
+    if (c.status === 'todo') {
+      c.status = null
+      await api.setStatus(c.stem, null)
+      return
+    }
     const previous = previousStatus(c.status)
     if (!previous) return
     c.status = previous // the same optimistic flow as the forward click

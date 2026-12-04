@@ -1,6 +1,6 @@
 // the one status cycle: click steps forward, right-click steps back.
-// archived is reached only forwards — todo's reverse would wrap to it,
-// so todo has no reverse step at all.
+// archived is reached only forwards; todo reverses to no status, never
+// to archived.
 
 // the vocabulary in display order: the node page's status row walks it,
 // and it is the same four the backend accepts (forest.STATUS_VOCABULARY)

@@ -232,8 +232,8 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting
   the push reconcile. A right-click steps back
-  (`archived → done → doing → todo`); from todo it does nothing, so
-  archived is never reached backwards. Ghosts have no chip (no file, no
+  (`archived → done → doing → todo`, then `todo` removes the status
+  line); archived is never reached backwards. Ghosts have no chip (no file, no
   status line).
 - **Labels are the legibility risk:** collision is sized to the rendered
   box, not the dot, so long names do not overlap. The depth band (above)
@@ -348,10 +348,12 @@ is reused unchanged:
 | wheel / pinch | zoom at cursor |
 | double-click background | fit the forest |
 | click chip | rotate status (never opens/collapses) |
-| right-click chip | step the status back (not from todo) |
+| right-click chip | step the status back; `todo` removes the status line |
 | click ↗ | open the classic node page |
 | Escape | collapse the expanded node, keep selection |
 | Enter | select + expand the currently selected node |
+| S | act on selected node's status chip like a left click; empty status becomes todo |
+| Shift+S | act on selected node's status chip like a right click; `todo` removes the status line |
 | Tab | select the next starred (pinned) note in map order, collapsed; starts at the first star from nothing or a non-star, wraps cyclically |
 | Shift+Tab | the same walk backwards: starts at the last star, wraps cyclically |
 | Space | if kin is already fitted (2 px / 0.005 zoom slop), fit the whole forest; otherwise fit kin (selected + parent + children + siblings). With no selection: fit every press |

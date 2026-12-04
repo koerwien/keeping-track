@@ -494,6 +494,8 @@ const { onEditorKeydown } = useTreeKeyboard({
   fitView,
   onExpand: (stem) => emit('expand', stem),
   onCollapse: () => emit('collapse'),
+  onRotate: (node) => emit('rotate', node),
+  onRotateBack: (node) => emit('rotate-back', node),
 })
 
 onMounted(() => {

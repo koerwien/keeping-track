@@ -73,7 +73,19 @@ const {
   proseWrap,
   openNode: (stem) => emit('open', stem),
   up: () => emit('up'),
+  onRotate: (stem) => {
+    const child = findChild(stem)
+    if (child) emit('rotate', child)
+  },
+  onRotateBack: (stem) => {
+    const child = findChild(stem)
+    if (child) emit('rotate-back', child)
+  },
 })
+
+function findChild(stem) {
+  return props.node.children.find((c) => c.stem === stem) ?? archived.value.find((c) => c.stem === stem)
+}
 
 // the node menu: the top-right buttons collapsed behind a ⋯ icon —
 // hover opens, leaving the menu closes
