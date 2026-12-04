@@ -529,6 +529,7 @@ watch(
               :step="EMPHASIS_STEP"
               aria-label="how strongly cards recede away from the selected node"
               @change="commitEmphasis"
+              @mousedown.prevent
             />
             <!-- one tick per reachable stop, so the notches say where the
                  slider can land; the thumb covers the one it is on -->
