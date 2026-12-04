@@ -22,6 +22,7 @@ import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
 import { usePreferences } from './composables/usePreferences'
 import { useTreeMapActions } from './composables/useTreeMapActions'
+import { livePosition } from './position'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
@@ -257,7 +258,7 @@ async function leaveSettings() {
     dirSwitched.value = false
     const switched = await api.state()
     applyState(switched) // every per-forest field, not just the position
-    stem = switched.last_position
+    stem = await livePosition(switched.last_position)
   } else if (settingsReturn === 'node' && node.value) {
     stem = node.value.stem
   } else if (settingsReturn === 'tree' && node.value?.stem) {
@@ -368,6 +369,7 @@ async function refresh() {
       // flight) — that action re-points the box when it lands
       if (repointing.value > 0) return
       node.value = null // deleted elsewhere: the box closes
+      api.setState(null).catch(() => {}) // and the position goes with it
       return
     }
     const data = await api.node(stem)
@@ -382,14 +384,15 @@ async function refresh() {
 // tab's own echo is absorbed by the guard, and a mid-edit tab flushes
 // its prose first (openStem/goHome own the flush). The tree is a survey,
 // not a position: it live-updates its data and never follows.
-function followStem(stem) {
+async function followStem(stem) {
   if (view.value === 'tree') return
-  if (stem) {
-    if (view.value === 'node' && node.value?.stem === stem) return
-    openStem(stem)
-  } else if (view.value !== 'home') {
-    goHome()
+  if (!stem) {
+    if (view.value !== 'home') goHome()
+    return
   }
+  if (view.value === 'node' && node.value?.stem === stem) return
+  const target = await livePosition(stem)
+  if (target) await openStem(target)
 }
 const { connectWs, closeWs, announceStem } = useWebsocket(
   refresh,
@@ -402,8 +405,9 @@ onMounted(async () => {
   const state = await api.state()
   applyState(state)
   // last_position picks the node, tree_view picks the view: a recorded
-  // node reopens classic on one side and expanded-in-tree on the other
-  const last = state.last_position
+  // node reopens classic on one side and expanded-in-tree on the other.
+  // A recorded node that no longer exists is forgotten, not reinvented.
+  const last = await livePosition(state.last_position)
   if (treeView.value) {
     await goTree()
     if (last) {

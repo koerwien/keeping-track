@@ -7,6 +7,33 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**116. A saved position never outlives its note**
+The app reopens where you were: `last_position` is opened on mount, after a
+forest switch, and when another tab navigates. Opening a missing stem
+materializes it (the ghost rule), so a saved position that outlived its note —
+deleted or renamed elsewhere — was **reopened into an empty file no dash line
+declares**, an orphan, on every load. The tree's own close path made it
+likelier: when the box's stem vanished from a broadcast the box closed but the
+dead position stayed in settings.
+
+`src/position.js` now holds the rule: `livePosition(stem)` asks the server
+whether the note is still there, passes a live stem through, and forgets a dead
+one (`setState(null)`); the caller decides where to go instead. All three
+reopen sites go through it, and the tree's delete-elsewhere close forgets the
+position as it closes the box. The ghost rule is untouched: a dash line's
+ghost still materializes when you open it.
+
+Frontend 115/115 (3 new tests: a live stem passes through unchanged, a dead one
+returns null and is forgotten, no position asks nothing; the always-reopen
+mutation fails exactly the dead-position test).
+
+Verified over CDP (11/11, two runs): a dead position lands on home (classic)
+and on the map (tree) with no file invented and `last_position` cleared, a live
+position still reopens its node and is kept, and a declared ghost still
+materializes on click. The same script against the pre-fix bundle scores 6/11 —
+it opens the invented node page and leaves the dead position in place — so the
+check discriminates. The forest-switch site uses the same helper.
+
 **115. A corrected dash line no longer strands its neighbour (where the orphan came from)**
 An orphan `mystuff_test` appeared in the forest: an empty file no dash line
 declares. The filesystem said which edit made it — `mystuff_testing1.txt`
