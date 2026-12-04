@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**108. v0.8.0**
+The tree map's interaction layer rounds out. Since v0.7.0 the header gained the classic
+bulk actions for the selected node (`archive done` / `delete archived`, direct children
+only), the focus slider became **five discrete stops** (off, quarters, full) with a
+visible tick per stop and the **middle** as default, **Tab / Shift+Tab** now rotate the
+selection through the pinned notes in map order without expanding them, and **Space**
+fits the forest unless the selected node already sits centred at 1:1 (checked within 2 px
+and a 0.005 zoom slop), in which case it zooms out; a lower-right target button focuses
+the selection on demand. The kin colouring grew a level: siblings are blue and the
+selected or expanded node wears the same blue under its orange selection ring, with the
+parent still red and children green. All of it is covered by CDP runs and 72 frontend
+tests; the backend suite stays at 250 passed (the same 6 macOS platform failures).
+Tagged `v0.8.0`.
+
 **107. The selected node takes the level's blue itself**
 Siblings were blue but the selected node stayed white under its orange ring, which broke
 the level into "me" and "my peers". The focused node — selected or expanded — now wears
