@@ -83,6 +83,35 @@ watch(
 function commitEmphasis() {
   emit('emphasis', nearAmount.value)
 }
+
+// click-focus-less range: preventing mousedown would also cancel native
+// range movement, so adjust the value manually from pointer x.
+function setRangeFromPointer(event) {
+  const el = event.currentTarget
+  const rect = el.getBoundingClientRect()
+  if (!rect.width) return
+  const min = Number(el.min) || 0
+  const max = Number(el.max) || 1
+  const step = Number(el.step) || EMPHASIS_STEP
+  const raw = min + ((event.clientX - rect.left) / rect.width) * (max - min)
+  const clamped = Math.min(max, Math.max(min, raw))
+  const stepped = Math.round(clamped / step) * step
+  const value = Math.min(max, Math.max(min, stepped))
+  el.value = String(value)
+  nearAmount.value = value
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+}
+function onRangeMousedown(event) {
+  setRangeFromPointer(event)
+}
+function onRangeMousemove(event) {
+  if (event.buttons & 1) setRangeFromPointer(event)
+}
+function onRangeMouseup(event) {
+  setRangeFromPointer(event)
+  commitEmphasis()
+}
+
 // the stops the slider can land on — derived, so a different step gets the
 // right number of ticks without a second number to keep in sync
 const nearStops = Math.round(1 / EMPHASIS_STEP) + 1
@@ -529,7 +558,9 @@ watch(
               :step="EMPHASIS_STEP"
               aria-label="how strongly cards recede away from the selected node"
               @change="commitEmphasis"
-              @mousedown.prevent
+              @mousedown.prevent="onRangeMousedown"
+              @mousemove="onRangeMousemove"
+              @mouseup="onRangeMouseup"
             />
             <!-- one tick per reachable stop, so the notches say where the
                  slider can land; the thumb covers the one it is on -->
