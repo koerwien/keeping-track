@@ -49,6 +49,7 @@ Single homes to extend rather than copy:
   (`resolve_dir`) and the OS file manager.
 - `sync_runtime.py` (`AutoSync`) — the quiet automatic syncs: their
   timers, the one-sync lock, the last result.
+- `useTreeDrag.js` — the map's pointer gestures and the click latches.
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 

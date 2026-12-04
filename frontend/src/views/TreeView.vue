@@ -29,18 +29,16 @@ import {
   emphasisFor,
   graphDistances,
 } from '../graph/proximity'
-import { canReparent } from '../graph/reparent'
 import { nextStarred } from '../graph/starred'
 import {
   atFocus,
   centerOn,
-  movedBeyond,
   revealShift,
-  toWorld,
   usePanZoom,
   wheelFactor,
 } from '../composables/usePanZoom'
 import { useLineEditor } from '../composables/useLineEditor'
+import { useTreeDrag } from '../composables/useTreeDrag'
 import { ownsKeys } from '../composables/useKeyboard'
 
 const props = defineProps({
@@ -137,19 +135,17 @@ const siblingStems = computed(() => {
       .map((n) => n.stem),
   )
 })
-const panning = ref(false)
-
 const { camera, pan: panCamera, zoomAtPoint: zoomCamera, fit, center, set: setCamera } = usePanZoom()
 
 // Direct camera moves stop an in-flight glide, so a drag or wheel cannot
 // fight the camera animation for the same frame.
 function pan(dx, dy) {
-  cancelAnimationFrame(cameraRaf)
+  stopCameraGlide()
   panCamera(dx, dy)
 }
 
 function zoomAtPoint(point, factor) {
-  cancelAnimationFrame(cameraRaf)
+  stopCameraGlide()
   zoomCamera(point, factor)
 }
 
@@ -164,20 +160,6 @@ const DEPTH_STRENGTH = 0.5
 
 let sim = null
 let fitted = false
-let drag = null // the background pan
-let nodeDrag = null // a card pulled across the map
-let suppressNodeClick = false // a placement drag is not an open/collapse
-let renameClickStem = null // the click that commits a rename is not a collapse
-const draggingStem = ref(null)
-// Ctrl/⌘ turns a placement drag into a re-parent drag; the target card,
-// whether dropping on it would be a real, legal move, and a frozen layout
-const reparentActive = ref(false)
-const reparentTargetStem = ref(null)
-const reparentTargetValid = ref(false)
-// dragging near an edge pans the map, so a distant target is reachable
-const EDGE_PAN_MARGIN = 56
-const EDGE_PAN_SPEED = 14
-let edgePanRaf = 0
 // the map's three one-line editors: add a child on an expanded node, add a
 // root in the header, rename the expanded node's title in place. One
 // machine, and opening any of them closes the other two (they share one
@@ -211,14 +193,7 @@ function blurRename(n) {
 // the title click is a click, not the tail of a placement drag; a click on
 // the expanded title renames, a collapsed title shares the node's click flow
 function onNodeTitleClick(n, event) {
-  if (suppressNodeClick) {
-    suppressNodeClick = false
-    return
-  }
-  if (renameClickStem === n.stem) {
-    renameClickStem = null
-    return
-  }
+  if (consumedByGesture(n.stem)) return
   // a double-click's second click is owned by onNodeDoubleClick
   if (event?.detail > 1) return
   if (expandedStem.value === n.stem) {
@@ -451,281 +426,39 @@ function emitRootPositions() {
   emit('root-positions', positions)
 }
 
-// --- pan & zoom: the background pans, a card drags itself ---
-// A plain card drag only places it: no file write, and no open/collapse.
-// With Ctrl/⌘ held it becomes a re-parent drag: release over a valid
-// target and the node moves under it. A press that never passes the click
-// slop is still a click.
-
-function beginNodeDrag(event, card) {
-  const node = simNodes.find((n) => n.stem === card.dataset.stem)
-  if (!node) return
-  suppressNodeClick = false
-  nodeDrag = {
-    id: event.pointerId,
-    node,
-    card,
-    start: { x: event.clientX, y: event.clientY },
-    last: { x: event.clientX, y: event.clientY },
-    startWorld: null,
-    moved: false,
-    base: null,
-  }
-}
-
-function placeDraggedAt(point) {
-  if (!nodeDrag) return
-  // the drag's anchor is fixed in world space when the drag starts, so an
-  // auto-pan under a still pointer carries the card along with the map
-  const to = toWorld(camera.value, point)
-  const n = nodeDrag.node
-  n.fx = nodeDrag.base.x + (to.x - nodeDrag.startWorld.x)
-  n.fy = nodeDrag.base.y + (to.y - nodeDrag.startWorld.y)
-  n.x = n.fx
-  n.y = n.fy
-}
-
-// the materialized card under the pointer, ignoring the card being dragged
-function reparentTargetAt(point) {
-  const stack = document.elementsFromPoint?.(point.x, point.y) ?? []
-  for (const element of stack) {
-    const card = element.closest?.('.graph-node')
-    if (!card || card === nodeDrag?.card) continue
-    const target = simNodes.find((n) => n.stem === card.dataset.stem)
-    if (target) return target
-  }
-  return null
-}
-
-function setReparentTarget(target, active) {
-  const wasActive = reparentActive.value
-  reparentActive.value = active
-  reparentTargetStem.value = active && target ? target.stem : null
-  reparentTargetValid.value =
-    active && target ? canReparent(simNodes, nodeDrag.node.stem, target.stem) : false
-  if (active && !wasActive) freezeSimulationForReparent()
-  else if (!active && wasActive) resumeSimulationAfterReparent()
-}
-
-function updateReparentTarget(point, modifier) {
-  if (!nodeDrag?.moved || !modifier) {
-    setReparentTarget(null, false)
-    return
-  }
-  setReparentTarget(reparentTargetAt(point), true)
-}
-
-function clearReparent() {
-  reparentActive.value = false
-  reparentTargetStem.value = null
-  reparentTargetValid.value = false
-}
-
-// re-parent mode freezes the map: only the dragged card moves, so a
-// target cannot drift away. Pinned cards stay pinned; the rest are
-// stopped with their velocities zeroed.
-function freezeSimulationForReparent() {
-  if (!sim) return
-  sim.stop()
-  sim.alphaTarget(0)
-  for (const n of simNodes) {
-    if (n === nodeDrag?.node) continue
-    n.vx = 0
-    n.vy = 0
-  }
-}
-
-// leaving re-parent mode before a valid drop resumes ordinary placement
-function resumeSimulationAfterReparent() {
-  if (!sim) return
-  sim.alpha(0.3).alphaTarget(0.3).restart()
-}
-
-// pointer distance from the nearest surface edge → per-frame camera move;
-// zero away from the margins, strongest at (or beyond) the edge
-function edgePanVector(point) {
-  const rect = surface.value?.getBoundingClientRect()
-  if (!rect) return { dx: 0, dy: 0 }
-  const pull = (distance) =>
-    Math.max(0, Math.min(1, (EDGE_PAN_MARGIN - distance) / EDGE_PAN_MARGIN))
-  const left = pull(point.x - rect.left)
-  const right = pull(rect.right - point.x)
-  const top = pull(point.y - rect.top)
-  const bottom = pull(rect.bottom - point.y)
-  return {
-    dx: EDGE_PAN_SPEED * (left - right),
-    dy: EDGE_PAN_SPEED * (top - bottom),
-  }
-}
-
-function edgePanStep() {
-  if (!nodeDrag?.moved) {
-    edgePanRaf = 0
-    return
-  }
-  const point = nodeDrag.last
-  const { dx, dy } = edgePanVector(point)
-  if (dx || dy) {
-    pan(dx, dy)
-    placeDraggedAt(point) // the card stays under the pointer as the map moves
-    if (reparentActive.value) updateReparentTarget(point, true)
-  }
-  edgePanRaf = requestAnimationFrame(edgePanStep)
-}
-
-function startEdgePan() {
-  if (!edgePanRaf) edgePanRaf = requestAnimationFrame(edgePanStep)
-}
-
-function stopEdgePan() {
-  cancelAnimationFrame(edgePanRaf)
-  edgePanRaf = 0
-}
-
-// The first movement past the slop promotes the press to a drag: pin the
-// card under the pointer; a plain drag warms the sim so its neighbours
-// make room, a re-parent drag freezes the layout instead.
-function moveNodeDrag(event) {
-  const now = { x: event.clientX, y: event.clientY }
-  if (!nodeDrag.moved) {
-    if (!movedBeyond(nodeDrag.start, now)) return
-    nodeDrag.moved = true
-    nodeDrag.base = { x: nodeDrag.node.x ?? 0, y: nodeDrag.node.y ?? 0 }
-    nodeDrag.startWorld = toWorld(camera.value, nodeDrag.start)
-    nodeDrag.node.fx = nodeDrag.base.x
-    nodeDrag.node.fy = nodeDrag.base.y
-    nodeDrag.card.setPointerCapture?.(event.pointerId)
-    draggingStem.value = nodeDrag.node.stem
-    cancelAnimationFrame(cameraRaf) // the camera must not glide under the finger
-    sim?.alphaTarget(0.3).restart()
-    startEdgePan()
-  }
-  nodeDrag.last = now
-  placeDraggedAt(now)
-  updateReparentTarget(now, event.ctrlKey || event.metaKey)
-}
-
-function endNodeDrag(event, cancelled = false) {
-  const { node, moved } = nodeDrag
-  const modifier = !!event && (event.ctrlKey || event.metaKey)
-  const target =
-    !cancelled && moved && modifier
-      ? reparentTargetAt({ x: event.clientX, y: event.clientY })
-      : null
-  const didReparent = !!target && canReparent(simNodes, node.stem, target.stem)
-  const wasReparenting = reparentActive.value
-
-  nodeDrag = null
-  draggingStem.value = null
-  suppressNodeClick = moved // the click that follows is the tail of the drag
-  stopEdgePan()
-  clearReparent()
-  if (!moved) return
-
-  if (didReparent) {
-    // the refreshed forest rebuilds this branch under its new parent
-    node.fx = null
-    node.fy = null
-    node.vx = 0
-    node.vy = 0
-    if (sim) {
-      sim.alphaTarget(0)
-      if (reduceMotion) {
-        for (let i = 0; i < 120; i++) sim.tick()
-        sim.stop()
-      }
-    }
-    emit('reparent', { stem: node.stem, parent: target.stem })
-    return
-  }
-
-  // an open box stays pinned regardless, so the camera still finds it;
-  // otherwise the preference decides whether the drop keeps its exact
-  // spot or the forces reclaim the card
-  if (props.pinDraggedNodes || node.stem === expandedStem.value) {
-    node.fx = node.x
-    node.fy = node.y
-  } else {
-    node.fx = null
-    node.fy = null
-    node.vx = 0
-    node.vy = 0
-  }
-  if (sim) {
-    sim.alphaTarget(0)
-    // an invalid drop after a frozen re-parent drag resumes placement forces
-    if (wasReparenting) sim.alpha(0.3).restart()
-    if (reduceMotion) {
-      for (let i = 0; i < 120; i++) sim.tick()
-      sim.stop()
-    }
-  }
-  emitRootPositions() // roots may have moved during/after the drag
-}
-
-function onPointerDown(event) {
-  if (event.button !== 0) return
-  renameClickStem = null // every interaction starts a fresh suppression check
-  const card = event.target.closest?.('.graph-node')
-  if (card) {
-    // a click on the card while its title input is open commits the rename;
-    // the click that follows must not also collapse the box
-    if (rename.isOpen(card.dataset.stem)) {
-      renameClickStem = card.dataset.stem
-    }
-    // the editor, the chip and ↗ keep their own gestures; anywhere else
-    // on the card starts a drag candidate that is still a click
-    if (!event.target.closest?.('.node-editor, .chip, button, .rename-input')) {
-      beginNodeDrag(event, card)
-    }
-    return
-  }
-  drag = {
-    id: event.pointerId,
-    start: { x: event.clientX, y: event.clientY },
-    last: { x: event.clientX, y: event.clientY },
-    moved: false,
-  }
-  panning.value = true
-  surface.value?.setPointerCapture?.(event.pointerId)
-}
-
-function onPointerMove(event) {
-  if (nodeDrag && event.pointerId === nodeDrag.id) {
-    moveNodeDrag(event)
-    return
-  }
-  if (!drag || event.pointerId !== drag.id) return
-  const now = { x: event.clientX, y: event.clientY }
-  if (!drag.moved && movedBeyond(drag.start, now)) drag.moved = true
-  if (drag.moved) pan(now.x - drag.last.x, now.y - drag.last.y)
-  drag.last = now
-}
-
-function onPointerUp(event) {
-  if (nodeDrag && event.pointerId === nodeDrag.id) {
-    endNodeDrag(event)
-    return
-  }
-  if (!drag || event.pointerId !== drag.id) return
-  const wasClick = !drag.moved
-  drag = null
-  panning.value = false
-  if (!wasClick) return
-  // a non-drag background click blurs selection; collapse any open box
-  selectedStem.value = null
-  if (props.expanded) emit('collapse')
-}
-
-function onPointerCancel(event) {
-  if (nodeDrag && event.pointerId === nodeDrag.id) {
-    endNodeDrag(event, true)
-    return
-  }
-  if (!drag || event.pointerId !== drag.id) return
-  drag = null
-  panning.value = false
-}
+// --- the pointer gestures ---
+// The background pans, a card is placed by dragging it, and Ctrl/⌘ makes
+// that a re-parent drag. The gesture machine — the click slop, the frozen
+// layout, the edge pan, the two click latches — is useTreeDrag.
+const {
+  panning,
+  draggingStem,
+  reparentActive,
+  reparentTargetStem,
+  reparentTargetValid,
+  consumedByGesture,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+  stop: stopGestures,
+} = useTreeDrag({
+  surface,
+  camera,
+  simNodes,
+  getSim: () => sim,
+  pan,
+  stopCameraGlide,
+  isRenaming: (stem) => rename.isOpen(stem),
+  isPinned: (node) => props.pinDraggedNodes || node.stem === expandedStem.value,
+  reduceMotion,
+  onReparent: (payload) => emit('reparent', payload),
+  onPlace: emitRootPositions,
+  onBackgroundClick: () => {
+    selectedStem.value = null
+    if (props.expanded) emit('collapse')
+  },
+})
 
 function onWheel(event) {
   if (event.target.closest?.('.node-editor')) return // the text scrolls, the map does not
@@ -740,7 +473,7 @@ function zoomBy(factor) {
 }
 
 function fitView() {
-  cancelAnimationFrame(cameraRaf)
+  stopCameraGlide()
   fitted = true
   measureBoxes()
   fit(boxes(), viewport)
@@ -748,7 +481,7 @@ function fitView() {
 
 // reset: back to 100 %, centred on the forest — not the fit's zoom-out
 function resetView() {
-  cancelAnimationFrame(cameraRaf)
+  stopCameraGlide()
   measureBoxes()
   const all = boxes()
   if (!all.length) return
@@ -763,8 +496,14 @@ function resetView() {
 // the prose is readable whatever the overview zoom was.
 let cameraRaf = null
 
-function animateCamera(target, ms = 260) {
+// a direct camera move or a drag stops an in-flight glide, so the two
+// cannot fight for the same frame
+function stopCameraGlide() {
   cancelAnimationFrame(cameraRaf)
+}
+
+function animateCamera(target, ms = 260) {
+  stopCameraGlide()
   if (reduceMotion) {
     setCamera(target)
     return
@@ -891,16 +630,9 @@ watch(
 )
 
 function onNodeClick(n, event) {
-  // a drag also ends in a click event; placing a card must not select/open it
-  if (suppressNodeClick) {
-    suppressNodeClick = false
-    return
-  }
-  // the click that blurs an open rename commits it; it is not a selection change
-  if (renameClickStem === n.stem) {
-    renameClickStem = null
-    return
-  }
+  // a drag ends in a click event, and the click that blurs an open rename
+  // commits it — neither is a selection change
+  if (consumedByGesture(n.stem)) return
   // the second click of a double-click is owned by onNodeDoubleClick
   if (event?.detail > 1) return
 
@@ -920,14 +652,7 @@ function onNodeClick(n, event) {
 // double-click on any node selects + expands it; `.stop` keeps background fitView away
 function onNodeDoubleClick(n, event) {
   event?.stopPropagation()
-  if (suppressNodeClick) {
-    suppressNodeClick = false
-    return
-  }
-  if (renameClickStem === n.stem) {
-    renameClickStem = null
-    return
-  }
+  if (consumedByGesture(n.stem)) return
   if (rename.isOpen(n.stem)) return
   // interactive controls inside a card keep their own gestures
   if (event?.target?.closest?.('button, .chip, .rename-input, .node-editor, .add-child-input')) return
@@ -1081,8 +806,8 @@ onBeforeUnmount(() => {
   emitRootPositions()
   resizeObserver?.disconnect()
   window.removeEventListener('keydown', onKey)
-  cancelAnimationFrame(cameraRaf)
-  stopEdgePan()
+  stopCameraGlide()
+  stopGestures()
   sim?.stop()
 })
 

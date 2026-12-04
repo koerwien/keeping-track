@@ -7,6 +7,45 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**120. One home for the tree map's pointer gestures (Tier 3, part 3)**
+`TreeView.vue` (1365 lines) still carried the map's whole pointer machine
+inline: the background pan, the card drag with its click slop and
+placement pin, the Ctrl/⌘ re-parent drag with target detection and a
+frozen layout, the edge pan that carries the card while the map moves,
+and the two latches that tell a card handler "this click is the tail of a
+drag" or "this click just committed the rename". That is one concern, so
+it moves to `useTreeDrag`; the view drops to 1090 lines.
+
+The composable takes the DOM and data it works over (`surface`, `camera`,
+`simNodes`, `getSim`), the callbacks it must fire (`pan`,
+`stopCameraGlide`, `onReparent`, `onPlace`, `onBackgroundClick`), and the
+two questions only the view can answer (`isRenaming(stem)`,
+`isPinned(node)`). It returns the refs the template paints (`panning`,
+`draggingStem`, the re-parent target trio) and the pointer handlers.
+
+The two click latches collapse into one call: `consumedByGesture(stem)`
+answers "swallow this click" for all three card handlers (title, click,
+double-click), so the order of the two rules — drag tail before rename
+commit — has one home instead of three.
+
+Two small consolidations fell out: the camera glide's cancel is now
+`stopCameraGlide()`, used by pan, zoom, fit, reset, animate, the drag and
+unmount (six literal `cancelAnimationFrame(cameraRaf)` calls before), and
+the composable's `stop()` is what unmount calls for the edge-pan frame —
+the literal `stopEdgePan()` was left behind by the move, and neither the
+build nor the CDP run unmounts, so only reading the diff caught it.
+
+Frontend 131/131 (no new unit tests: the gesture machine is DOM work, and
+its pure parts — `canReparent`, `movedBeyond`, `toWorld` — were already
+pinned). Over CDP 20/20 on a temp forest: the background pans and a
+background click clears the selection; a card drag moves it, produces a
+real click and that click neither selects nor opens; the dropped root
+position is persisted; an illegal Ctrl-drop (onto its own child) shows the
+refusal and changes nothing; a legal Ctrl-drop re-parents (`alpha` under
+`beta`, the map showing the new stem); the click that blurs a rename
+commits it and leaves the box open. The same script on the pre-refactor
+bundle is also 20/20.
+
 **119. One home for the automatic syncs (Tier 3, part 2)**
 `main.py` (576 lines) carried the quiet sync runtime inline: the settle
 timer every edit pushes back, the close timer a returning tab cancels,
