@@ -8,6 +8,7 @@ import {
   FIT_MAX_ZOOM,
   MAX_ZOOM,
   MIN_ZOOM,
+  atFocus,
   centerOn,
   clampZoom,
   fitCamera,
@@ -122,6 +123,36 @@ describe('framing', () => {
     const s = toScreen(c, { x: 800, y: 400 })
     expect(s.x).toBeCloseTo(600, 6)
     expect(s.y).toBeCloseTo(400, 6)
+  })
+})
+
+describe('the already-focused check', () => {
+  const point = { x: 800, y: 400 }
+  const focused = centerOn(point, viewport, 1)
+
+  it('accepts the exact 1:1 centre', () => {
+    expect(atFocus(focused, point, viewport)).toBe(true)
+  })
+
+  it('accepts small camera drift inside the bounds', () => {
+    expect(atFocus({ ...focused, x: focused.x + 1.5, y: focused.y - 1 }, point, viewport)).toBe(true)
+    expect(atFocus(centerOn(point, viewport, 1.004), point, viewport)).toBe(true)
+  })
+
+  it('rejects a centre or zoom past the bounds', () => {
+    expect(atFocus({ ...focused, x: focused.x + 2.5 }, point, viewport)).toBe(false)
+    expect(atFocus(centerOn(point, viewport, 0.99), point, viewport)).toBe(false)
+    expect(atFocus(centerOn(point, viewport, 1.02), point, viewport)).toBe(false)
+  })
+
+  it('never calls an unmeasured viewport focused', () => {
+    expect(atFocus(focused, point, { w: 0, h: 0 })).toBe(false)
+  })
+
+  it('lets the caller tighten the bounds', () => {
+    const drifted = { ...focused, x: focused.x + 1.5 }
+    expect(atFocus(drifted, point, viewport, { centerSlop: 1 })).toBe(false)
+    expect(atFocus(drifted, point, viewport, { centerSlop: 2 })).toBe(true)
   })
 })
 

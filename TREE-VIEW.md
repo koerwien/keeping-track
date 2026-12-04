@@ -312,15 +312,16 @@ is reused unchanged:
   to the map (expanding focuses it); other inputs keep their native Tab.
   With no stars, Tab is left alone. The rotation is `nextStarred` in
   `graph/starred.js` (pure, tested).
-- **Space toggles the selected node's focus with the whole forest.** With
-  a selection, one press centres it at 100 % and the next fits the whole
-  forest, repeating either way; the lower-right target button performs
-  the same focus and arms the toggle. With nothing selected, Space only
-  fits — every press, never a focus. A user pan, zoom, fit, reset or card
-  drag drops the remembered focus, so the next Space focuses again rather
-  than zooming out. The prose editor keeps Space as typing. The focus
-  state is the view's (`focusSelected`, `focusedStem`), built on the same
-  `centerOn(…, 1)` as opening a box.
+- **Space checks the camera, then toggles.** With a selection, if the
+  node already sits within 2 px of the viewport centre at 1:1 zoom (a
+  0.005 zoom slop), Space fits the whole forest; otherwise it centres the
+  node at 100 %. Repeating alternates. The lower-right target button
+  performs the focus itself, and because the check reads the camera, a
+  user pan, zoom, fit, reset or card drag simply means the next Space
+  focuses again. With nothing selected every press fits — only ever a
+  fit. The prose editor keeps Space as typing. The check is `atFocus` in
+  `usePanZoom.js` (pure, tested); the focus move shares `centerOn(…, 1)`
+  with opening a box.
 
 ## 7. Interaction reference
 
@@ -345,7 +346,7 @@ is reused unchanged:
 | Enter | select + expand the currently selected node |
 | Tab | select the next starred (pinned) note in map order, collapsed; starts at the first star from nothing or a non-star, wraps cyclically |
 | Shift+Tab | the same walk backwards: starts at the last star, wraps cyclically |
-| Space | with a selection: centre it at 100 %; press again to fit the whole forest, toggling both ways. With no selection: fit, every press |
+| Space | if the selected node is already centred at 100 % (2 px / 0.005 zoom slop), fit the whole forest; otherwise centre it. With no selection: fit every press |
 | ↑ | move selection to parent |
 | ↓ | move selection to first child in forest order |
 | ← / → | move selection to previous / next sibling, cyclic, in forest order |
@@ -353,7 +354,7 @@ is reused unchanged:
 | focus slider (header) | how strongly cards and edges recede from the selected node: five stops, off → a quarter → half → three quarters → the full curve |
 | archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any |
 | delete archived (header) | delete the selected node's archived children, each with its whole subtree, after a confirm; shown when it has any |
-| focus selected (lower right) | centre the selected node at 100 %, same camera as Space's focus; disabled without a selection, and arms the Space toggle |
+| focus selected (lower right) | centre the selected node at 100 %, same camera as Space's focus; disabled without a selection |
 | + / − / fit / reset | camera controls |
 
 ## 8. Frontend shape

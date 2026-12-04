@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**105. Space decides from the camera, not from a toggle flag**
+Space's fit/focus alternation was remembering its own previous press (`focusedStem`),
+which went stale whenever the camera moved in another way. It now asks the camera:
+`atFocus(camera, point, viewport)` (usePanZoom.js) is true when the node sits within
+**2 px** of the viewport centre at **1:1** with a **0.005** zoom slop. Space fits when
+that holds and focuses otherwise, so an open box that already arrived at 1:1, a zoom
+left a hair off centre, or any other camera origin reads correctly without bookkeeping.
+The stale-state clears and `focusedStem` are gone; the direct-move animation cancels
+stay. With no selection Space still only ever fits, and the lower-right target button
+is unchanged. Verified over CDP against a six-node forest: after focusing, a tiny wheel
+zoom (`k = 1.0015`, still centred) makes Space fit, a real zoom (`k = 0.970`) makes it
+focus, a 7 px pan makes it re-centre, opening a box focuses and the next Space (after
+blurring the prose) fits, and no-selection presses still fit and never focus —
+**18/18 checks**. Five new pure `atFocus` tests cover the exact centre, drift inside
+and outside the pixel/zoom bounds, a zero viewport, and caller-tightened bounds.
+Frontend **72/72**; backend untouched.
+
 **104. Space toggles a node's 1:1 focus with the whole-forest fit**
 Space on the tree map now alternates between two cameras: with a node selected, the
 first press centres it at **100 %** (`centerOn(point, viewport, 1)`, the same move that

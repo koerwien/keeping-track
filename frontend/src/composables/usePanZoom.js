@@ -84,6 +84,27 @@ export function centerOn(point, viewport, k = 1) {
   return { k, x: viewport.w / 2 - point.x * k, y: viewport.h / 2 - point.y * k }
 }
 
+// "Already focused": the point sits within a couple of screen pixels of
+// the viewport centre at (almost) 1:1. Space reads this before deciding to
+// fit, so a focus that already happened is not applied a second time.
+export const FOCUS_CENTER_SLOP = 2
+export const FOCUS_ZOOM_SLOP = 0.005
+
+export function atFocus(
+  camera,
+  point,
+  viewport,
+  { centerSlop = FOCUS_CENTER_SLOP, zoomSlop = FOCUS_ZOOM_SLOP } = {},
+) {
+  if (!viewport.w || !viewport.h) return false
+  const screen = toScreen(camera, point)
+  return (
+    Math.abs(camera.k - 1) <= zoomSlop &&
+    Math.abs(screen.x - viewport.w / 2) <= centerSlop &&
+    Math.abs(screen.y - viewport.h / 2) <= centerSlop
+  )
+}
+
 // The pan (screen px) that brings a box inside the viewport without
 // touching the zoom. A box already visible asks for no move, so keyboard
 // navigation only shifts the map when the focus actually left the screen.
