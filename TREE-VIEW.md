@@ -305,7 +305,7 @@ is reused unchanged:
 - If the expanded node is deleted or renamed in another view, the next
   payload collapses the box; a pending prose save still asks
   restore-or-discard, exactly as today.
-- **Arrows walk the forest** — ↑ parent, ↓ first child, ← / → cyclic
+- **Arrows walk the forest** — ↑ parent, ↓ most x-aligned child, ← / → cyclic
   siblings — and the camera follows only when it has to: a target wholly
   off screen is glided to the middle, one clipped at an edge is nudged
   clear, and a target already in view moves nothing. Revealing never
@@ -358,7 +358,7 @@ is reused unchanged:
 | Shift+Tab | the same walk backwards: starts at the last star, wraps cyclically |
 | Space | if kin is already fitted (2 px / 0.005 zoom slop), fit the whole forest; otherwise fit kin (selected + parent + children + siblings). With no selection: fit every press |
 | ↑ | move selection to parent |
-| ↓ | move selection to first child in forest order |
+| ↓ | move selection to most x-aligned child |
 | ← / → | move selection to previous / next sibling, cyclic, ordered by horizontal position |
 | any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
 | focus slider (header) | how strongly cards and edges recede from the selected node: five stops, off → a quarter → half → three quarters → the full curve |

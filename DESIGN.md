@@ -401,7 +401,7 @@ one-node flow.
   the cursor. Its selected or expanded node itself takes the level blue
   (under the accent ring), its immediate parent and children are washed
   red and green, and its siblings blue, so the relation reads at a
-  glance. **Arrows walk the forest** (↑ parent, ↓ first child, ← / →
+  glance. **Arrows walk the forest** (↑ parent, ↓ most x-aligned child, ← / →
   cyclic siblings ordered by horizontal position), and the camera follows only when the walk leaves the
   screen: a wholly off-screen target glides to the middle, a clipped one
   is nudged clear, a visible one moves nothing, and the zoom is never
