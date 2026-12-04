@@ -134,6 +134,30 @@ export function sameForest(next, current) {
   })
 }
 
+// Fields that can move a node. Content-only changes — notably `hint` —
+// update the card in place but never reheat the force simulation.
+export const LAYOUT_FIELDS = [
+  'name',
+  'parent',
+  'status',
+  'ghost',
+  'n_children',
+  'n_done',
+  'n_archived',
+  'pinned',
+]
+
+// Same nodes in, same layout out. Order is irrelevant; count, stem and
+// every layout-relevant field must match. `hint` is deliberately absent.
+export function sameLayout(next, current) {
+  if (next.length !== current.length) return false
+  const byStem = new Map(current.map((n) => [n.stem, n]))
+  return next.every((n) => {
+    const old = byStem.get(n.stem)
+    return !!old && LAYOUT_FIELDS.every((field) => old[field] === n[field])
+  })
+}
+
 export function boxSize(stem, expandedStem) {
   return stem === expandedStem ? EXPANDED_SIZE : COLLAPSED_SIZE
 }

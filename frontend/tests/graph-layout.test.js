@@ -13,6 +13,7 @@ import {
   linkDistance,
   mergePositions,
   sameForest,
+  sameLayout,
   seedForest,
   seedPosition,
 } from '../src/graph/layout'
@@ -135,6 +136,39 @@ describe('boxes', () => {
     expect(largest).toBeGreaterThan(
       collisionRadius(COLLAPSED_SIZE) + collisionRadius(EXPANDED_SIZE),
     )
+  })
+})
+
+describe('sameLayout', () => {
+  const payload = [
+    { stem: 'a', name: 'a', parent: null, status: null, ghost: false, hint: 'one', n_children: 1, n_done: 0, n_archived: 0, pinned: false },
+    { stem: 'a_b', name: 'b', parent: 'a', status: 'todo', ghost: false, hint: 'two', n_children: 0, n_done: 0, n_archived: 0, pinned: false },
+  ]
+
+  it('ignores content-only hint changes and order', () => {
+    const changedHint = payload.map((n) => ({ ...n, hint: `${n.hint} changed` }))
+    expect(sameLayout(changedHint, payload)).toBe(true)
+    expect(sameLayout([...changedHint].reverse(), payload)).toBe(true)
+    expect(sameForest(changedHint, payload)).toBe(false)
+  })
+
+  it('restarts for every layout-relevant field, count and stem', () => {
+    const changed = (patch, stem = 'a_b') =>
+      payload.map((n) => (n.stem === stem ? { ...n, ...patch } : { ...n }))
+    for (const patch of [
+      { name: 'renamed' },
+      { parent: null },
+      { status: 'done' },
+      { ghost: true },
+      { n_children: 1 },
+      { n_done: 1 },
+      { n_archived: 1 },
+      { pinned: true },
+    ]) {
+      expect(sameLayout(changed(patch), payload)).toBe(false)
+    }
+    expect(sameLayout(payload.slice(0, 1), payload)).toBe(false)
+    expect(sameLayout(changed({ stem: 'a_other' }, 'a_b'), payload)).toBe(false)
   })
 })
 

@@ -300,7 +300,8 @@ is reused unchanged:
   - switching to classic or ↗ open flushes first.
 - Box size feeds collision (`radius = max(w, h) / 2`, over-reserving
   but honest at this scale); edges get `distance = r₁ + r₂ + gap` so
-  they never hide under boxes. Reheat only on expand/collapse.
+  they never hide under boxes. Reheat on expand/collapse or when
+  layout-relevant fields change; prose-only `hint` updates never reheat.
 - If the expanded node is deleted or renamed in another view, the next
   payload collapses the box; a pending prose save still asks
   restore-or-discard, exactly as today.

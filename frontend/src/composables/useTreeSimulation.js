@@ -18,7 +18,7 @@ import {
   collisionRadius,
   linkDistance,
   mergePositions,
-  sameForest,
+  sameLayout,
 } from '../graph/layout'
 import { forceTreeRepel } from '../graph/forces'
 
@@ -63,11 +63,12 @@ export function useTreeSimulation({
   // Rebuild the simulation for a payload: known stems keep their spots, a
   // newcomer spawns beside its parent, and the map nudges rather than
   // reshuffles. The first build ticks out the settle before paint; later
-  // payloads reheat gently. An unchanged payload earns no rebuild at all.
+  // payloads reheat gently. A content-only payload earns no rebuild at
+  // all — its fields still merge into the rendered nodes.
   function build(payload, { animate = false } = {}) {
-    if (sameForest(payload, nodes)) return
     const first = !nodes.length
     const known = new Map(nodes.map((n) => [n.stem, n]))
+    const layoutChanged = !sameLayout(payload, nodes)
     const seeded = mergePositions(known, payload)
     const { depth, root } = ancestry(payload)
     const savedRoots = rootPositions() ?? {}
@@ -75,7 +76,7 @@ export function useTreeSimulation({
       const prev = known.get(n.stem)
       if (prev) {
         // the payload is exactly the fields the map draws: take it whole,
-        // so NODE_FIELDS is the one list both this clone and sameForest read
+        // so NODE_FIELDS is the one list both this clone and checks read
         Object.assign(prev, n)
         return prev
       }
@@ -86,6 +87,10 @@ export function useTreeSimulation({
       return reactive({ ...n, x, y, vx: 0, vy: 0 })
     })
     nodes.splice(0, nodes.length, ...next)
+
+    // rendering fields like `hint` can update without moving anything
+    if (!layoutChanged) return
+
     links.value = payload
       .filter((n) => n.parent)
       .map((n) => ({ source: n.parent, target: n.stem }))
