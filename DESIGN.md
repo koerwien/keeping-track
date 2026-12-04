@@ -407,7 +407,7 @@ one-node flow.
   is nudged clear, a visible one moves nothing, and the zoom is never
   touched. **S / Shift+S** act on the selected child's status chip like
   a left / right click; empty status becomes todo with **S**, and
-  Shift+S on `todo` removes the status line. **Tab walks the stars** — the selection rotates through the
+  Shift+S on `todo` removes the status line. **A** toggles the per-forest hide-archived setting. **Tab walks the stars** — the selection rotates through the
   pinned notes in map order, backwards with Shift+Tab, always landing
   collapsed; with no stars it stays native. The same reveal rule follows
   a star jump. **Space checks the camera before acting** — if kin is

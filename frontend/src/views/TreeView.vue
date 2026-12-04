@@ -54,6 +54,7 @@ const emit = defineEmits([
   'del',
   'archive-done',
   'delete-archived',
+  'toggle-hide-archived',
   'root-positions',
   'emphasis',
 ])
@@ -498,6 +499,7 @@ const { onEditorKeydown } = useTreeKeyboard({
   onCollapse: () => emit('collapse'),
   onRotate: (node) => onTreeRotate(node),
   onRotateBack: (node) => emit('rotate-back', node),
+  onToggleHideArchived: () => emit('toggle-hide-archived'),
 })
 
 function onTreeRotate(n) {

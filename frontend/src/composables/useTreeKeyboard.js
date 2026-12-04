@@ -1,7 +1,8 @@
 // The map's keyboard: arrows walk the forest (parent, first child, cyclic
-// siblings), Enter opens, Escape closes, Tab rotates the stars and Space
-// frames the selection. It listens on the window, so it must ignore keys
-// while the map is hidden — the node page's Escape is not the map's.
+// siblings), Enter opens, Escape closes, Tab rotates the stars, Space
+// frames the selection and A toggles hiding archived nodes. It listens on
+// the window, so it must ignore keys while the map is hidden — the node
+// page's Escape is not the map's.
 import { onBeforeUnmount, onMounted } from 'vue'
 import { ownsKeys } from './useKeyboard'
 import { nextStarred } from '../graph/starred'
@@ -48,6 +49,7 @@ export function useTreeKeyboard({
   onCollapse,
   onRotate,
   onRotateBack,
+  onToggleHideArchived,
 }) {
   function currentStem() {
     return selectedStem.value ?? expandedStem.value ?? nodes[0]?.stem ?? null
@@ -126,6 +128,13 @@ export function useTreeKeyboard({
     // typing, or a card button, has the focus: arrows and Enter are not ours
     if (ownsKeys(event.target)) return
 
+    // A: toggle the per-forest hide-archived view preference
+    if (key === 'a' || key === 'A') {
+      event.preventDefault()
+      onToggleHideArchived?.()
+      return
+    }
+
     // S / Shift+S: the status chip's left / right click on the selected node
     if (key === 's' || key === 'S') {
       const stem = selectedStem.value ?? expandedStem.value
@@ -183,5 +192,5 @@ export function useTreeKeyboard({
   onMounted(() => window.addEventListener('keydown', onKey))
   onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-  return { onEditorKeydown }
+  return { onEditorKeydown, onKey }
 }

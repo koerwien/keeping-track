@@ -355,6 +355,7 @@ is reused unchanged:
 | Enter | select + expand the currently selected node |
 | S | act on selected node's status chip like a left click; empty status becomes todo |
 | Shift+S | act on selected node's status chip like a right click; `todo` removes the status line |
+| A | toggle the per-forest hide-archived setting (`hide_archived`); works with lowercase or uppercase A, not while typing or with Ctrl/⌘/Alt |
 | Tab | select the next starred (pinned) note in map order, collapsed; starts at the first star from nothing or a non-star, wraps cyclically |
 | Shift+Tab | the same walk backwards: starts at the last star, wraps cyclically |
 | Space | if kin is already fitted (2 px / 0.005 zoom slop), fit the whole forest; otherwise fit kin (selected + parent + children + siblings). With no selection: fit every press |

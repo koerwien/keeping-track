@@ -554,6 +554,7 @@ onBeforeUnmount(() => {
       @del="delTreeNode"
       @archive-done="archiveDoneInTree"
       @delete-archived="deleteArchivedInTree"
+      @toggle-hide-archived="toggles.hide_archived"
       @root-positions="saveRootPositions"
       :root-positions="treeRootPositions"
       :hide-archived="hideArchived"
