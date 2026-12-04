@@ -1,15 +1,28 @@
 # AGENTS.md
 
+## Kill only what you started
+
+Record the PID when you launch a process — server, browser, harness
+helper — and when done kill **that PID**. Never `pkill -f <pattern>`,
+`killall`, or `lsof -ti :PORT | xargs kill`: the pattern or the port
+matches whatever else holds it, including the user's own apps. Two CDP
+cleanups here killed by pattern and by port and took the user's Firefox
+down with them, because it held port 9222. Before any kill, confirm with
+`ps -p <pid> -o command=` that it is the exact process launched in this
+session. If a port is already in use at launch, stop and ask — never
+free it by killing its owner.
+
 ## Backend changes restart the server
 
 Every backend change restarts the local server before the change counts
 as done. The SPA is served from disk, so the UI shows new features
 immediately — but the routes only change on restart, so a failing new
 endpoint (an "unknown preference" 404, say) is the stale process, not
-the code. From `backend/`: kill the running `python -m keeping_track`,
-then start it detached — `nohup .venv/bin/python -m keeping_track &` —
-so it survives this session, and verify `/api` answers before reporting
-the work done.
+the code. From `backend/`: look the server up (`lsof -ti :8321`),
+confirm it is the keeping_track server (`ps -p <pid> -o command=`), kill
+that one PID, then start it detached —
+`nohup .venv/bin/python -m keeping_track &` — so it survives this
+session, and verify `/api` answers before reporting the work done.
 
 ## One home per meaning (DRY)
 
