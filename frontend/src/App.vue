@@ -556,6 +556,7 @@ onBeforeUnmount(() => {
       @delete-archived="deleteArchivedInTree"
       @root-positions="saveRootPositions"
       :root-positions="treeRootPositions"
+      :hide-archived="hideArchived"
       @emphasis="saveTreeEmphasis"
       :emphasis="treeEmphasis"
     />

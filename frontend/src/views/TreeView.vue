@@ -29,6 +29,8 @@ const props = defineProps({
   pinDraggedNodes: { type: Boolean, default: false },
   // per-forest saved root placements (settings.json); children re-settle
   rootPositions: { type: Object, default: () => ({}) },
+  // per-forest view preference: archived nodes are not on the map
+  hideArchived: { type: Boolean, default: false },
   // the persisted focus strength: 0 = no emphasis, 1 = the full curve
   emphasis: { type: Number, default: DEFAULT_EMPHASIS },
 })
@@ -494,9 +496,27 @@ const { onEditorKeydown } = useTreeKeyboard({
   fitView,
   onExpand: (stem) => emit('expand', stem),
   onCollapse: () => emit('collapse'),
-  onRotate: (node) => emit('rotate', node),
+  onRotate: (node) => onTreeRotate(node),
   onRotateBack: (node) => emit('rotate-back', node),
 })
+
+function onTreeRotate(n) {
+  emit('rotate', n, {
+    onArchived: ({ parent }) => {
+      // hidden archived nodes disappear; keep focus on the parent
+      if (props.hideArchived) selectedStem.value = parent ?? null
+    },
+  })
+}
+
+function onTreeDelete(n) {
+  emit('del', {
+    ...n,
+    onDeleted: () => {
+      selectedStem.value = n.parent ?? null
+    },
+  })
+}
 
 onMounted(() => {
   if (props.nodes.length) simulation.build(props.nodes)
@@ -670,10 +690,10 @@ watch(
           @add-child="emit('add-child', $event)"
           @rename="emit('rename', $event)"
           @toggle-pin="emit('toggle-pin')"
-          @del="emit('del', $event)"
+          @del="onTreeDelete"
           @set-status="emit('set-status', $event)"
           @make-todo="emit('make-todo', $event)"
-          @rotate="emit('rotate', $event)"
+          @rotate="onTreeRotate"
           @rotate-back="emit('rotate-back', $event)"
         />
       </div>

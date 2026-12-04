@@ -115,6 +115,7 @@ export function useTreeMapActions({
     } else {
       api.setState(null).catch(() => {})
     }
+    target.onDeleted?.() // tree selection follows to the parent
   })
 
   return {

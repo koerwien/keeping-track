@@ -108,11 +108,18 @@ export function useTreeActions({
     setNode(await api.setStatus(node.value.stem, s))
   })
 
-  // card status chip: click rotates todo → doing → done → archived → todo
-  const rotateStatus = loud(async (c) => {
-    const next = nextStatus(c.status)
+  // card status chip: click rotates todo → doing → done → archived → todo.
+  // Optional callbacks run only after the PATCH succeeds; tree view uses
+  // onArchived to move selection when hidden archived nodes disappear.
+  const rotateStatus = loud(async (c, { onStatus, onArchived } = {}) => {
+    const previous = c.status ?? null
+    const next = nextStatus(previous)
     c.status = next // optimistic — trivial PATCH, and the push reconciles anyway
     await api.setStatus(c.stem, next)
+    await onStatus?.({ stem: c.stem, parent: c.parent ?? null, previous, status: next, node: c })
+    if (next === 'archived') {
+      await onArchived?.({ stem: c.stem, parent: c.parent ?? null })
+    }
   })
 
   // right-click / Shift+S walks the chip back. `todo` has no previous
