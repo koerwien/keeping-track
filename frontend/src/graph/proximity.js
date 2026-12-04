@@ -12,11 +12,11 @@
 const STEPS = [
   { scale: 1, opacity: 1 }, // the selected node
   { scale: 1, opacity: 1 }, // parent and children (the kin colours)
-  { scale: 0.88, opacity: 0.92 },
-  { scale: 0.78, opacity: 0.75 },
-  { scale: 0.66, opacity: 0.55 },
+  { scale: 0.81, opacity: 0.84 },
+  { scale: 0.68, opacity: 0.6 },
+  { scale: 0.54, opacity: 0.38 },
 ]
-const FLOOR = { scale: 0.55, opacity: 0.35 }
+const FLOOR = { scale: 0.42, opacity: 0.2 }
 
 // The slider's starting point (and the backend's stored default): gentle
 // enough to read the map, strong enough to notice the focus.

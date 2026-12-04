@@ -328,6 +328,16 @@ function nodeStyle(n) {
   return style
 }
 
+// An edge recedes with its farther end: the focus cluster keeps its own
+// links, and the lines leaving it fade away instead of holding the whole
+// map together. Without a selection every edge is full strength.
+function linkOpacity(l) {
+  if (!proximity.value) return 1
+  const a = proximity.value.get(l.source.stem) ?? Infinity
+  const b = proximity.value.get(l.target.stem) ?? Infinity
+  return emphasisFor(Math.max(a, b), nearAmount.value).opacity
+}
+
 // Measured heights of the rendered cards — the fit must see what the
 // content actually needs, not a guess. Hidden surfaces measure zero, so a
 // zero is never trusted.
@@ -1074,6 +1084,7 @@ watch(
             :y1="l.source.y ?? 0"
             :x2="l.target.x ?? 0"
             :y2="l.target.y ?? 0"
+            :stroke-opacity="linkOpacity(l)"
           />
         </g>
       </svg>

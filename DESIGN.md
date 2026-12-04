@@ -376,9 +376,10 @@ one-node flow.
   name, hint and chip, so the chip never spills past the border and a
   short note leaves no dead space at the bottom; the fit measures the
   rendered heights. **The map recedes from the selected node** by tree
-  hops — kin stay full, distance 2+ shrinks and fades to a floor — and a
-  header slider lerps that from none to full, saved per forest; it is
-  painted only, so positions never move. **A plain card drag places; Ctrl/⌘-drag re-parents**
+  hops — kin stay full, distance 2+ shrinks and fades to a floor, and each
+  edge fades with its farther end — and a header slider lerps that from
+  none to full, saved per forest; it is painted only, so positions never
+  move. **A plain card drag places; Ctrl/⌘-drag re-parents**
   — plain dragging moves the card, and by default it rejoins the forces
   on release, with the `pin_dragged_nodes` preference keeping it where
   it was dropped (session-only). Holding Ctrl (⌘ on macOS) switches to

@@ -1277,6 +1277,13 @@ button.chip.unwritten:focus-visible {
 .tree-edges line {
   stroke: #c9dccf;
   stroke-width: 1.5;
+  transition: stroke-opacity 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-edges line {
+    transition: none;
+  }
 }
 
 .tree-world {

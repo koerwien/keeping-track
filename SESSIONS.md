@@ -7,6 +7,21 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**97. The maximum focus now really bites: a steeper curve and fading edges**
+Even at slider 1 the map only felt slightly dimmed, because distance 2+ still kept most
+of its size and every edge stayed at full strength — the lines kept the whole forest
+looking connected. Two changes. The curve's maximum steepens again: distance 2 →
+0.81/0.84, 3 → 0.68/0.60, 4 → 0.54/0.38, and 5+/other trees → 0.42/0.20 (scale/opacity;
+kin still 1.00/1.00), so at the top the far trees are clearly background. And every edge
+now fades with its **farther** end (`linkOpacity` in `TreeView`, bound as
+`:stroke-opacity` with a `stroke-opacity` transition that respects reduced motion), so
+the focus cluster keeps its own links while the lines leaving it dissolve — the single
+biggest reason the old map stayed legible as a whole. Still paint-only and still opaque
+cards. Verified over CDP against a forest copy at slider 1: all 62 cards match the new
+curve, every card stays opacity 1, the far floor is 0.42/0.20, each of the 59 edges
+matches its farther end's emphasis (4 full, 25 below 0.5), and the 1:1 screenshot shows
+the receded trees with their edges gone from the eye.
+
 **96. A faded card stays opaque: the emphasis washes its fill, never its opacity**
 Entry 94 painted the proximity emphasis with `opacity` on the card, which made every
 faded card translucent — the SVG edges behind it showed straight through the fill. The
