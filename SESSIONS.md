@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**99. v0.7.0**
+The tree map ships. Since v0.6.0 the forest became a pannable, zoomable map of cards
+(`fa62687` onward) and then grew into the place the work happens: content-sized cards
+with a prose hint, an unwritten chip that materializes as a todo, in-place rename with
+auto-suffix on a clash, status chips that rotate (right-click steps back), **+ child**
+and **✕**, the boxed **↗** leading the action row, Ctrl/⌘-drag re-parenting with the
+layout frozen mid-drag, and pinned cards. Selection is separate from expansion; the
+selected or open node's kin are washed red and green, the map recedes from the
+selection on a per-forest **focus** slider whose farthest cards and edges fade to a
+ghost, faded cards stay fully opaque, keyboard arrows walk the forest and glide an
+off-screen card into view, and the layout, camera and focus strength survive the
+session (positions and focus persist per forest; the camera is disposable). Tagged
+`v0.7.0`.
+
 **98. Arrow navigation brings the card it lands on into view**
 Keyboard walking could select a card the camera had left off screen — the ring moved,
 the map did not, so the user had to find it. `revealShift` (pure, in `usePanZoom.js`)
