@@ -342,12 +342,20 @@ class Store:
         matcher = difflib.SequenceMatcher(a=old_names, b=new_names, autojunk=False)
         for tag, i1, i2, j1, j2 in matcher.get_opcodes():
             if tag == "replace":
-                for k in range(min(i2 - i1, j2 - j1)):
+                paired = min(i2 - i1, j2 - j1)
+                for k in range(paired):
                     old_child = forest.child_stem(stem, old_names[i1 + k])
                     # an occupied target is still a rename: the file moves
                     # and auto-suffixes, never stranded as an orphan
                     if self.exists(old_child):
                         renames.append([old_names[i1 + k], new_names[j1 + k]])
+                # a correction can align more old lines than new ones
+                # ("testing", "test" → "testing1"): the unpaired names lost
+                # their line in this save, so they are deletions — dropping
+                # them silently would strand their files as orphans
+                for k in range(i1 + paired, i2):
+                    if old_names[k] not in new_names:
+                        deletions.append(old_names[k])
             elif tag == "delete":
                 # careful: the alignment can flag a name "deleted" that still
                 # exists elsewhere in the new prose (that's how reorders

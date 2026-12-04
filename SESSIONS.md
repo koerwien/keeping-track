@@ -7,6 +7,32 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**115. A corrected dash line no longer strands its neighbour (where the orphan came from)**
+An orphan `mystuff_test` appeared in the forest: an empty file no dash line
+declares. The filesystem said which edit made it — `mystuff_testing1.txt`
+was born 10:15:07 but its ctime moved at 10:15:33 (renamed), the orphan was
+born 10:15:23 and never touched, and the parent `mystuff.txt` was rewritten
+at 10:15:33. So one save renamed `testing` → `testing1` and dropped a
+neighbouring `- test` line, leaving that child's file behind.
+
+`diff_dash_lines` pairs renames inside a `replace` opcode by taking
+`min(old, new)` names: `["testing", "test"] → ["testing1"]` pairs the first
+and silently discards the second — it is neither a rename nor a deletion, so
+`write_prose` never removes its file. The prose save reported nothing to
+confirm, and the child's file became an orphan the map cannot show. Correcting
+a name over a neighbouring line is enough to trigger it, which is why it
+recurs.
+
+The unpaired old names are now deletions when they are genuinely absent from
+the new prose — the same guard the `delete` branch already uses, so a line
+that merely moved is still not deleted. The preview endpoint returns the same
+plan, so the existing "you removed the subnode line(s)" confirm now names the
+stranded child before the save lands.
+
+Regression test: `["testing", "test"] → ["testing1"]` renames the first and
+deletes the second, `orphans() == []`. Backend 255 passed (the six known
+platform failures unchanged; nothing else touched).
+
 **114. One home for the map's edits (Tier 2, part 2)**
 `App.vue` carried the tree map's seven edits inline — add a child, add a
 root, rename in place, re-parent by drag, delete a card, and the header's

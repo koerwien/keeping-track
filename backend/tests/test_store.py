@@ -615,6 +615,27 @@ def test_write_prose_rename_clash_keeps_an_identical_line(store):
     assert store.orphans() == []
 
 
+def test_write_prose_rename_that_absorbs_a_neighbour_leaves_no_orphan(store):
+    # correcting a name can align two old lines against one new one:
+    # "- testing" becomes "- testing1" while "- test" disappears. The line
+    # edit is one unbalanced replace, but only the paired name may rename —
+    # the surplus child has no line left, so it must be deleted with it,
+    # never stranded as a file no dash line declares.
+    store.capture(None, "root")
+    for name in ("testing", "test"):
+        store.capture("root", name)
+        store.resolve(f"root_{name}")
+    store.write_raw("root_testing", "testing body\n")
+    store.write_raw("root_test", "test body\n")
+
+    store.write_prose("root", "- testing1\n")
+
+    assert store.read_raw("root") == "- testing1\n"
+    assert store.read_raw("root_testing1") == "testing body\n"
+    assert not (store.nodes / "root_test.txt").exists()
+    assert store.orphans() == []
+
+
 def test_write_prose_case_only_rename_keeps_the_spelling_change(store):
     store.capture(None, "root")
     store.write_raw("root_Foo", "body\n")
