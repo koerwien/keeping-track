@@ -23,7 +23,7 @@ import {
   sameForest,
 } from '../graph/layout'
 import { forceTreeRepel } from '../graph/forces'
-import { emphasisFor, graphDistances } from '../graph/proximity'
+import { DEFAULT_EMPHASIS, emphasisFor, graphDistances } from '../graph/proximity'
 import { canReparent } from '../graph/reparent'
 import { centerOn, movedBeyond, toWorld, usePanZoom, wheelFactor } from '../composables/usePanZoom'
 
@@ -37,6 +37,8 @@ const props = defineProps({
   pinDraggedNodes: { type: Boolean, default: false },
   // per-forest saved root placements (settings.json); children re-settle
   rootPositions: { type: Object, default: () => ({}) },
+  // the persisted focus strength: 0 = no emphasis, 1 = the full curve
+  emphasis: { type: Number, default: DEFAULT_EMPHASIS },
 })
 const emit = defineEmits([
   'rotate',
@@ -57,6 +59,7 @@ const emit = defineEmits([
   'make-todo',
   'del',
   'root-positions',
+  'emphasis',
 ])
 
 const surface = ref(null)
@@ -69,9 +72,18 @@ const expandedStem = computed(() => props.expanded?.stem ?? null)
 // selected node toggles expansion, and a double-click selects + expands
 const selectedStem = ref(null)
 // how strongly the map recedes away from the selected node (0 = none).
-// Session-only: the header slider tunes it, and it only bites while
-// something is selected.
-const nearAmount = ref(0.7)
+// The parent owns the persisted value; the local copy keeps dragging
+// smooth, and a commit on release writes it back to this forest.
+const nearAmount = ref(props.emphasis)
+watch(
+  () => props.emphasis,
+  (amount) => {
+    if (amount !== nearAmount.value) nearAmount.value = amount
+  },
+)
+function commitEmphasis() {
+  emit('emphasis', nearAmount.value)
+}
 // the selected node's tree-hop distances; null when nothing is selected.
 // Kept apart from the slider so dragging it never re-walks the forest.
 const proximity = computed(() => {
@@ -1029,6 +1041,7 @@ watch(
             max="1"
             step="0.05"
             aria-label="how strongly cards recede away from the selected node"
+            @change="commitEmphasis"
           />
         </label>
         <div class="segmented mode-switch" role="group" aria-label="home display mode">

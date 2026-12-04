@@ -202,9 +202,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   The effect is **painted only** — a scale about each card's centre plus
   an opacity — so the simulation, the fit, the measured boxes and the
   drag positions never move, and nothing drifts while the selection
-  changes. A **focus slider** in the header (session-only, default 0.7)
-  lerps every card from untouched at 0 to the full curve at 1; it dims
-  until a node is selected, since there is nothing to focus on. The
+  changes. A **focus slider** in the header (persisted per forest, default
+  0.7) lerps every card from untouched at 0 to the full curve at 1; it
+  dims until a node is selected, since there is nothing to focus on. The
   curve lives in `graph/proximity.js` (`graphDistances`, `emphasisFor`).
 - **Status chip** rotates through `todo → doing → done → archived → todo`
   with `@click.stop`, using the existing optimistic `PATCH` and letting

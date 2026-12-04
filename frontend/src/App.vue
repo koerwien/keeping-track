@@ -20,6 +20,7 @@ import TreeView from './views/TreeView.vue'
 import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
 import { followMovedStem } from './graph/reparent'
+import { DEFAULT_EMPHASIS } from './graph/proximity'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
@@ -254,6 +255,7 @@ async function leaveSettings() {
     const switched = await api.state()
     stem = switched.last_position
     treeRootPositions.value = switched.tree_root_positions ?? {}
+    treeEmphasis.value = switched.tree_emphasis ?? DEFAULT_EMPHASIS
     treeView.value = !!switched.tree_view
   } else if (settingsReturn === 'node' && node.value) {
     stem = node.value.stem
@@ -385,6 +387,12 @@ const saveRootPositions = loud(async (positions) => {
   treeRootPositions.value = positions
   await api.setTreeRootPositions(positions)
 })
+// the tree map's focus strength: per forest, committed on slider release
+const treeEmphasis = ref(DEFAULT_EMPHASIS)
+const saveTreeEmphasis = loud(async (amount) => {
+  treeEmphasis.value = amount
+  await api.setTreeEmphasis(amount)
+})
 const { dragging, dragOver, onDragStart, onDragEnd, onDrop: rawOnDrop } =
   useDragDrop({ view, node, setNode, refreshHome, flushSave })
 const onDrop = loud(rawOnDrop)
@@ -483,6 +491,7 @@ onMounted(async () => {
   autoSync.value = !!state.auto_sync
   treeView.value = !!state.tree_view
   treeRootPositions.value = state.tree_root_positions ?? {}
+  treeEmphasis.value = state.tree_emphasis ?? DEFAULT_EMPHASIS
   // last_position picks the node, tree_view picks the view: a recorded
   // node reopens classic on one side and expanded-in-tree on the other
   const last = state.last_position
@@ -632,6 +641,8 @@ onBeforeUnmount(() => {
       @del="delTreeNode"
       @root-positions="saveRootPositions"
       :root-positions="treeRootPositions"
+      @emphasis="saveTreeEmphasis"
+      :emphasis="treeEmphasis"
     />
 
     <FolderBrowser

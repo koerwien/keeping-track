@@ -7,6 +7,23 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**95. The focus slider persists per forest, and its full curve now bites**
+The slider added in entry 94 was session-only and its maximum was too polite. It now
+saves per forest, mirroring `tree_root_positions` end to end: `Store.get_state()` carries
+`tree_emphasis` (default `TREE_EMPHASIS_DEFAULT` 0.7), `PUT /api/tree-emphasis` clamps to
+0..1 and refuses a non-number, `api.setTreeEmphasis` mirrors it, and `App.vue` holds the
+value, restores it on start and forest switch, and commits it on slider release (the
+`change` event, so a drag writes once, not per pixel). The local copy in `TreeView` keeps
+dragging smooth and follows the prop when a forest switch lands. The curve's maximum is
+now stronger: distance 2 → 0.88/0.92, 3 → 0.78/0.75, 4 → 0.66/0.55, and 5+/other trees
+→ 0.55/0.35 (scale/opacity) — a visible focus at 1 while the default 0.7 stays readable.
+Tests: the store round-trips the value (and a fresh `Store` over the same state finds
+it), clamps 4 → 1 and −2 → 0, raises on NaN and text, and falls back to 0.7 on a
+hand-broken state entry; the API persists, survives a `last_position` write, clamps, and
+422s a string. Verified end to end over CDP against a copy of the real forest: selecting
+Fokus paints the new curve, slider 1 reaches 0.55/0.35 on the other trees, release writes
+the value, and a reload restores it.
+
 **94. The map recedes from the selected node, and a header slider sets how much**
 Selecting a node now dims and shrinks the map away from it: undirected tree hops decide
 the step (0–1 full size, 2 → 0.92, 3 → 0.84, 4 → 0.76, 5+ and other trees → 0.70),

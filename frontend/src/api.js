@@ -56,6 +56,8 @@ export const api = {
   setState: (last_position) => request('/api/state', json('PUT', { last_position })),
   setTreeRootPositions: (positions) =>
     request('/api/tree-root-positions', json('PUT', { positions })),
+  setTreeEmphasis: (amount) =>
+    request('/api/tree-emphasis', json('PUT', { amount })),
   syncStatus: () => request('/api/sync/status'),
   setSyncRemote: (remote) => request('/api/sync/remote', json('POST', { remote })),
   syncNow: () => request('/api/sync', { method: 'POST' }),

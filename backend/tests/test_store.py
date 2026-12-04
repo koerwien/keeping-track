@@ -1579,3 +1579,28 @@ def test_forest_payload_dedupes_lines_and_skips_orphans(store):
 
 def test_forest_payload_empty_forest(store):
     assert store.forest_payload() == {"roots": [], "nodes": []}
+
+
+# --- the tree map's focus slider ---
+
+def test_tree_emphasis_persists_per_forest_and_clamps(store):
+    assert store.get_state()["tree_emphasis"] == 0.7
+    assert store.set_tree_emphasis(0.35) == 0.35
+    assert store.get_state()["tree_emphasis"] == 0.35
+    # the value lives in the state file, so a fresh store over the same
+    # forest finds it again
+    again = Store(store.nodes, store.settings_file)
+    assert again.get_state()["tree_emphasis"] == 0.35
+    # a hand-edited or out-of-range value is clamped, never trusted
+    assert store.set_tree_emphasis(4) == 1.0
+    assert store.set_tree_emphasis(-2) == 0.0
+    with pytest.raises(ValueError):
+        store.set_tree_emphasis(float("nan"))
+    with pytest.raises(ValueError):
+        store.set_tree_emphasis("loud")
+    # a broken value already in the state falls back to the default
+    state = store._read_state()
+    entry = next(f for f in state["forests"] if f["nodes_dir"] == str(store.nodes))
+    entry["tree_emphasis"] = "loud"
+    store._write_state(state)
+    assert store.get_state()["tree_emphasis"] == 0.7

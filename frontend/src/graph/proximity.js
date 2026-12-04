@@ -7,15 +7,20 @@
 // Full-strength steps by distance 0..4. The selected node and its kin stay
 // at full size — the ring and the red/green borders already own those —
 // and the map recedes from distance 2 outward. A card 5+ hops away, or in
-// another tree entirely, settles on the floor.
+// another tree entirely, settles on the floor. These are the slider's
+// maximum: the default sits at DEFAULT_EMPHASIS, and 0 turns it all off.
 const STEPS = [
   { scale: 1, opacity: 1 }, // the selected node
   { scale: 1, opacity: 1 }, // parent and children (the kin colours)
-  { scale: 0.92, opacity: 0.95 },
-  { scale: 0.84, opacity: 0.82 },
-  { scale: 0.76, opacity: 0.68 },
+  { scale: 0.88, opacity: 0.92 },
+  { scale: 0.78, opacity: 0.75 },
+  { scale: 0.66, opacity: 0.55 },
 ]
-const FLOOR = { scale: 0.7, opacity: 0.55 }
+const FLOOR = { scale: 0.55, opacity: 0.35 }
+
+// The slider's starting point (and the backend's stored default): gentle
+// enough to read the map, strong enough to notice the focus.
+export const DEFAULT_EMPHASIS = 0.7
 
 // The distance at which the floor takes over; exported so tests and the
 // docs share the one number.

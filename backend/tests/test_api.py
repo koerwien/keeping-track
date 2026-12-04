@@ -688,3 +688,18 @@ def test_tree_root_positions_persist(client):
     assert client.get("/api/state").json()["tree_root_positions"] == {
         "root": {"x": 12.5, "y": -4.0}
     }
+
+
+def test_tree_emphasis_persists(client):
+    assert client.get("/api/state").json()["tree_emphasis"] == 0.7
+    r = client.put("/api/tree-emphasis", json={"amount": 0.35})
+    assert r.status_code == 200
+    assert r.json()["amount"] == 0.35
+    assert client.get("/api/state").json()["tree_emphasis"] == 0.35
+    # it is app state: a last_position write does not clear it
+    client.put("/api/state", json={"last_position": None})
+    assert client.get("/api/state").json()["tree_emphasis"] == 0.35
+    # out-of-range asks are clamped, a non-number is refused
+    assert client.put("/api/tree-emphasis", json={"amount": 9}).json()["amount"] == 1.0
+    assert client.put("/api/tree-emphasis", json={"amount": -9}).json()["amount"] == 0.0
+    assert client.put("/api/tree-emphasis", json={"amount": "high"}).status_code == 422

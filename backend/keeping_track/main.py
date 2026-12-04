@@ -75,6 +75,10 @@ class TreeRootPositionsBody(BaseModel):
     positions: dict
 
 
+class TreeEmphasisBody(BaseModel):
+    amount: float
+
+
 class NodesDirBody(BaseModel):
     dir: str
 
@@ -484,6 +488,14 @@ def create_app(
     async def put_tree_root_positions(body: TreeRootPositionsBody):
         positions = store.set_tree_root_positions(body.positions)
         return {"positions": positions}
+
+    @app.put("/api/tree-emphasis")
+    async def put_tree_emphasis(body: TreeEmphasisBody):
+        try:
+            amount = store.set_tree_emphasis(body.amount)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="invalid emphasis")
+        return {"amount": amount}
 
     # --- per-forest git sync (explicit push, pull on startup) ---
 
