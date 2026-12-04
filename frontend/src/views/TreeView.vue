@@ -117,7 +117,8 @@ const proximity = computed(() =>
   selectedNode.value ? graphDistances(simNodes, selectedNode.value.stem) : null,
 )
 // immediate kin of the selected (or expanded) node: parent red, children
-// green, so direction reads without tracing the edges
+// green, siblings blue, so the relation reads without tracing the edges.
+// Siblings share a parent; roots have none (they are separate trees).
 const kinStem = computed(() => selectedStem.value ?? expandedStem.value)
 const parentStem = computed(
   () => simNodes.find((n) => n.stem === kinStem.value)?.parent ?? null,
@@ -125,6 +126,15 @@ const parentStem = computed(
 const childStems = computed(
   () => new Set(simNodes.filter((n) => n.parent === kinStem.value).map((n) => n.stem)),
 )
+const siblingStems = computed(() => {
+  const current = simNodes.find((n) => n.stem === kinStem.value)
+  if (!current || current.parent == null) return new Set()
+  return new Set(
+    simNodes
+      .filter((n) => n.stem !== current.stem && n.parent === current.parent)
+      .map((n) => n.stem),
+  )
+})
 const panning = ref(false)
 
 const { camera, pan: panCamera, zoomAtPoint: zoomCamera, fit, center, set: setCamera } = usePanZoom()
@@ -1273,6 +1283,7 @@ watch(
             'reparent-invalid': reparentTargetStem === n.stem && !reparentTargetValid,
             'kin-parent': n.stem === parentStem,
             'kin-child': childStems.has(n.stem),
+            'kin-sibling': siblingStems.has(n.stem),
           }"
           :style="nodeStyle(n)"
           :data-stem="n.stem"

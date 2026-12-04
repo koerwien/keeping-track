@@ -192,15 +192,19 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   structure; the cards own the counts.
 - **The selected or open node's kin are colored.** While a node is
   selected (or expanded), its immediate parent takes a red border and a
-  faint red wash, its immediate children green ones — direction at a
-  glance, without tracing every edge. One level only, and color marks
-  relation, never status: the dot and chip keep that job.
+  faint red wash, its children green ones, and its **siblings blue** —
+  relation at a glance, without tracing every edge. Siblings are the
+  other children of the same parent; roots have none, since each root is
+  its own tree. One level each, and color marks relation, never status:
+  the dot and chip keep that job.
 - **The map recedes away from the selected node.** Distance is
-  undirected tree hops: the selected node and its kin (0–1) stay full
-  size; from 2 hops outward cards shrink and fade, with a floor from 5
-  hops on and for nodes in another tree (no path over parent links).
-  The edges recede too, each with its **farther** end, so the lines
-  leaving the focus fade away instead of holding the whole map together.
+  undirected tree hops: the selected node, its parent and its children
+  (0–1) stay full size; from 2 hops outward cards shrink and fade, with a
+  floor from 5 hops on and for nodes in another tree (no path over parent
+  links). **Siblings are blue but sit at 2 hops** — the colour marks the
+  relation, the hop distance still decides the fade. The edges recede too,
+  each with its **farther** end, so the lines leaving the focus fade away
+  instead of holding the whole map together.
   The effect is **painted only** — a scale about each card's centre, an
   inner canvas wash and faded contents, never card opacity, so the map's
   edges can never shine through a card — and the simulation, the fit, the

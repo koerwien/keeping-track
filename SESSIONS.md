@@ -7,6 +7,21 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**106. Siblings join the kin colours, in blue**
+The map's relation colours covered the immediate parent (red) and children (green);
+siblings were unmarked. Now the **other children of the same parent** take blue —
+border `#5b86c9`, wash `#eef3fc`, class `kin-sibling` — computed beside the parent and
+child sets in `TreeView.vue` (`siblingStems`, excluding the selected node). Roots still
+have no siblings: each root is its own tree, so selecting one does not paint every other
+root blue. The colour is relation only; siblings remain **2 tree hops** for the focus
+fade, so they still recede slightly with the slider — the blue marks the relation, hop
+distance still decides size (recorded in TREE-VIEW.md). Verified over CDP on a
+seven-node forest: selecting a middle node gives red parent, green child and both
+siblings blue with the exact computed washes; the selected card wears none; a selected
+root colours only its children and another root stays plain; the second tree behaves
+alone; a leaf shows only its red parent — **10/10 checks**. Frontend 72/72; backend
+untouched.
+
 **105. Space decides from the camera, not from a toggle flag**
 Space's fit/focus alternation was remembering its own previous press (`focusedStem`),
 which went stale whenever the camera moved in another way. It now asks the camera:

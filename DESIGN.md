@@ -376,11 +376,11 @@ one-node flow.
   name, hint and chip, so the chip never spills past the border and a
   short note leaves no dead space at the bottom; the fit measures the
   rendered heights. **The map recedes from the selected node** by tree
-  hops — kin stay full, distance 2+ shrinks and fades to a floor, and each
-  edge fades with its farther end — and a header slider with five stops
-  (off, quarters, full, each marked by a tick and defaulting to the
-  middle) scales that, saved per forest; it is painted only,
-  so positions never move. **A plain card drag places; Ctrl/⌘-drag re-parents**
+  hops — the node, its parent and children stay full, distance 2+ shrinks
+  and fades to a floor, and each edge fades with its farther end — and a
+  header slider with five stops (off, quarters, full, each marked by a
+  tick and defaulting to the middle) scales that, saved per forest; it is
+  painted only, so positions never move. **A plain card drag places; Ctrl/⌘-drag re-parents**
   — plain dragging moves the card, and by default it rejoins the forces
   on release, with the `pin_dragged_nodes` preference keeping it where
   it was dropped (session-only). Holding Ctrl (⌘ on macOS) switches to
@@ -398,8 +398,8 @@ one-node flow.
   time; selecting another node collapses the open one; a non-drag
   background click clears selection, collapses and flushes; Escape
   collapses; typing never resizes the box or reheats the layout under
-  the cursor. Its selected or expanded immediate parent and children
-  are washed red and green, so the direction of the relation reads at
+  the cursor. Its selected or expanded immediate parent and children are
+  washed red and green, and its siblings blue, so the relation reads at
   a glance. **Arrows walk the forest** (↑ parent, ↓ first child, ← / →
   cyclic siblings), and the camera follows only when the walk leaves the
   screen: a wholly off-screen target glides to the middle, a clipped one

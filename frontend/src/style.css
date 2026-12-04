@@ -1765,8 +1765,8 @@ button.chip.unwritten:focus-visible {
   box-shadow: var(--shadow-lift);
 }
 
-/* the selected or open node's immediate kin: parent red, children green
-   — direction without tracing every edge (TREE-VIEW.md §4) */
+/* the selected or open node's immediate kin: parent red, children green,
+   siblings blue — relation without tracing every edge (TREE-VIEW.md §4) */
 .graph-node.kin-parent {
   border-color: #c04b42;
   background: #fdf3f1;
@@ -1775,6 +1775,11 @@ button.chip.unwritten:focus-visible {
 .graph-node.kin-child {
   border-color: #6fb389;
   background: #ecf7f0;
+}
+
+.graph-node.kin-sibling {
+  border-color: #5b86c9;
+  background: #eef3fc;
 }
 
 /* Ctrl/⌘ turns a placement drag into a re-parent drag: the dragged card
