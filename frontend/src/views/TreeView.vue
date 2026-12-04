@@ -442,17 +442,9 @@ function build(payload, { animate = false } = {}) {
   const next = payload.map((n) => {
     const prev = known.get(n.stem)
     if (prev) {
-      Object.assign(prev, {
-        name: n.name,
-        parent: n.parent,
-        status: n.status,
-        ghost: n.ghost,
-        hint: n.hint,
-        n_children: n.n_children,
-        n_done: n.n_done,
-        n_archived: n.n_archived,
-        pinned: n.pinned,
-      })
+      // the payload is exactly the fields the map draws: take it whole,
+      // so NODE_FIELDS is the one list both this clone and sameForest read
+      Object.assign(prev, n)
       return prev
     }
     const seed = seeded.get(n.stem)

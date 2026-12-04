@@ -7,6 +7,53 @@ they land, without being asked.
 
 ## 2026-12-04
 
+**109. One home per meaning: the child walk, the preference keys, the payload fields, the palette**
+An audit of the tree for oversized files, natural responsibility splits and
+multiple sources of truth. The files are not bloated for no reason — the
+sections marked in the code are real responsibilities — but four pieces of
+same-knowledge had drifted, and three of them were observable bugs:
+
+- **One child walk.** The rule — list the dash lines, collapse
+  case-duplicates by `forest.identity`, read each status, optionally hide
+  archived — existed in nine places with two different answers. A classic card counted
+  `len(child_names) - n_hidden` (no dedupe) while its dots came from a
+  deduping walk, so `- A / - a / - B` showed **3 children and 2 dots** on the
+  same card; the archived peek listed the same file twice; and
+  `subtree_size` walked duplicate lines twice, so a delete confirm could say
+  **5 nodes while delete removed 3**. `store.py` now has `_child_stems`,
+  `_child_rows` (a `ChildRow` tuple), `_visible_child_rows` and `_card`, and
+  `read_node`, `roots`, `forest_payload`, `archived_children`,
+  `delete_archived_children`, `subtree_size`, `_delete_subtree_files` and
+  `orphans` all build on them. The card's count and its dots now come from
+  one list, so they cannot disagree. Four regression tests pin the drift
+  down, including the exact-duplicate and case-duplicate cases.
+- **One preference list.** `main.PREFERENCE_KEYS` was a byte-for-byte copy
+  of `store.PREFERENCE_DEFAULTS`. It is now `tuple(PREFERENCE_DEFAULTS)`, so
+  a new preference is declared once.
+- **One payload field list.** The map's ten fields were re-listed by hand in
+  `TreeView.build`'s clone and in `sameForest`. `layout.js` exports
+  `NODE_FIELDS`; `sameForest` compares it and `build` takes the payload whole
+  (`Object.assign(prev, n)`), so a new field cannot reach two of the three
+  and silently miss the others.
+- **One palette.** The same dozen colours were hand-typed up to six times
+  (`#c04b42`/`#fdf3f1` danger, `#33754a`/`#ecf7f0` ok, `#fff8e1`/`#d8b870`
+  pinned, …). `:root` now carries `--danger`, `--ok`, `--warn`, `--star`,
+  `--kin-sibling` and their tints; every literal is gone from the rules.
+
+Verified: backend 254 passed (4 new, the same 6 macOS platform failures),
+frontend 72/72 and the build. Over CDP against a temp forest, all six
+computed colours are byte-identical to before (pinned border/wash, star,
+kin red/green/blue), Beta's card on Alpha's page says "2 direct children"
+with exactly 2 dots although its prose names Delta twice, and the API-level
+drift checks (card, dots, page, map, peek, subtree-vs-delete) agree.
+
+The audit's larger findings were deliberately left for later: TreeView's
+editor/drag/camera/keyboard seams, `store.py`'s app-state half, `App.vue`'s
+map actions and preferences, `main.py`'s auto-sync runtime, and the CSS
+file split. The duplication that is genuine variation (per-endpoint
+broadcast stems, per-view bulk titles, `subtree_size` as the read-only twin
+of `_delete_subtree_files`) stays per-site on purpose.
+
 **108. v0.8.0**
 The tree map's interaction layer rounds out. Since v0.7.0 the header gained the classic
 bulk actions for the selected node (`archive done` / `delete archived`, direct children

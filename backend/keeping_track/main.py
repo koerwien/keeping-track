@@ -17,20 +17,13 @@ from pydantic import BaseModel
 from watchfiles import awatch
 
 from . import forest, git_sync
-from .store import Store, SnapshotStore
+from .store import PREFERENCE_DEFAULTS, Store, SnapshotStore
 
 STATUS_VOCAB = forest.STATUS_VOCABULARY
 
-# the per-forest toggles the API may flip
-PREFERENCE_KEYS = (
-    "hide_archived",
-    "capture_todo",
-    "verbose_merge",
-    "child_panel_always_open",
-    "tree_view",
-    "pin_dragged_nodes",
-    "auto_sync",
-)
+# the per-forest toggles the API may flip: exactly the defaults' keys, so
+# a new preference is declared in one place only
+PREFERENCE_KEYS = tuple(PREFERENCE_DEFAULTS)
 
 # the automatic syncs, all quiet and all gated by the per-forest
 # auto_sync toggle: a settle sync runs SETTLE_DELAY after the last edit

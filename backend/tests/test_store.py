@@ -866,6 +866,64 @@ def test_n_children_counts_dash_lines(store):
     assert store.read_node("root")["children"][0]["n_children"] == 3
 
 
+def test_child_count_dots_and_page_agree_on_duplicate_lines(store):
+    # a name is one node whatever case it was typed in: the card's count,
+    # its dots, the node's own page and the map must all say the same
+    store.capture(None, "parent")
+    store.capture("parent", "kid")
+    store.resolve("parent_kid")
+    store.write_prose("parent_kid", "- A\n- a\n- B\n")
+    store.resolve("parent_kid_A")
+    store.resolve("parent_kid_B")
+    card = store.read_node("parent")["children"][0]
+    assert card["n_children"] == 2
+    assert len(card["statuses"]) == 2
+    assert len(store.read_node("parent_kid")["children"]) == 2
+    mapped = {n["stem"]: n for n in store.forest_payload()["nodes"]}
+    assert mapped["parent_kid"]["n_children"] == 2
+
+
+def test_child_count_and_dots_agree_when_archived_is_hidden(store):
+    # the hidden-archived subtraction must come from the same deduped
+    # walk, or a duplicate line makes the count disagree with the dots
+    store.capture(None, "parent")
+    store.capture("parent", "kid")
+    store.resolve("parent_kid")
+    store.write_prose("parent_kid", "- A\n- a\n")
+    store.resolve("parent_kid_A")
+    store.set_status("parent_kid_A", "archived")
+    card = store.read_node("parent")["children"][0]
+    assert card["n_children"] == 0
+    assert card["statuses"] == []
+
+
+def test_archived_peek_dedupes_duplicate_lines(store):
+    # one file, one card — even when its dash line is written twice
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.capture("root", "kid")
+    store.set_status("root_kid", "archived")
+    peek = store.archived_children("root")
+    assert [(c["name"], c["stem"]) for c in peek] == [("kid", "root_kid")]
+    # and the delete removes the file once, not the same file twice
+    assert store.delete_archived_children("root") == 1
+    assert not (store.nodes / "root_kid.txt").exists()
+
+
+def test_subtree_size_matches_delete_with_duplicate_lines(store):
+    store.capture(None, "root")
+    store.resolve("root")
+    store.capture("root", "child")
+    store.resolve("root_child")
+    store.capture("root_child", "grand")
+    store.resolve("root_child_grand")
+    store.capture("root", "child")  # the same dash line twice
+    # the confirm must not promise more than the delete takes
+    assert store.subtree_size("root") == 3
+    assert store.delete("root") == 3
+
+
 def test_child_statuses_for_dots(store):
     store.capture(None, "root")
     store.capture("root", "kid")

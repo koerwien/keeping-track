@@ -23,6 +23,11 @@ from pathlib import Path
 from . import forest
 
 
+# one direct child as the shared walk yields it: display name, stem, the
+# file's raw text (None for a ghost), its status and its prose
+ChildRow = tuple[str, str, str | None, str | None, str]
+
+
 # the per-forest preferences and their defaults: the view toggles on
 # unless the user has turned one off by hand, the verbose merge off
 # unless turned on, automatic syncs on unless turned off
@@ -128,16 +133,50 @@ class Store:
 
     # --- nodes ---
 
-    def _child_entry(self, stem: str, name: str, hide: bool) -> dict:
-        """One child's payload entry — the card shape every consumer
-        reads, the family panel's archived peek included."""
-        return self._card_for_stem(forest.child_stem(stem, name), name, hide)
+    def _child_stems(self, stem: str, prose: str) -> list[tuple[str, str]]:
+        """The one walk over a node's direct children: every dash line
+        names a child, in line order, and a name is one node whatever
+        case (or accent spelling) it was typed in — so duplicates collapse
+        to the first spelling. Returns `(name, stem)` pairs.
 
-    def _card_for_stem(self, cstem: str, name: str, hide: bool) -> dict:
-        """The one card shape for any materialized node, child or pinned."""
-        craw = self.read_raw(cstem)
-        cstatus, cprose = forest.split_content(craw)
-        statuses, n_hidden = self._visible_statuses(cstem, cprose, hide)
+        Every consumer — the node page, the cards, the archived peek, the
+        map payload, the subtree counts — builds on this, so all of them
+        count and list the same children."""
+        out = []
+        seen: set[str] = set()
+        for name in forest.child_names(prose):
+            cstem = forest.child_stem(stem, name)
+            key = forest.identity(cstem)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append((name, cstem))
+        return out
+
+    def _child_rows(self, stem: str, prose: str) -> list["ChildRow"]:
+        """`_child_stems` plus each child's file text, status and prose.
+        Ghosts carry raw=None and an empty prose."""
+        rows = []
+        for name, cstem in self._child_stems(stem, prose):
+            craw = self.read_raw(cstem)
+            cstatus, cprose = forest.split_content(craw)
+            rows.append((name, cstem, craw, cstatus, cprose))
+        return rows
+
+    def _visible_child_rows(self, stem: str, prose: str, hide: bool) -> list["ChildRow"]:
+        """The rows the view shows — archived children dropped when the
+        hide preference is on."""
+        rows = self._child_rows(stem, prose)
+        if not hide:
+            return rows
+        return [row for row in rows if row[3] != "archived"]
+
+    def _card(self, row: "ChildRow", hide: bool) -> dict:
+        """The one card shape for any materialized node, child or pinned —
+        built from a `_child_rows` entry, so its child count and its dots
+        always describe the same deduped children."""
+        name, cstem, craw, cstatus, cprose = row
+        kids = self._visible_child_rows(cstem, cprose, hide)
         return {
             "name": name,
             "stem": cstem,
@@ -146,9 +185,16 @@ class Store:
             "hint": self._hint(cprose),  # subtle content hint
             # direct children, written or not (ghosts count) — the
             # visible ones when archived are hidden
-            "n_children": len(forest.child_names(cprose)) - n_hidden,
-            "statuses": statuses,
+            "n_children": len(kids),
+            "statuses": [kid[3] for kid in kids],
         }
+
+    def _card_for_stem(self, cstem: str, name: str, hide: bool) -> dict:
+        """The card shape for a stem and its display name (the pinned
+        list needs this: no parent walk to borrow a row from)."""
+        craw = self.read_raw(cstem)
+        cstatus, cprose = forest.split_content(craw)
+        return self._card((name, cstem, craw, cstatus, cprose), hide)
 
     def read_node(self, stem: str) -> dict:
         stem = forest.canonical_stem(stem)
@@ -158,18 +204,12 @@ class Store:
         path = forest.parse(stem)
         children = []
         n_archived = 0
-        seen: set[str] = set()
-        for name in forest.child_names(prose):
-            key = forest.identity(forest.child_stem(stem, name))
-            if key in seen:
-                continue  # a name is one node, whatever case it was typed in
-            seen.add(key)
-            child = self._child_entry(stem, name, hide)
-            if child["status"] == "archived":
+        for row in self._child_rows(stem, prose):
+            if row[3] == "archived":
                 n_archived += 1
                 if hide:
                     continue  # the view preference: hidden from bullets and cards
-            children.append(child)
+            children.append(self._card(row, hide))
         return {
             "stem": stem,
             "name": path[-1],
@@ -322,26 +362,6 @@ class Store:
         _, prose = forest.split_content(raw)
         self.write_raw(stem, forest.join_content(status, prose))
 
-    def _visible_statuses(self, stem: str, prose: str, hide: bool) -> tuple[list, int]:
-        """One dot per direct child's status, in order — archived hidden
-        from the bullets when the view preference says so. Returns the
-        statuses and how many were hidden."""
-        statuses = []
-        n_hidden = 0
-        seen: set[str] = set()
-        for name in forest.child_names(prose):
-            key = forest.identity(forest.child_stem(stem, name))
-            if key in seen:
-                continue
-            seen.add(key)
-            craw = self.read_raw(forest.child_stem(stem, name))
-            cstatus, _ = forest.split_content(craw)
-            if hide and cstatus == "archived":
-                n_hidden += 1
-                continue
-            statuses.append(cstatus)
-        return statuses, n_hidden
-
     def archive_done_children(self, stem: str) -> list[str]:
         """Every direct child whose status is done becomes archived — the
         direct children only, no cascade: their own subtrees are
@@ -365,9 +385,7 @@ class Store:
             return 0
         _, prose = forest.split_content(raw)
         count = 0
-        for name in forest.child_names(prose):
-            cstem = forest.child_stem(stem, name)
-            cstatus, _ = forest.split_content(self.read_raw(cstem))
+        for _, cstem, _, cstatus, _ in self._child_rows(stem, prose):
             if cstatus == "archived":
                 count += self.delete(cstem)
         return count
@@ -383,11 +401,12 @@ class Store:
         hide = self._preference("hide_archived")
         _, prose = forest.split_content(raw)
         out = []
-        for name in forest.child_names(prose):
-            child = self._child_entry(stem, name, hide)
-            if child["status"] == "archived":
-                child["size"] = self.subtree_size(child["stem"])
-                out.append(child)
+        for row in self._child_rows(stem, prose):
+            if row[3] != "archived":
+                continue
+            child = self._card(row, hide)
+            child["size"] = self.subtree_size(child["stem"])
+            out.append(child)
         return out
 
     # --- pinned notes ---
@@ -574,8 +593,8 @@ class Store:
             return 0
         count = 0
         _, prose = forest.split_content(raw)
-        for name in forest.child_names(prose):
-            count += self._delete_subtree_files(forest.child_stem(stem, name))
+        for _, cstem in self._child_stems(stem, prose):
+            count += self._delete_subtree_files(cstem)
         self._path(stem).unlink(missing_ok=True)
         return count + 1
 
@@ -591,8 +610,8 @@ class Store:
             return 0
         count = 0
         _, prose = forest.split_content(raw)
-        for name in forest.child_names(prose):
-            count += self.subtree_size(forest.child_stem(stem, name))
+        for _, cstem in self._child_stems(stem, prose):
+            count += self.subtree_size(cstem)
         return count + 1
 
     def move(self, stem: str, new_parent: str | None) -> str:
@@ -794,7 +813,7 @@ class Store:
                 continue
             seen.add(key)
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
-            statuses, n_hidden = self._visible_statuses(stem, prose, hide)
+            kids = self._visible_child_rows(stem, prose, hide)
             out.append({
                 "stem": stem,
                 "name": forest.parse(stem)[0],
@@ -802,11 +821,8 @@ class Store:
                 "hint": self._hint(prose),
                 # direct children, written or not — the visible ones when
                 # archived are hidden
-                "n_children": len({
-                    forest.identity(forest.child_stem(stem, name))
-                    for name in forest.child_names(prose)
-                }) - n_hidden,
-                "statuses": statuses,
+                "n_children": len(kids),
+                "statuses": [kid[3] for kid in kids],
             })
         out.sort(key=lambda r: r["name"].lower())
         return out
@@ -832,14 +848,7 @@ class Store:
             kids = []
             n_done = 0
             n_archived = 0
-            for child_name in forest.child_names(prose):
-                cstem = forest.child_stem(stem, child_name)
-                key = forest.identity(cstem)
-                if key in seen:
-                    continue  # a name is one node, whatever case it was typed in
-                seen.add(key)
-                craw = self.read_raw(cstem)
-                cstatus, _ = forest.split_content(craw)
+            for child_name, cstem, craw, cstatus, _ in self._child_rows(stem, prose):
                 # the header's bulk signals, counted preference-blind: a
                 # hidden archived child is still deletable from the map
                 if cstatus == "done":
@@ -848,7 +857,7 @@ class Store:
                     n_archived += 1
                 if hide and cstatus == "archived":
                     continue  # the view preference: off the map too
-                kids.append((cstem, child_name, craw))
+                kids.append((child_name, cstem, craw))
             nodes.append({
                 "stem": stem,
                 "name": name,
@@ -866,7 +875,7 @@ class Store:
                 # the map's yellow star; orthogonal to status
                 "pinned": self._pinned_key(stem) in pinned,
             })
-            for cstem, child_name, craw in kids:
+            for child_name, cstem, craw in kids:
                 visit(cstem, child_name, stem, craw)
 
         root_stems = []
@@ -903,8 +912,8 @@ class Store:
             if raw is None:
                 continue
             _, prose = forest.split_content(raw)
-            for name in forest.child_names(prose):
-                child = forest.identity(forest.child_stem(stem, name))
+            for _, cstem in self._child_stems(stem, prose):
+                child = forest.identity(cstem)
                 if child in by_key and child not in reachable:
                     stack.append(by_key[child])
         return sorted(stem for key, stem in by_key.items() if key not in reachable)

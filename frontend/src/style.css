@@ -8,6 +8,21 @@
   --ring: rgba(232, 115, 74, 0.26);
   --shadow: 0 3px 12px rgba(51, 117, 74, 0.2);
   --shadow-lift: 0 5px 18px rgba(51, 117, 74, 0.3);
+  /* the one palette for status and kin colour: text, tint and mark.
+     Danger is destructive/red, ok is done/confirm/green, warn is the
+     sweep/archived yellow, star is a pinned note */
+  --danger: #c04b42;
+  --danger-bg: #fdf3f1;
+  --ok: #33754a;
+  --ok-bg: #ecf7f0;
+  --ok-mark: #6fb389; /* the dot & switch green, a shade brighter */
+  --warn: #8a6d1f;
+  --warn-bg: #fdf8e7;
+  --star: #d99a00;
+  --star-line: #d8b870;
+  --star-bg: #fff8e1;
+  --kin-sibling: #5b86c9;
+  --kin-sibling-bg: #eef3fc;
   /* the body's base gradient without the stripes — elements that sit
      on the pattern sample this instead of shining it through */
   --base-bg: linear-gradient(180deg, #ffffff 0%, #f7fcf8 60%, #ecf5ef 100%);
@@ -109,18 +124,18 @@ a.btn {
 }
 
 .btn.danger {
-  color: #c04b42;
-  background: #fdf3f1;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .btn.confirm {
-  color: #33754a;
-  background: #ecf7f0;
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 
 .btn.sweep {
-  color: #8a6d1f;
-  background: #fdf8e7;
+  color: var(--warn);
+  background: var(--warn-bg);
   margin-top: 4px;
 }
 
@@ -238,13 +253,13 @@ a.btn {
 }
 
 .row-del:hover {
-  color: #c04b42;
-  background: #fdf3f1;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .row-open:hover {
-  color: #33754a;
-  background: #ecf7f0;
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 
 /* subnode cards — compact boxes, several per row */
@@ -363,7 +378,7 @@ a.btn {
 
 .kids .dot.todo { background: #7d90d9; }
 .kids .dot.doing { background: #d4a15c; }
-.kids .dot.done { background: #6fb389; }
+.kids .dot.done { background: var(--ok-mark); }
 .kids .dot.archived { background: #8f8f8f; }
 
 .kids-n {
@@ -418,9 +433,9 @@ button.chip.unwritten:focus-visible {
 }
 
 .chip.done {
-  color: #33754a;
+  color: var(--ok);
   border-color: #c2e2cd;
-  background: #ecf7f0;
+  background: var(--ok-bg);
 }
 
 .chip.archived {
@@ -470,8 +485,8 @@ button.chip.unwritten:focus-visible {
 
 /* a destructive bulk action gets the danger tint */
 .delete-archived:hover {
-  color: #c04b42;
-  background: #fdf3f1;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .label {
@@ -521,8 +536,8 @@ button.chip.unwritten:focus-visible {
 }
 
 .seg.active.done {
-  color: #33754a;
-  background: #ecf7f0;
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 
 .seg.active.archived {
@@ -1114,12 +1129,12 @@ button.chip.unwritten:focus-visible {
 }
 
 .switch.active {
-  border-color: #6fb389;
+  border-color: var(--ok-mark);
 }
 
 .switch.active .knob {
   left: 21.5px;
-  background: #6fb389;
+  background: var(--ok-mark);
 }
 
 .gear {
@@ -1137,7 +1152,7 @@ button.chip.unwritten:focus-visible {
 }
 
 .pin.active {
-  color: var(--accent, #6fb389);
+  color: var(--accent, var(--ok-mark));
 }
 
 .pinned-section {
@@ -1145,8 +1160,8 @@ button.chip.unwritten:focus-visible {
 }
 
 .pinned-section .cards li {
-  background: #fff8e1; /* pinned notes, not extra roots; lighter */
-  border-color: #d8b870; /* darker than the normal card border */
+  background: var(--star-bg); /* pinned notes, not extra roots; lighter */
+  border-color: var(--star-line); /* darker than the normal card border */
 }
 
 .pinned-section .cards .row-del {
@@ -1525,21 +1540,21 @@ button.chip.unwritten:focus-visible {
 }
 
 .node-actions .node-open:hover {
-  color: #d99a00;
-  border-color: #d8b870;
-  background: #fff8e1;
+  color: var(--star);
+  border-color: var(--star-line);
+  background: var(--star-bg);
   transform: translateY(-1px);
 }
 
 .node-add:hover {
-  color: #33754a;
-  background: #ecf7f0;
+  color: var(--ok);
+  background: var(--ok-bg);
   transform: translateY(-1px);
 }
 
 .node-pin-toggle:hover {
-  color: #d99a00;
-  background: #fff8e1;
+  color: var(--star);
+  background: var(--star-bg);
   transform: translateY(-1px);
 }
 
@@ -1550,8 +1565,8 @@ button.chip.unwritten:focus-visible {
 }
 
 .node-del:hover {
-  color: #c04b42;
-  background: #fdf3f1;
+  color: var(--danger);
+  background: var(--danger-bg);
   transform: translateY(-1px);
 }
 
@@ -1618,13 +1633,13 @@ button.chip.unwritten:focus-visible {
    warm wash and darker border, with the star in the free lower-right
    corner (the ↗ open owns the upper right) */
 .graph-node.pinned {
-  background: #fff8e1;
-  border-color: #d8b870;
+  background: var(--star-bg);
+  border-color: var(--star-line);
 }
 
 /* hover may lift the shadow, but the pinned border keeps its color */
 .graph-node.pinned:hover {
-  border-color: #d8b870;
+  border-color: var(--star-line);
 }
 
 /* the star never steals a click or a drag; the open box drops it */
@@ -1634,7 +1649,7 @@ button.chip.unwritten:focus-visible {
   bottom: 2px;
   font-size: 17px;
   line-height: 1;
-  color: #d99a00;
+  color: var(--star);
   pointer-events: none;
 }
 
@@ -1770,19 +1785,19 @@ button.chip.unwritten:focus-visible {
    The focused node itself takes the same blue as its level; the accent
    selection ring still marks it. */
 .graph-node.kin-parent {
-  border-color: #c04b42;
-  background: #fdf3f1;
+  border-color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .graph-node.kin-child {
-  border-color: #6fb389;
-  background: #ecf7f0;
+  border-color: var(--ok-mark);
+  background: var(--ok-bg);
 }
 
 .graph-node.kin-self,
 .graph-node.kin-sibling {
-  border-color: #5b86c9;
-  background: #eef3fc;
+  border-color: var(--kin-sibling);
+  background: var(--kin-sibling-bg);
 }
 
 /* Ctrl/⌘ turns a placement drag into a re-parent drag: the dragged card
@@ -1805,7 +1820,7 @@ button.chip.unwritten:focus-visible {
 }
 
 .graph-node.reparent-invalid {
-  border-color: #c04b42;
+  border-color: var(--danger);
   box-shadow: 0 0 0 3px rgba(192, 75, 66, 0.16);
   cursor: not-allowed;
 }

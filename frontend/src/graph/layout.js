@@ -106,6 +106,21 @@ export function ancestry(nodes) {
   return { depth, root }
 }
 
+// The payload fields the map draws. `forest_payload` emits them, the
+// clone keeps them, and `sameForest` compares them; one list, so a new
+// field can't reach two of the three and silently miss the others.
+export const NODE_FIELDS = [
+  'name',
+  'parent',
+  'status',
+  'ghost',
+  'hint',
+  'n_children',
+  'n_done',
+  'n_archived',
+  'pinned',
+]
+
 // Is a fresh payload the same forest the map already holds? A push
 // repeats the payload even when nothing changed; an identical one earns
 // no rebuild, so a classic↔tree round trip never re-runs the simulation.
@@ -115,18 +130,7 @@ export function sameForest(next, current) {
   const byStem = new Map(current.map((n) => [n.stem, n]))
   return next.every((n) => {
     const old = byStem.get(n.stem)
-    return (
-      !!old &&
-      old.name === n.name &&
-      old.parent === n.parent &&
-      old.status === n.status &&
-      old.ghost === n.ghost &&
-      old.hint === n.hint &&
-      old.n_children === n.n_children &&
-      old.n_done === n.n_done &&
-      old.n_archived === n.n_archived &&
-      old.pinned === n.pinned
-    )
+    return !!old && NODE_FIELDS.every((field) => old[field] === n[field])
   })
 }
 
