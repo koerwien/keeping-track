@@ -359,7 +359,7 @@ is reused unchanged:
 | Space | if kin is already fitted (2 px / 0.005 zoom slop), fit the whole forest; otherwise fit kin (selected + parent + children + siblings). With no selection: fit every press |
 | ↑ | move selection to parent |
 | ↓ | move selection to first child in forest order |
-| ← / → | move selection to previous / next sibling, cyclic, in forest order |
+| ← / → | move selection to previous / next sibling, cyclic, ordered by horizontal position |
 | any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
 | focus slider (header) | how strongly cards and edges recede from the selected node: five stops, off → a quarter → half → three quarters → the full curve |
 | archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any |

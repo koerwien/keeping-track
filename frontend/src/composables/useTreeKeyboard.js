@@ -8,6 +8,15 @@ import { nextStarred } from '../graph/starred'
 
 const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 
+function horizontalSiblingOrder(siblings) {
+  // `fx` wins while pinned/dragging; finite x only; stable stem tie-break
+  return [...siblings].sort((a, b) => {
+    const ax = Number.isFinite(a.fx) ? a.fx : Number.isFinite(a.x) ? a.x : 0
+    const bx = Number.isFinite(b.fx) ? b.fx : Number.isFinite(b.x) ? b.x : 0
+    return ax - bx || String(a.stem).localeCompare(String(b.stem))
+  })
+}
+
 export function useTreeKeyboard({
   visible,
   expanded,
@@ -36,7 +45,7 @@ export function useTreeKeyboard({
     if (key === 'ArrowUp') return current.parent ?? currentStem
     if (key === 'ArrowDown') return nodes.find((n) => n.parent === currentStem)?.stem ?? currentStem
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      const siblings = nodes.filter((n) => n.parent === current.parent)
+      const siblings = horizontalSiblingOrder(nodes.filter((n) => n.parent === current.parent))
       if (siblings.length < 2) return currentStem
       const index = siblings.findIndex((n) => n.stem === currentStem)
       if (index === -1) return currentStem
