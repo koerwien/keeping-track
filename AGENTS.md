@@ -19,7 +19,10 @@ Every backend change restarts the local server before the change counts
 as done. The SPA is served from disk, so the UI shows new features
 immediately — but the routes only change on restart, so a failing new
 endpoint (an "unknown preference" 404, say) is the stale process, not
-the code. From `backend/`: name the listener
+the code. That "from disk" is the Vite dev server: the backend at 8321
+serves the built `frontend/dist`, so verifying a frontend change there
+needs `npm run build` from `frontend/` first — a UI change that seems
+absent is the stale bundle, not the code. From `backend/`: name the listener
 (`lsof -ti :8321 -sTCP:LISTEN`), confirm it is the keeping_track server
 (`ps -p <pid> -o command=`), kill that one PID, then start it detached —
 `nohup .venv/bin/python -m keeping_track &` — so it survives this
