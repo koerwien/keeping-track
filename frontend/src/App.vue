@@ -27,6 +27,7 @@ import { livePosition } from './position'
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 const node = ref(null) // the current node
 const capture = ref('') // shared by both capture inputs
+const treeSelected = ref(null) // the tree map's selected (not necessarily expanded) node
 
 // --- the per-forest view preferences, the home mode, the map's layout ---
 const {
@@ -138,8 +139,9 @@ async function goTree() {
 }
 
 async function goClassic() {
-  // a node expanded in tree reopens as that node in classic, not home
-  const stem = node.value?.stem ?? null
+  // a node expanded — or merely selected — in tree reopens as that node
+  // in classic, not home: the map's selection is the position
+  const stem = node.value?.stem ?? treeSelected.value ?? null
   if (stem) {
     await openStem(stem, false) // already saving; not a re-broadcast
     return
@@ -232,6 +234,8 @@ useKeyboard({
   up: goUp,
   back: leaveSettings,
   pin: togglePin,
+  toggleMode: toggleHomeMode,
+  showOnMap,
 })
 
 // --- the settings page's return path ---
@@ -531,6 +535,7 @@ onBeforeUnmount(() => {
 
     <TreeView
       v-show="view === 'tree'"
+      v-model:selected="treeSelected"
       :nodes="forestNodes"
       :expanded="node"
       :visible="view === 'tree'"

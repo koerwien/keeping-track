@@ -68,8 +68,10 @@ const links = ref([])
 // one expanded node at a time — the classic node's own payload, in a box
 const expandedStem = computed(() => props.expanded?.stem ?? null)
 // selection is separate from expansion: a click selects, a click on the
-// selected node toggles expansion, and a double-click selects + expands
-const selectedStem = ref(null)
+// selected node toggles expansion, and a double-click selects + expands.
+// App owns it (v-model): the map's selection is the position the classic
+// side navigates to, so the parent must see it
+const selectedStem = defineModel('selected')
 // Tab's walk: the stars in the map's own payload order. The payload carries
 // only a `pinned` flag, so this is the one order both directions share.
 const pinnedStems = computed(() => simNodes.filter((n) => n.pinned).map((n) => n.stem))

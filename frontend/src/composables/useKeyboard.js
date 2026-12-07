@@ -1,5 +1,6 @@
 // keyboard controls: navigation that works when no input or textarea is
-// focused — typing always wins over navigation
+// focused — typing always wins over navigation. F1 is the one exception:
+// it types nothing, so it drives the tree hotkeys even mid-typing.
 import { onMounted, onBeforeUnmount } from 'vue'
 
 // is typing happening in this element?
@@ -36,9 +37,11 @@ export function ownsKeys(target) {
 // NodePage, where the panel state is; this composable must not handle
 // them too — both window listeners fire on one keypress, so a second
 // handler would act on every key twice
-export function useKeyboard({ view, node, up, back, pin }) {
+export function useKeyboard({ view, node, up, back, pin, toggleMode, showOnMap }) {
   function onKey(e) {
-    if (editableTarget(e)) return
+    // F1 types nothing, so it keeps working while an input or the prose
+    // editor holds focus; `v` is a letter, so typing wins over it
+    if (editableTarget(e) && e.key !== 'F1') return
     // modified keys are not navigation
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Escape') {
@@ -48,8 +51,21 @@ export function useKeyboard({ view, node, up, back, pin }) {
     } else if ((e.key === 'p' || e.key === 'P') && view.value === 'node' && node.value) {
       e.preventDefault()
       pin?.()
+    } else if (e.key === 'v' || e.key === 'V' || e.key === 'F1') {
+      // the tree's keys act where a tree affordance is visible: the node
+      // page's ↗ tree carries the current node to the map (an orphan says
+      // so, loud); home and tree flip the classic | tree mode
+      if (view.value === 'node' && node.value) {
+        e.preventDefault()
+        showOnMap?.(node.value.stem)
+      } else if (view.value === 'home' || view.value === 'tree') {
+        e.preventDefault()
+        toggleMode?.()
+      }
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey))
   onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+  return { onKey }
 }
