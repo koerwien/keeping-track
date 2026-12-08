@@ -41,6 +41,8 @@ function setUp(overrides = {}) {
   const node = ref(overrides.node ?? null)
   const deps = {
     node,
+    expanded: ref(false),
+    selectedStem: ref(null),
     setNode: vi.fn((data) => {
       node.value = data
     }),

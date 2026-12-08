@@ -1,6 +1,8 @@
 // The proximity emphasis is pure policy: tree hops from the selected node
-// decide how far a card recedes, and the slider lerps that from none to
-// full. No DOM, no randomness — the map's look must be reproducible.
+// decide how far a card recedes, and the slider applies that curve by its
+// remainder — at 0.5 the full curve, at 0.75 half of it, at 1 nothing at
+// all. The reveal maps a distance to what the map paints: card, bubble or
+// hidden. No DOM, no randomness — the map's look must be reproducible.
 
 import { describe, it, expect } from 'vitest'
 import {
@@ -9,6 +11,7 @@ import {
   FLOOR_DISTANCE,
   emphasisFor,
   graphDistances,
+  revealFor,
 } from '../src/graph/proximity'
 
 const forest = [
@@ -57,33 +60,43 @@ describe('graphDistances', () => {
 })
 
 describe('emphasisFor', () => {
-  it('changes nothing at amount 0', () => {
+  it('paints nothing at the top stop', () => {
     for (const d of [0, 1, 2, 3, 4, FLOOR_DISTANCE, Infinity]) {
-      expect(emphasisFor(d, 0)).toEqual({ scale: 1, opacity: 1 })
+      expect(emphasisFor(d, 1)).toEqual({ scale: 1, opacity: 1 })
     }
   })
 
-  it('keeps the selected node and its kin at full strength', () => {
-    expect(emphasisFor(0, 1)).toEqual({ scale: 1, opacity: 1 })
-    expect(emphasisFor(1, 1)).toEqual({ scale: 1, opacity: 1 })
+  it('keeps the selected node and its kin at full strength, any stop', () => {
+    for (const s of [0, 0.25, 0.5, 0.75, 1]) {
+      expect(emphasisFor(0, s)).toEqual({ scale: 1, opacity: 1 })
+      expect(emphasisFor(1, s)).toEqual({ scale: 1, opacity: 1 })
+    }
+  })
+
+  it('applies the full curve at 0.5, the strongest card stop', () => {
+    for (const d of [2, 3, 4, FLOOR_DISTANCE]) {
+      expect(emphasisFor(d, 0.5).scale).toBeLessThan(1)
+      // below 0.5 the regime changes instead; the curve clamps at full
+      expect(emphasisFor(d, 0.25)).toEqual(emphasisFor(d, 0.5))
+    }
   })
 
   it('recedes monotonically with distance', () => {
-    const scales = [0, 1, 2, 3, 4, FLOOR_DISTANCE].map((d) => emphasisFor(d, 1).scale)
+    const scales = [0, 1, 2, 3, 4, FLOOR_DISTANCE].map((d) => emphasisFor(d, 0.5).scale)
     for (let i = 1; i < scales.length; i++) expect(scales[i]).toBeLessThanOrEqual(scales[i - 1])
   })
 
   it('settles on the floor for 5+ hops and other trees', () => {
-    const floor = emphasisFor(FLOOR_DISTANCE, 1)
-    expect(emphasisFor(FLOOR_DISTANCE + 1, 1)).toEqual(floor)
-    expect(emphasisFor(Infinity, 1)).toEqual(floor)
+    const floor = emphasisFor(FLOOR_DISTANCE, 0.5)
+    expect(emphasisFor(FLOOR_DISTANCE + 1, 0.5)).toEqual(floor)
+    expect(emphasisFor(Infinity, 0.5)).toEqual(floor)
     expect(floor.scale).toBeLessThan(1)
     expect(floor.opacity).toBeLessThan(1)
   })
 
-  it('lerps between none and full with the slider', () => {
-    const full = emphasisFor(4, 1)
-    const half = emphasisFor(4, 0.5)
+  it('reads as a zoom-out: the higher the slider, the less recede', () => {
+    const full = emphasisFor(4, 0.5)
+    const half = emphasisFor(4, 0.75)
     expect(half.scale).toBeCloseTo((1 + full.scale) / 2)
     expect(half.opacity).toBeCloseTo((1 + full.opacity) / 2)
   })
@@ -91,6 +104,37 @@ describe('emphasisFor', () => {
   it('clamps a slider amount outside 0..1', () => {
     expect(emphasisFor(4, -2)).toEqual(emphasisFor(4, 0))
     expect(emphasisFor(4, 3)).toEqual(emphasisFor(4, 1))
+  })
+})
+
+describe('revealFor', () => {
+  const stops = [0, 0.25, 0.5, 0.75, 1]
+
+  it('always paints the kin as cards, siblings included', () => {
+    for (const s of stops) {
+      expect(revealFor(0, s, true)).toBe('card') // the selected node
+      expect(revealFor(1, s, false)).toBe('card') // parent and children
+      expect(revealFor(2, s, true)).toBe('card') // a sibling: 2 hops, still kin
+    }
+  })
+
+  it('hides everything past the kin at the lowest stop', () => {
+    expect(revealFor(2, 0, false)).toBe('hidden')
+    expect(revealFor(3, 0, false)).toBe('hidden')
+    expect(revealFor(Infinity, 0, false)).toBe('hidden')
+  })
+
+  it('paints the rest of the forest as bubbles at the second stop', () => {
+    expect(revealFor(2, 0.25, false)).toBe('bubble')
+    expect(revealFor(5, 0.25, false)).toBe('bubble')
+    expect(revealFor(Infinity, 0.25, false)).toBe('bubble')
+  })
+
+  it('paints cards at the three higher stops', () => {
+    for (const s of [0.5, 0.75, 1]) {
+      expect(revealFor(2, s, false)).toBe('card')
+      expect(revealFor(Infinity, s, false)).toBe('card')
+    }
   })
 })
 

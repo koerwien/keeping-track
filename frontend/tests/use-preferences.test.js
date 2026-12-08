@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { usePreferences } from '../src/composables/usePreferences'
+import { DEFAULT_EMPHASIS } from '../src/graph/proximity'
 import { api } from '../src/api'
 
 vi.mock('../src/api', () => ({
@@ -59,7 +60,7 @@ describe('usePreferences hydration', () => {
     expect(prefs.autoSync.value).toBe(false)
     expect(prefs.treeView.value).toBe(false)
     expect(prefs.treeRootPositions.value).toEqual({})
-    expect(prefs.treeEmphasis.value).toBe(0.5) // DEFAULT_EMPHASIS
+    expect(prefs.treeEmphasis.value).toBe(DEFAULT_EMPHASIS)
   })
 
   it('replaces the whole set, not a subset (the forest-switch shape)', () => {

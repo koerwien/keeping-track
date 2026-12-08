@@ -43,8 +43,10 @@ view".
 - **Start:** `last_position` picks the node, `tree_view` picks the view.
   A recorded node reopens **classic** on one side and **expanded in
   tree** on the other; nothing recorded reopens classic home or the
-  bare tree. In tree mode, expanding/collapsing a box records/clears
-  `last_position`; classic `openStem` keeps doing the same.
+  bare tree. In tree mode, **the map's click-select records**
+  `last_position` (the watcher in `App.vue` is the one home for the
+  write), so a reload lands on the same focus; collapsing a box leaves
+  the selection recorded; classic `openStem` keeps doing the same.
 - **The map's selection is the position the classic side reads back:**
   switching to classic reopens the selected node's page (an expanded box
   is always selected); an empty selection is root level — classic home.
@@ -174,14 +176,18 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   expand/collapse gesture. Plain dragging writes nothing and changes no parent.
 - **Ctrl/⌘-drag re-parents.** Holding Ctrl (⌘ on macOS) during the drag
   switches the mode: the cursor becomes a copy cursor, the dragged card
-  wears a dashed ring, and the card under the pointer lights up green
+  wears a dashed ring, and the card or bubble under the pointer lights
+  up green
   when it can receive the node. Releasing over it moves the node under
-  that target — any level, unlike classic's child-onto-child. Ghosts,
-  the node itself, its own descendants and its current parent are not
-  valid targets (red instead of green); a drop there is not a move. The
-  backend's existing `move` does the work: dash lines are rewritten, the
-  file cascade follows the new lineage, and a name clash auto-renames
-  (`x, x 2, …`). While re-parent mode is active the force simulation is
+  that target — any level, unlike classic's child-onto-child. The node
+  itself, its own descendants and its current parent are not valid
+  targets (red instead of green); a drop there is not a move. **Ghosts
+  are valid on both sides**: a dragged ghost moves as its dash line
+  alone — no file renaming — and a drop on a ghost materializes it
+  first, the ghost rule as everywhere. The backend's existing `move`
+  does the work: dash lines are rewritten, the file cascade follows the
+  new lineage, and a name clash auto-renames (`x, x 2, …`). While
+  re-parent mode is active the force simulation is
   paused, so a target cannot drift away; only the dragged card moves.
   Dragging near a map edge pans the camera in that direction, so a
   target outside the current view is reachable without dropping first;
@@ -216,17 +222,38 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   relation, the hop distance still decides the fade. The edges recede too,
   each with its **farther** end, so the lines leaving the focus fade away
   instead of holding the whole map together.
-  The effect is **painted only** — a scale about each card's centre, an
-  inner canvas wash and faded contents, never card opacity, so the map's
-  edges can never shine through a card — and the simulation, the fit, the
-  measured boxes and the drag positions never move. A **focus slider** in
-  the header (persisted per forest, default the middle stop) offers **five
-  positions** — off, then quarters up to the full curve — so the map is
-  never left at an in-between strength; **a tick under the track marks
-  each stop**, and the slider dims until a node is selected, since there
-  is nothing to focus on. The stops live in `graph/proximity.js`
-  (`EMPHASIS_STEP`, `DEFAULT_EMPHASIS`), and the backend snaps whatever it
-  is handed to the nearest stop.
+  The recede itself is **painted only** — a scale about each card's
+  centre, an inner canvas wash and faded contents, never card opacity, so
+  the map's edges can never shine through a card. The two lowest stops go
+  further and **reshape the layout**: at the lowest, the simulation
+  considers only the **kin** — the selected node, its parent, its
+  children and its siblings, the same set Space's kin-fit fits, so the
+  siblings show even though they sit at 2 hops (the hidden forest
+  freezes where it is and re-enters, with a reheat, when the emphasis
+  rises — so it must not persist as saved root placements); at the
+  second, the rest of the
+  forest is painted as **structure bubbles** — the distant cards yield
+  entirely to small balls (a radial-gradient sphere) that sit on their
+  node's position, so every
+  edge meets its ball. A ball is the node's stand-in: **clicking one
+  selects it** (the regime re-forms around the new selection, and the
+  ball becomes its card), **dragging one places its node** — the same
+  drag a card runs, pinning per the preference and re-parenting onto a
+  card with Ctrl/⌘ — and it carries the node's **full title as a
+  tooltip**. The balls actually participate in the layout,
+  colliding at their ball size so they pack denser around the kin, and
+  the edges among them still paint, fading with their farther end. A **focus slider** in the header (persisted per
+  forest, default the second-highest stop) offers **five positions**, and
+  the three card stops apply the recede in reverse — the higher the
+  slider, the less of the curve paints: 0.5 the full curve, 0.75 half of
+  it, 1.0 nothing at all;
+  **a tick under the track marks each stop**, and the slider dims until a
+  node is selected, since there is nothing to focus on — without one,
+  the whole forest renders as cards **and the simulation runs the whole
+  forest**: a regime only exists with a selection. The stops live in
+  `graph/proximity.js`
+  (`EMPHASIS_STEP`, `DEFAULT_EMPHASIS`, `revealFor`), and the backend
+  snaps whatever it is handed to the nearest stop.
 - **The header carries the classic bulk actions.** `archive done` and
   `delete archived` sit by the focus slider and act on the **selected**
   node's direct children — the same two operations the node page's
@@ -351,7 +378,7 @@ is reused unchanged:
 | click expanded title | rename it in place (⏎ / click away save · esc cancel) |
 | click outside (no drag) | clear selection + collapse (flush) |
 | drag node | place the card; it rejoins the forces unless pinned (never re-parents) |
-| Ctrl/⌘-drag node onto a node | re-parent the dragged node under the target; green = valid, red = blocked |
+| Ctrl/⌘-drag node onto a node | re-parent the dragged node under the target — a card or a bubble alike; green = valid, red = blocked; ghosts valid on both sides — a ghost moves as its dash line, a drop on one materializes it first |
 | drag near a map edge | pan the camera in that direction while the drag continues |
 | drag background | pan |
 | wheel / pinch | zoom at cursor |
@@ -371,7 +398,7 @@ is reused unchanged:
 | ↓ | move selection to most x-aligned child |
 | ← / → | move selection to previous / next sibling, cyclic, ordered by horizontal position |
 | any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
-| focus slider (header) | how strongly cards and edges recede from the selected node: five stops, off → a quarter → half → three quarters → the full curve |
+| focus slider (header) | five regimes: the kin alone → the kin with the rest of the forest as bubbles → the recede curve at full → half → none; crossing a stop re-settles the layout |
 | archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any |
 | delete archived (header) | delete the selected node's archived children, each with its whole subtree, after a confirm; shown when it has any |
 | focus selected (lower right) | fit the selected node, parent, children and siblings; disabled without a selection |

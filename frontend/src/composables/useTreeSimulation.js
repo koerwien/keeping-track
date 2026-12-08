@@ -31,8 +31,10 @@ const DEPTH_STRENGTH = 0.4
 // and the edges stretch while the card slides away.
 const LINK_STRENGTH = 0.9
 
-// Manage gap between nodes
-const EXTRA_GAP = 0;
+// The bubble's reserved circle: bigger than the painted ball so the
+// balls never touch, but small enough that distant nodes pack far
+// denser than full cards ever could.
+const BUBBLE_RADIUS = 20
 
 export function useTreeSimulation({
   nodes,
@@ -43,25 +45,74 @@ export function useTreeSimulation({
   visible,
   onSettled,
   onFirstLayout,
+  revealOf,
 }) {
   let sim = null
+  // the nodes the simulation currently runs over: the whole forest at the
+  // card stops, the focus's neighbourhood in kin-only mode
+  let simulated = []
+  // the two facts the layout needs from the parent chain — set with the
+  // payload, read by the depth bands and the tree repulsion
+  let depth = new Map()
+  let rootOf = new Map()
 
-  // the size-dependent forces read the open box: d3 initializes collision
-  // radii and link distances once, so an expand/collapse must re-apply them.
-  // Width always dominates these circles (190 vs at most the expanded 340),
-  // so the collapsed card's content-driven height never moves them.
-  const collideRadius = (d) => collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
+  // the size- and reveal-dependent forces read the open box and the
+  // slider: d3 initializes collision radii and link distances once, so an
+  // expand/collapse or a stop crossing must re-apply them. Width always
+  // dominates the cards' circles (190 vs at most the expanded 340), so
+  // the collapsed card's content-driven height never moves them. A bubble
+  // reserves its small circle instead — distant nodes pack denser.
+  const collideRadius = (d) =>
+    revealOf(d.stem) === 'bubble'
+      ? BUBBLE_RADIUS
+      : collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
+  // a link's endpoint is a stem until its force resolves it to the node
+  const endpointStem = (endpoint) => (typeof endpoint === 'object' ? endpoint.stem : endpoint)
+  // one endpoint's reserved radius: a bubble's small circle, or the card's
+  // corner-reaching one
+  const endpointRadius = (stem) =>
+    revealOf(stem) === 'bubble' ? BUBBLE_RADIUS : collisionRadius(boxSize(stem, expandedStem.value))
+  // the edge's rest length: the two endpoints' circles touching (layout.js)
   const linkGap = (l) =>
-    linkDistance(
-      boxSize(l.source.stem, expandedStem.value),
-      boxSize(l.target.stem, expandedStem.value),
-      EXTRA_GAP
-    )
+    linkDistance(endpointRadius(endpointStem(l.source)), endpointRadius(endpointStem(l.target)))
 
   function applySizes() {
     if (!sim) return
     sim.force('collide').radius(collideRadius)
     sim.force('link').distance(linkGap)
+  }
+
+  // the regime's simulation input: the nodes the slider reveals, and the
+  // edges among them — the link force misreads an edge whose endpoint is
+  // not in its node list
+  function regimeLinks(list) {
+    const stems = new Set(list.map((n) => n.stem))
+    return links.value.filter(
+      (l) => stems.has(endpointStem(l.source)) && stems.has(endpointStem(l.target)),
+    )
+  }
+
+  // a settled regime's layout persists as saved root placements only when
+  // the simulation ran the whole forest — a kin-only arrangement is the
+  // focus's shape, not the forest's, and must not become a seed
+  function settled() {
+    if (simulated.length === nodes.length) onSettled()
+  }
+
+  function makeSim(list, regime) {
+    return forceSimulation(list)
+      .velocityDecay(0.55)
+      .alphaDecay(0.035)
+      .force('link', forceLink(regime).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH))
+      .force('charge', forceManyBody().strength(-620).distanceMax(1100))
+      .force('collide', forceCollide().radius(collideRadius).strength(1))
+      .force('x', forceX(0).strength(0.035))
+      .force('y', forceY((d) => depth.get(d.stem) * DEPTH_GAP).strength(DEPTH_STRENGTH))
+      // nodes of different trees push apart; a tree's own shape still comes
+      // from link, charge and collision
+      .force('trees', forceTreeRepel(rootOf))
+      .on('end', settled)
+      .stop()
   }
 
   // Rebuild the simulation for a payload: known stems keep their spots, a
@@ -74,7 +125,9 @@ export function useTreeSimulation({
     const known = new Map(nodes.map((n) => [n.stem, n]))
     const layoutChanged = !sameLayout(payload, nodes)
     const seeded = mergePositions(known, payload)
-    const { depth, root } = ancestry(payload)
+    const a = ancestry(payload)
+    depth = a.depth
+    rootOf = a.root
     const savedRoots = rootPositions() ?? {}
     const next = payload.map((n) => {
       const prev = known.get(n.stem)
@@ -102,29 +155,16 @@ export function useTreeSimulation({
     sim?.stop()
     sim = null
     if (!nodes.length) {
+      simulated = []
       onSettled() // prune deleted roots
       return
     }
 
-    sim = forceSimulation(nodes)
-      .velocityDecay(0.55)
-      .alphaDecay(0.035)
-      .force(
-        'link',
-        forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH),
-      )
-      .force('charge', forceManyBody().strength(-620).distanceMax(1100))
-      .force(
-        'collide',
-        forceCollide().radius(collideRadius).strength(1),
-      )
-      .force('x', forceX(0).strength(0.035))
-      .force('y', forceY((d) => depth.get(d.stem) * DEPTH_GAP).strength(DEPTH_STRENGTH))
-      // nodes of different trees push apart; a tree's own shape still comes
-      // from link, charge and collision
-      .force('trees', forceTreeRepel(root))
-      .on('end', onSettled)
-      .stop()
+    // the regime a slider stop brings: kin-only simulates just the focus's
+    // neighbourhood, the other stops simulate everything — bubbles at
+    // their small size, cards at full
+    simulated = nodes.filter((n) => revealOf(n.stem) !== 'hidden')
+    sim = makeSim(simulated, regimeLinks(simulated))
 
     if (animate && !first) {
       sim.alpha(0.4).restart()
@@ -136,7 +176,7 @@ export function useTreeSimulation({
       // fit only once the cards are in the DOM: their content-sized heights
       // are the fit's input, and the first paint is where they exist
       nextTick(onFirstLayout)
-      onSettled()
+      settled()
     }
   }
 
@@ -145,6 +185,35 @@ export function useTreeSimulation({
   function boxResized() {
     applySizes()
     if (!sim) return
+    if (reduceMotion || !visible()) {
+      for (let i = 0; i < 120; i++) sim.tick()
+    } else {
+      sim.alpha(0.35).restart()
+    }
+  }
+
+  // A stop crossing re-draws the regime: kin-only drops the hidden nodes
+  // and their edges from the simulation (they freeze where they are), the
+  // bubble stop packs them at their small size, the card stops restore the
+  // full circles. Positions survive on the shared node objects, so a
+  // regime keeps its cards where they were and reheats so it lands
+  // settled — the slider is a real zoom-out of what the map is, and the
+  // relayout it causes is the price the reveal pays. A regime whose
+  // membership did not change only re-applies the sizes: d3 re-initializes
+  // a force when its accessor is set.
+  function reconcile() {
+    if (!sim) return
+    const list = nodes.filter((n) => revealOf(n.stem) !== 'hidden')
+    const changed =
+      list.length !== simulated.length || list.some((n) => !simulated.includes(n))
+    simulated = list
+    applySizes()
+    if (changed) {
+      // the links go first: nodes() re-initializes every force, and the
+      // link force re-resolves its edges against the new node list
+      sim.force('link').links(regimeLinks(list))
+      sim.nodes(list)
+    }
     if (reduceMotion || !visible()) {
       for (let i = 0; i < 120; i++) sim.tick()
     } else {
@@ -165,5 +234,5 @@ export function useTreeSimulation({
     sim?.stop()
   }
 
-  return { build, boxResized, hide, show, stop, getSim: () => sim }
+  return { build, boxResized, reconcile, hide, show, stop, getSim: () => sim }
 }

@@ -1,14 +1,15 @@
 // The map's proximity emphasis: how far a card is from the selected node,
 // measured in tree hops, and how strongly it recedes there. Pure policy —
-// the view feeds it stems and a 0..1 strength, and gets back the scale and
-// opacity to paint. Nothing here touches the DOM, and nothing may use
+// the view feeds it stems and the slider's emphasis (0..1, higher means
+// more of the forest untouched), and gets back the scale and opacity to
+// paint. Nothing here touches the DOM, and nothing may use
 // Math.random (TREE-VIEW.md §5).
 
 // Full-strength steps by distance 0..4. The selected node and its kin stay
 // at full size — the ring and the red/green borders already own those —
 // and the map recedes from distance 2 outward. A card 5+ hops away, or in
 // another tree entirely, settles on the floor. These are the slider's
-// maximum: the default sits at DEFAULT_EMPHASIS, and 0 turns it all off.
+// maximum; only the three card stops consult them.
 const STEPS = [
   { scale: 1, opacity: 1 }, // the selected node
   { scale: 1, opacity: 1 }, // parent and children (the kin colours)
@@ -18,12 +19,27 @@ const STEPS = [
 ]
 const FLOOR = { scale: 0.42, opacity: 0.2 }
 
-// The slider has five stops — off, then quarters up to the full curve —
-// so the map is never left at an in-between strength. The starting point
-// (and the backend's stored default) is the middle stop: a visible focus
-// that still leaves the map readable at a glance.
+// The slider has five stops: the kin alone, the kin with the rest of the
+// forest as bubbles, then three strengths of the recede curve — strongest
+// at 0.5, untouched at 1. The starting point (and the backend's stored
+// default) is the second-highest stop: every card, at a medium recede.
 export const EMPHASIS_STEP = 0.25
-export const DEFAULT_EMPHASIS = 0.5
+export const DEFAULT_EMPHASIS = 0.75
+
+// What the map paints at one distance for a slider stop. The selected
+// node's kin — the node, its parent, its children and its siblings, the
+// same set the kin classes and Space's kin-fit use — is always a full
+// card at every stop; siblings sit at 2 hops but are never hidden or
+// bubbled. Everything else follows the stop: the lowest hides it, the
+// second paints it as a structure bubble, the three higher stops paint
+// the recede curve. Pure policy — the view and the simulation both read
+// it, so the paint and the layout cannot drift.
+export function revealFor(distance, emphasis, kin = false) {
+  if (kin || distance <= 1) return 'card'
+  if (emphasis <= 0) return 'hidden'
+  if (emphasis < 0.5) return 'bubble'
+  return 'card'
+}
 
 // The distance at which the floor takes over; exported so tests and the
 // docs share the one number.
@@ -59,12 +75,16 @@ export function graphDistances(nodes, from) {
   return distances
 }
 
-// The slider's amount lerps every card from untouched (0) to the step's
-// full strength (1); the distance curve itself never changes, so dragging
-// the slider moves nothing on the map and only the emphasis deepens.
+// The slider reads as a zoom-out from focus to overview: the higher it
+// sits, the more of the forest shows untouched. The three card stops paint
+// the recede as the slider's remainder — at 0.5 the full curve, at 0.75
+// half of it, at 1 nothing at all, the whole forest clear. Crossing below
+// 0.5 changes the regime instead: the simulation re-settles around what
+// the slider reveals. The distance curve itself never changes; only how
+// much of it the slider applies.
 export function emphasisFor(distance, amount = 1) {
   const step = distance >= FLOOR_DISTANCE ? FLOOR : STEPS[distance]
-  const t = Math.min(1, Math.max(0, amount))
+  const t = Math.min(1, Math.max(0, (1 - amount) * 2))
   return {
     scale: 1 - t * (1 - step.scale),
     opacity: 1 - t * (1 - step.opacity),

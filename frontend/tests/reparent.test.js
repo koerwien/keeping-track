@@ -16,13 +16,17 @@ describe('re-parent targets', () => {
     expect(canReparent(forest, 'a_x_y', 'a')).toBe(true)
   })
 
-  it('rejects self, descendants, ghosts and the current parent', () => {
+  it('accepts ghosts on both sides — they move as their dash line', () => {
+    // a ghost target materializes first; a ghost source has no file
+    expect(canReparent(forest, 'a_x', 'b_z')).toBe(true)
+    expect(canReparent(forest, 'b_z', 'a')).toBe(true)
+  })
+
+  it('rejects self, descendants and the current parent', () => {
     expect(canReparent(forest, 'a', 'a')).toBe(false)
     expect(canReparent(forest, 'a', 'a_x')).toBe(false)
     expect(canReparent(forest, 'a', 'a_x_y')).toBe(false)
     expect(canReparent(forest, 'a_x', 'a')).toBe(false) // current parent
-    expect(canReparent(forest, 'a', 'b_z')).toBe(false) // ghost target
-    expect(canReparent(forest, 'b_z', 'a')).toBe(false) // ghost source
     expect(canReparent(forest, 'missing', 'a')).toBe(false)
   })
 })

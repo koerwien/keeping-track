@@ -87,13 +87,13 @@ export function useTreeDrag({
     n.y = n.fy
   }
 
-  // the materialized card under the pointer, ignoring the card being dragged
+  // the node under the pointer — card or bubble — ignoring the dragged one
   function reparentTargetAt(point) {
     const stack = document.elementsFromPoint?.(point.x, point.y) ?? []
     for (const element of stack) {
-      const card = element.closest?.('.graph-node')
-      if (!card || card === nodeDrag?.card) continue
-      const target = simNodes.find((n) => n.stem === card.dataset.stem)
+      const el = element.closest?.('.graph-node, .tree-bubble')
+      if (!el || el === nodeDrag?.card) continue
+      const target = simNodes.find((n) => n.stem === el.dataset.stem)
       if (target) return target
     }
     return null
@@ -281,16 +281,19 @@ export function useTreeDrag({
     if (event.button !== 0) return
     renameCommitStem = null // every interaction starts a fresh suppression check
     const card = event.target.closest?.('.graph-node')
-    if (card) {
+    // a bubble is the node's stand-in: dragging one places its node
+    // through the same machinery a card drag runs
+    const draggable = card ?? event.target.closest?.('.tree-bubble')
+    if (draggable) {
       // a click on the card while its title input is open commits the rename;
       // the click that follows must not also collapse the box
-      if (isRenaming(card.dataset.stem)) {
+      if (card && isRenaming(card.dataset.stem)) {
         renameCommitStem = card.dataset.stem
       }
       // the editor, the chip and ↗ keep their own gestures; anywhere else
       // on the card starts a drag candidate that is still a click
       if (!event.target.closest?.('.node-editor, .chip, button, .rename-input')) {
-        beginNodeDrag(event, card)
+        beginNodeDrag(event, draggable)
       }
       return
     }
@@ -299,6 +302,10 @@ export function useTreeDrag({
       start: { x: event.clientX, y: event.clientY },
       last: { x: event.clientX, y: event.clientY },
       moved: false,
+      // the element the gesture started on: the click's subject when the
+      // gesture is a click (the pointer capture retargets the derived
+      // click to the surface, so this is the only record of it)
+      target: event.target,
     }
     panning.value = true
     surface.value?.setPointerCapture?.(event.pointerId)
@@ -323,11 +330,13 @@ export function useTreeDrag({
     }
     if (!panDrag || event.pointerId !== panDrag.id) return
     const wasClick = !panDrag.moved
+    const target = panDrag.target
     panDrag = null
     panning.value = false
     if (!wasClick) return
-    // a non-drag background click blurs selection; collapse any open box
-    onBackgroundClick()
+    // a non-drag click reports the element it started on: the view
+    // decides — a background blurs selection, a bubble selects its node
+    onBackgroundClick(target)
   }
 
   function onPointerCancel(event) {

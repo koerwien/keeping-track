@@ -79,17 +79,20 @@
   outline-offset: 3px;
 }
 
-.graph-node.dragging.reparent-blocked {
+.graph-node.dragging.reparent-blocked,
+.tree-bubble.dragging.reparent-blocked {
   cursor: not-allowed;
 }
 
-.graph-node.reparent-target {
+.graph-node.reparent-target,
+.tree-bubble.reparent-target {
   border-color: #4f9e6b;
   box-shadow: 0 0 0 3px rgba(79, 158, 107, 0.22), var(--shadow-lift);
   cursor: copy;
 }
 
-.graph-node.reparent-invalid {
+.graph-node.reparent-invalid,
+.tree-bubble.reparent-invalid {
   border-color: var(--danger);
   box-shadow: 0 0 0 3px rgba(192, 75, 66, 0.16);
   cursor: not-allowed;

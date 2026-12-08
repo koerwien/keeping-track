@@ -145,11 +145,13 @@ const openClassicFromTree = loud(async (stem) => {
 })
 
 // switching display modes is a view choice, not navigation: no other tab
-// is told to follow; `last_position` is the node, `tree_view` the view
-async function goTree() {
+// is told to follow; `last_position` is the node, `tree_view` the view. A
+// restored position lands as the selection before the first build, so a
+// focused mode lays out focused from the first paint (the load path).
+async function goTree(restore = null) {
   await flushSave()
   withTransition(async () => {
-    selectedStem.value = null // no position carried in: the map starts clean
+    selectedStem.value = restore // null: the map starts clean
     expanded.value = false
     node.value = null
     view.value = 'tree'
@@ -185,14 +187,20 @@ const expandInTree = loud(async (stem) => {
   }
   setNode(data)
   expanded.value = true // the box opens with its data in hand
-  api.setState(stem).catch(() => {}) // last_position applies in tree too
 })
 
 const collapseInTree = loud(async () => {
   await flushSave()
   expanded.value = false // the box closes; the selection stays
   node.value = null
-  api.setState(null).catch(() => {}) // no node remembered
+})
+
+// the map's selection is the one position truth: a click-select in the
+// tree records it as last_position, so a reload lands on the same focus.
+// This watcher is the one home for the write — a collapse changes no
+// stem, so the selection stays recorded across it.
+watch(selectedStem, (stem) => {
+  if (view.value === 'tree') api.setState(stem).catch(() => {})
 })
 
 // the node page's ↗ tree: flush, switch to the map, and open this node in
@@ -208,10 +216,7 @@ const showOnMap = loud(async (stem) => {
   }
   await setTreeView(true)
   if (node.value?.stem !== stem) await expandInTree(stem)
-  else {
-    expanded.value = true // the map opens at this node's box
-    api.setState(stem).catch(() => {}) // keep last_position for refresh
-  }
+  else expanded.value = true // the map opens at this node's box
   withTransition(async () => {
     view.value = 'tree'
   })
@@ -488,7 +493,7 @@ onMounted(async () => {
   // A recorded node that no longer exists is forgotten, not reinvented.
   const last = await livePosition(state.last_position)
   if (treeView.value) {
-    await goTree()
+    await goTree(last) // the validated position lands as the selection
     if (last) {
       try {
         await expandInTree(last) // not a navigation; no reorganization

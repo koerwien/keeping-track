@@ -10,6 +10,7 @@ import {
   EMPHASIS_STEP,
   emphasisFor,
   graphDistances,
+  revealFor,
 } from '../graph/proximity'
 import { useLineEditor } from '../composables/useLineEditor'
 import GraphNode from '../components/GraphNode.vue'
@@ -81,6 +82,7 @@ const pinnedStems = computed(() => simNodes.filter((n) => n.pinned).map((n) => n
 // The parent owns the persisted value; the local copy keeps dragging
 // smooth, and a commit on release writes it back to this forest.
 const nearAmount = ref(props.emphasis)
+
 watch(
   () => props.emphasis,
   (amount) => {
@@ -122,6 +124,13 @@ function onRangeMouseup(event) {
 // the stops the slider can land on — derived, so a different step gets the
 // right number of ticks without a second number to keep in sync
 const nearStops = Math.round(1 / EMPHASIS_STEP) + 1
+// the slider's tooltip, by stop: what each of the five regimes shows
+const nearTitle = computed(() => {
+  if (!proximity.value) return 'select a node to focus its neighbourhood'
+  if (nearAmount.value <= 0) return 'kin only — everything past the neighbourhood is hidden'
+  if (nearAmount.value < 0.5) return 'the neighbourhood in full, the rest of the forest as bubbles'
+  return 'how strongly cards recede away from the selected node'
+})
 // the selected card's payload entry — the focus slider, the kin wash and
 // the header's bulk actions all read their subject from here
 const selectedNode = computed(
@@ -162,6 +171,32 @@ const kinStems = computed(() => [
     [kinStem.value, parentStem.value, ...childStems.value, ...siblingStems.value].filter(Boolean),
   ),
 ])
+// what the slider reveals for one stem: the kin (selected, parent,
+// children, siblings — the same set the kin classes and Space's kin-fit
+// use, siblings included even though they sit at 2 hops) is always a
+// card; everything else follows the slider's regime. The one home the
+// render lists, the simulation and the edges all read. Without a
+// selection there is no regime — the whole forest is cards, so the
+// simulation must run the whole forest too.
+const revealOfStem = (stem) => {
+  if (!proximity.value) return 'card'
+  return revealFor(
+    proximity.value.get(stem) ?? Infinity,
+    nearAmount.value,
+    kinStems.value.includes(stem),
+  )
+}
+// the regimes' render lists: the cards the slider reveals, and the second
+// stop's structure bubbles — the paint and the simulation read the same
+// mapping, so they cannot drift
+const cardNodes = computed(() => {
+  if (!proximity.value) return simNodes
+  return simNodes.filter((n) => revealOfStem(n.stem) === 'card')
+})
+const bubbles = computed(() => {
+  if (!proximity.value) return []
+  return simNodes.filter((n) => revealOfStem(n.stem) === 'bubble')
+})
 const reduceMotion =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -214,6 +249,16 @@ const simulation = useTreeSimulation({
     measureBoxes()
     maybeFit()
   },
+  revealOf: revealOfStem,
+})
+
+// the layout regime follows the committed emphasis and the selection: a
+// stop crossing re-settles the simulation around what the slider reveals —
+// the slider is a real zoom-out of what the map is. Without a selection
+// there is no regime (the whole forest is cards), so only a change into
+// or out of a selection, or a commit with one, re-settles.
+watch([() => props.emphasis, proximity], ([, prox], [, previous]) => {
+  if (prox || previous) simulation.reconcile()
 })
 
 // the map's three one-line editors: add a child on an expanded node, add a
@@ -305,14 +350,39 @@ function nodeStyle(n) {
   return style
 }
 
+// a bubble sits on its node's position — the one spot the simulation,
+// the collision circles and the edges all use — so every edge meets its
+// ball. The ball's 30px are centred on that spot with a half-margin.
+function bubbleStyle(n) {
+  return {
+    left: `${n.x ?? 0}px`,
+    top: `${n.y ?? 0}px`,
+  }
+}
+
+// a ball is the node's stand-in: a click selects it, and the regime
+// re-forms around it — the ball becomes its card. The same guard as a
+// card's click: a drag's tail is not a selection.
+function onBubbleClick(n) {
+  if (consumedByGesture(n.stem)) return
+  selectedStem.value = n.stem
+}
+
+// a link's endpoint is a stem until its force resolves it to the node
+const endpointStem = (endpoint) => (typeof endpoint === 'object' ? endpoint.stem : endpoint)
+
 // An edge recedes with its farther end: the focus cluster keeps its own
 // links, and the lines leaving it fade away instead of holding the whole
-// map together. Without a selection every edge is full strength.
+// map together. An edge touching a hidden node hides with it; an edge
+// between two revealed cards always paints, at the farther end's
+// strength. Without a selection every edge is full strength.
 function linkOpacity(l) {
   if (!proximity.value) return 1
-  const a = proximity.value.get(l.source.stem) ?? Infinity
-  const b = proximity.value.get(l.target.stem) ?? Infinity
-  return emphasisFor(Math.max(a, b), nearAmount.value).opacity
+  const a = endpointStem(l.source)
+  const b = endpointStem(l.target)
+  if (revealOfStem(a) === 'hidden' || revealOfStem(b) === 'hidden') return 0
+  const far = Math.max(proximity.value.get(a) ?? Infinity, proximity.value.get(b) ?? Infinity)
+  return emphasisFor(far, nearAmount.value).opacity
 }
 
 // Measured heights of the rendered cards — the fit must see what the
@@ -401,7 +471,16 @@ const {
   reduceMotion,
   onReparent: (payload) => emit('reparent', payload),
   onPlace: emitRootPositions,
-  onBackgroundClick: () => {
+  onBackgroundClick: (target) => {
+    // a click's subject decides: a bubble is the node's stand-in — the
+    // click selects it and the regime re-forms into its card; anywhere
+    // else blurs the selection (the composable owns the click dispatch,
+    // since the pointer capture retargets the click to the surface)
+    const bubble = target?.closest?.('.tree-bubble')
+    if (bubble) {
+      selectedStem.value = bubble.dataset.stem
+      return
+    }
     selectedStem.value = null
     if (props.expanded) emit('collapse')
   },
@@ -589,9 +668,7 @@ watch(
         <label
           class="near-control"
           :class="{ idle: !proximity }"
-          :title="proximity
-            ? 'how strongly cards recede away from the selected node'
-            : 'select a node to highlight its neighbourhood'"
+          :title="nearTitle"
         >
           <span class="near-label" aria-hidden="true">focus</span>
           <span class="near-slider">
@@ -660,8 +737,28 @@ watch(
       </svg>
 
       <div class="tree-world" :style="worldStyle">
+        <div
+          v-for="n in bubbles"
+          :key="n.stem"
+          class="tree-bubble"
+          :class="{
+            ghost: n.ghost,
+            dragging: draggingStem === n.stem,
+            'reparent-blocked':
+              draggingStem === n.stem &&
+              reparentActive &&
+              reparentTargetStem !== null &&
+              !reparentTargetValid,
+            'reparent-target': reparentTargetStem === n.stem && reparentTargetValid,
+            'reparent-invalid': reparentTargetStem === n.stem && !reparentTargetValid,
+          }"
+          :style="bubbleStyle(n)"
+          :data-stem="n.stem"
+          :title="n.name"
+          @click.stop="onBubbleClick(n)"
+        ></div>
         <GraphNode
-          v-for="n in simNodes"
+          v-for="n in cardNodes"
           :key="n.stem"
           :node="n"
           :expanded="expanded"

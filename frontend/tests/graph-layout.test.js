@@ -42,8 +42,9 @@ describe('seeding', () => {
     const a = pos.get('a')
     const ax = pos.get('a_x')
     const d = Math.hypot(ax.x - a.x, ax.y - a.y)
-    expect(d).toBeGreaterThan(50)
-    expect(d).toBeLessThan(160)
+    // the seed ring runs CHILD_RADIUS * 0.8..1.2 — 48..72 px out
+    expect(d).toBeGreaterThanOrEqual(48)
+    expect(d).toBeLessThanOrEqual(72)
   })
 
   it('seeds a child whose parent is absent from the payload as its own', () => {
@@ -127,15 +128,16 @@ describe('boxes', () => {
     expect(collisionRadius(EXPANDED_SIZE)).toBe(Math.max(EXPANDED_SIZE.w, EXPANDED_SIZE.h) / 2)
   })
 
-  it('keeps links clear of both boxes, whatever their sizes', () => {
-    const smallest = linkDistance(COLLAPSED_SIZE, COLLAPSED_SIZE)
-    const largest = linkDistance(COLLAPSED_SIZE, EXPANDED_SIZE)
-    expect(smallest).toBeGreaterThan(
-      collisionRadius(COLLAPSED_SIZE) * 2,
-    )
-    expect(largest).toBeGreaterThan(
-      collisionRadius(COLLAPSED_SIZE) + collisionRadius(EXPANDED_SIZE),
-    )
+  it('rests an edge at the two endpoints\' circles, whatever their sizes', () => {
+    // the link force's rest length is the two reserved circles touching, so
+    // a straight edge between two centres exits each box before it exits
+    // its circle — links never hide under the boxes they join. The cards'
+    // circles reach their boxes' farthest corners; a bubble reserves its
+    // small dot circle (useTreeSimulation)
+    const smallest = linkDistance(collisionRadius(COLLAPSED_SIZE), collisionRadius(COLLAPSED_SIZE))
+    const largest = linkDistance(collisionRadius(COLLAPSED_SIZE), collisionRadius(EXPANDED_SIZE))
+    expect(smallest).toBe(collisionRadius(COLLAPSED_SIZE) * 2)
+    expect(largest).toBe(collisionRadius(COLLAPSED_SIZE) + collisionRadius(EXPANDED_SIZE))
   })
 })
 

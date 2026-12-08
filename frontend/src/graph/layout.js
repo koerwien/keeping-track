@@ -168,7 +168,10 @@ export function collisionRadius(size) {
   return Math.max(size.w, size.h) / 2
 }
 
-// edges must never hide under the two boxes they join
-export function linkDistance(sizeA, sizeB, gap = 26) {
-  return collisionRadius(sizeA) + collisionRadius(sizeB) + gap
+// An edge's rest length: the two endpoints' reserved circles touching, so
+// the straight line between two centres exits each box before it exits
+// its circle and never hides under one. Radii in, so a card's
+// corner-reaching circle and a bubble's small dot circle mix freely.
+export function linkDistance(radiusA, radiusB) {
+  return radiusA + radiusB
 }

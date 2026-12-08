@@ -131,6 +131,29 @@
   }
 }
 
+/* the second stop's structure view: distant nodes as balls — no card,
+   just the shape of the forest at a glance. A ball is the node's
+   stand-in: it is clickable (a click selects, and the regime re-forms
+   into its card) and carries the node's full title as a tooltip. The
+   radial gradient lights it from the upper left, like a small sphere.
+   Ghosts keep their dashed card style. The balls render under the cards
+   they may overlap */
+.tree-bubble {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: radial-gradient(circle at 30% 30%, var(--panel), var(--line) 55%, var(--line-strong));
+  cursor: grab;
+}
+
+.tree-bubble.ghost {
+  border-style: dashed;
+  background: radial-gradient(circle at 30% 30%, #ffffff, #fbfdfb 55%, var(--line));
+}
+
 .tree-surface {
   position: relative;
   flex: 1;
