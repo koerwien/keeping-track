@@ -1,9 +1,9 @@
 """The forest's app state: the settings file and the per-forest entries.
 
 The state is disposable, per-machine view state — the current forest, each
-forest's last position and remote, its pinned stems, its tree layout, and its
-view preferences. It lives in one gitignored settings.json shared with the kt
-launcher's instance token, never in the forest's own files.
+forest's last position and remote, its pinned stems, its view preferences,
+and its map session state. It lives in one gitignored settings.json shared
+with the kt launcher's instance token, never in the forest's own files.
 
 `ForestState` is a mixin: `Store` supplies `nodes` and `settings_file` in
 __init__. The platform spellings of a path and the OS file manager — the other
@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import json
 import math
-
-from . import forest
 
 
 # the per-forest preferences and their defaults: the view toggles on
@@ -130,8 +128,6 @@ class ForestState:
             "remote": entry.get("remote"),
             # pinned notes are per-forest, local view state — never in notes
             "pinned_stems": [s for s in entry.get("pinned_stems", []) if isinstance(s, str)],
-            # tree map layout: only root placements; children re-settle
-            "tree_root_positions": entry.get("tree_root_positions", {}),
             # the tree map's focus slider: how strongly cards recede from
             # the selected node (0 = none, 1 = the full curve)
             "tree_emphasis": self._tree_emphasis(entry),
@@ -243,29 +239,6 @@ class ForestState:
                 if math.isfinite(x) and math.isfinite(y) and math.isfinite(k) and k > 0:
                     clean_camera = {"x": x, "y": y, "k": k}
         return {"tree_expanded": bool(tree_expanded), "camera": clean_camera}
-
-    def set_tree_root_positions(self, positions: dict) -> dict:
-        """Persist per-forest root x/y seeds; children are not stored."""
-        clean: dict[str, dict] = {}
-        for stem, pos in positions.items():
-            if not isinstance(stem, str) or not forest.valid_name(stem) or not isinstance(pos, dict):
-                continue
-            try:
-                x = float(pos.get("x"))
-                y = float(pos.get("y"))
-            except (TypeError, ValueError):
-                continue
-            if not math.isfinite(x) or not math.isfinite(y):
-                continue
-            clean[stem] = {"x": x, "y": y}
-        state = self._read_state()
-        current = self._current(state)
-        forests, entry = self._ensure_entry(state.get("forests", []), current)
-        entry["tree_root_positions"] = clean
-        state["current"] = current
-        state["forests"] = forests
-        self._write_state(state)
-        return clean
 
     def set_preference(self, key: str, active: bool) -> None:
         """Record a per-forest view preference — the whole file is

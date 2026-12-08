@@ -26,7 +26,6 @@ export function useTreeDrag({
   isPinned,
   reduceMotion,
   onReparent,
-  onPlace,
   onBackgroundClick,
 }) {
   const panning = ref(false)
@@ -272,7 +271,6 @@ export function useTreeDrag({
         sim.stop()
       }
     }
-    onPlace() // roots may have moved during/after the drag
   }
 
   // --- pointer dispatch ----------------------------------------------

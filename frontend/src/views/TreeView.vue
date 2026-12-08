@@ -33,8 +33,6 @@ const props = defineProps({
   followLayout: { type: Boolean, default: true },
   // per-forest preference: the surface texture (the settings switch)
   mapTexture: { type: String, default: 'paper' },
-  // per-forest saved root placements (settings.json); children re-settle
-  rootPositions: { type: Object, default: () => ({}) },
   // per-forest view preference: archived nodes are not on the map
   hideArchived: { type: Boolean, default: false },
   // the persisted focus strength: 0 = no emphasis, 1 = the full curve
@@ -62,7 +60,6 @@ const emit = defineEmits([
   'archive-done',
   'delete-archived',
   'toggle-hide-archived',
-  'root-positions',
   'emphasis',
 ])
 
@@ -261,10 +258,8 @@ const simulation = useTreeSimulation({
   nodes: simNodes,
   links,
   expandedStem,
-  rootPositions: () => props.rootPositions,
   reduceMotion,
   visible: () => props.visible,
-  onSettled: emitRootPositions,
   onFirstLayout: () => {
     measureBoxes()
     maybeFit()
@@ -315,23 +310,6 @@ watch(expandedStem, () => {
   addChild.cancel()
   rename.cancel()
 }, { immediate: true })
-
-// a saved-roots update applies only to roots not currently in-session
-watch(
-  () => props.rootPositions,
-  (positions) => {
-    for (const n of simNodes) {
-      if (n.parent) continue
-      const saved = positions?.[n.stem]
-      if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.y)) continue
-      if (n.x === saved.x && n.y === saved.y) continue
-      n.x = saved.x
-      n.y = saved.y
-      n.vx = 0
-      n.vy = 0
-    }
-  },
-)
 
 function submitAddRoot() {
   addRoot.submit((name) => emit('add-root', name))
@@ -454,16 +432,6 @@ function measure() {
   viewport.h = rect.height
 }
 
-// persist only roots; children re-seed and re-settle next time
-function emitRootPositions() {
-  const positions = {}
-  for (const n of simNodes) {
-    if (n.parent || !Number.isFinite(n.x) || !Number.isFinite(n.y)) continue
-    positions[n.stem] = { x: n.x, y: n.y }
-  }
-  emit('root-positions', positions)
-}
-
 // --- the pointer gestures ---
 // The background pans, a card is placed by dragging it, and Ctrl/⌘ makes
 // that a re-parent drag. The gesture machine — the click slop, the frozen
@@ -491,7 +459,6 @@ const {
   isPinned: (node) => props.pinDraggedNodes || node.stem === expandedStem.value,
   reduceMotion,
   onReparent: (payload) => emit('reparent', payload),
-  onPlace: emitRootPositions,
   onBackgroundClick: (target) => {
     // a click's subject decides: a bubble is the node's stand-in — the
     // click selects it and the regime re-forms into its card; anywhere
@@ -540,7 +507,6 @@ watch(
   (visible) => {
     if (!visible) {
       simulation.hide()
-      emitRootPositions() // capture the layout before leaving tree view
       return
     }
     // flush: post — the surface has a box again, so measure it now
@@ -646,7 +612,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  emitRootPositions()
   resizeObserver?.disconnect()
   stopGlide()
   stopGestures()

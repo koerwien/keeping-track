@@ -54,10 +54,6 @@ class StateBody(BaseModel):
     last_position: str | None = None
 
 
-class TreeRootPositionsBody(BaseModel):
-    positions: dict
-
-
 class TreeEmphasisBody(BaseModel):
     amount: float
 
@@ -380,11 +376,6 @@ def create_app(
     @app.put("/api/view-state")
     async def put_view_state(body: ViewStateBody):
         return {"state": store.set_view_state(body.tree_expanded, body.camera)}
-
-    @app.put("/api/tree-root-positions")
-    async def put_tree_root_positions(body: TreeRootPositionsBody):
-        positions = store.set_tree_root_positions(body.positions)
-        return {"positions": positions}
 
     @app.put("/api/tree-emphasis")
     async def put_tree_emphasis(body: TreeEmphasisBody):

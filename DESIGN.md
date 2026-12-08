@@ -470,9 +470,9 @@ one-node flow.
   panel always open, the home mode classic|tree, whether dragged map
   cards stay pinned), a local
   **`pinned_stems`** jump list (orthogonal to `status`, remapped on
-  rename/move/cascade, dropped on delete), its tree layout and texture,
-  a **`state`** object (whether the map's box was open and its camera),
-  and its optional git `remote`
+  rename/move/cascade, dropped on delete), its tree map's focus strength
+  and texture, a **`state`** object (whether the map's box was open and
+  its camera), and its optional git `remote`
   — plus which one is current, and the `kt` launcher's instance token.
   Switching back to a forest restores its position; a
   fresh forest starts without one. With hide-archived on, archived

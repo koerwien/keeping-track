@@ -131,11 +131,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   describes the payload, not every click. **✕** uses the same
   `confirmDelete` — subtree count, `flushSave`, `api.remove`, no
   undo — as classic child cards.
-- **Root layout persistence is app state, not forest content.** Per-forest
-  `tree_root_positions` in `settings.json` stores only root `{stem,x,y}`
-  seeds via `PUT /api/tree-root-positions`. Children re-seed and re-settle;
-  no root pinning (`fx/fy`) or child positions are saved. The session's
-  open box and camera live in the entry's `state` object (§2).
+- **Card positions are not saved.** The layout re-seeds every root on each
+  load, and children re-settle; a drag moves a card for this session only.
+  The session's open box and camera live in the entry's `state` object (§2).
 
 ## 4. The map
 
@@ -253,8 +251,7 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   children and its siblings, the same set Space's kin-fit fits, so the
   siblings show even though they sit at 2 hops (the hidden forest
   freezes where it is and re-enters, with a reheat, when the emphasis
-  falls — so it must not persist as saved root placements); at the
-  second-highest, the rest of the
+  falls); at the second-highest, the rest of the
   forest is painted as **structure bubbles** — the distant cards yield
   entirely to small balls (a radial-gradient sphere) that sit on their
   node's position, so every
@@ -528,9 +525,9 @@ Each step committed on the branch; the finished branch merged to
 - Capture, pinned markers, the orphan pill or settings shortcuts in the
   map — all stay on classic home.
 - Search, filtering, minimap, cross-tree status views.
-- Persisting child positions or root pinning (`fx/fy`) in
-  `settings.json`: roots persist their placements, and the session's
-  camera and open box ride the per-forest `state` object.
+- Persisting card positions (roots or children) or root pinning
+  (`fx/fy`) in `settings.json`: the layout re-seeds each load. The
+  session's camera and open box ride the per-forest `state` object.
 - Canvas/WebGL; a full keyboard story for the header controls (Tab is
   spent on the star walk while stars exist).
 

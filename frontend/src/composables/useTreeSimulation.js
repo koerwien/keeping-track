@@ -39,10 +39,8 @@ export function useTreeSimulation({
   nodes,
   links,
   expandedStem,
-  rootPositions,
   reduceMotion,
   visible,
-  onSettled,
   onFirstLayout,
   onLayoutSettled,
   revealOf,
@@ -95,14 +93,10 @@ export function useTreeSimulation({
     )
   }
 
-  // a settled regime's layout persists as saved root placements only when
-  // the simulation ran the whole forest — a kin-only arrangement is the
-  // focus's shape, not the forest's, and must not become a seed. Every
-  // settle's completion is also reported, however it finished: the camera
+  // Every settle's completion is reported, however it finished: the camera
   // may fit what settled.
   function settled() {
     onLayoutSettled?.()
-    if (simulated.length === nodes.length) onSettled()
   }
 
   function makeSim(list, regime) {
@@ -148,7 +142,6 @@ export function useTreeSimulation({
     const a = ancestry(payload)
     depth = a.depth
     rootOf = a.root
-    const savedRoots = rootPositions() ?? {}
     const next = payload.map((n) => {
       const prev = known.get(n.stem)
       if (prev) {
@@ -158,10 +151,7 @@ export function useTreeSimulation({
         return prev
       }
       const seed = seeded.get(n.stem)
-      const saved = !n.parent && !known.has(n.stem) ? savedRoots[n.stem] : null
-      const x = !n.parent && Number.isFinite(saved?.x) ? saved.x : seed.x
-      const y = !n.parent && Number.isFinite(saved?.y) ? saved.y : seed.y
-      return reactive({ ...n, x, y, vx: 0, vy: 0 })
+      return reactive({ ...n, x: seed.x, y: seed.y, vx: 0, vy: 0 })
     })
     nodes.splice(0, nodes.length, ...next)
 
@@ -176,7 +166,6 @@ export function useTreeSimulation({
     sim = null
     if (!nodes.length) {
       simulated = []
-      onSettled() // prune deleted roots
       return
     }
 

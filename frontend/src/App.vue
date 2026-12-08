@@ -55,7 +55,6 @@ const {
   autoSync,
   followLayout,
   treeView,
-  treeRootPositions,
   treeEmphasis,
   mapTexture,
   treeExpanded: expanded,
@@ -63,7 +62,6 @@ const {
   applyState,
   toggles,
   setTreeView,
-  saveRootPositions,
   saveTreeEmphasis,
   setMapTexture,
 } = usePreferences({ refresh })
@@ -701,8 +699,6 @@ onBeforeUnmount(() => {
       @archive-done="archiveDoneInTree"
       @delete-archived="deleteArchivedInTree"
       @toggle-hide-archived="toggles.hide_archived"
-      @root-positions="saveRootPositions"
-      :root-positions="treeRootPositions"
       :hide-archived="hideArchived"
       @emphasis="saveTreeEmphasis"
       :emphasis="treeEmphasis"

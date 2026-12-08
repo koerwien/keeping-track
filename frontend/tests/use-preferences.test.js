@@ -10,7 +10,6 @@ import { api } from '../src/api'
 vi.mock('../src/api', () => ({
   api: {
     setPreference: vi.fn(async (key, active) => ({ active })),
-    setTreeRootPositions: vi.fn(async (positions) => ({ positions })),
     setTreeEmphasis: vi.fn(async (amount) => ({ amount })),
   },
 }))
@@ -25,7 +24,6 @@ const FULL_STATE = {
   auto_sync: false,
   follow_layout: false,
   tree_view: true,
-  tree_root_positions: { Alfa: { x: 10, y: 20 } },
   tree_emphasis: 0.75,
   state: { tree_expanded: true, camera: { x: 100, y: 50, k: 1.25 } },
 }
@@ -52,7 +50,6 @@ describe('usePreferences hydration', () => {
     expect(prefs.autoSync.value).toBe(false)
     expect(prefs.followLayout.value).toBe(false)
     expect(prefs.treeView.value).toBe(true)
-    expect(prefs.treeRootPositions.value).toEqual({ Alfa: { x: 10, y: 20 } })
     expect(prefs.treeEmphasis.value).toBe(0.75)
     expect(prefs.treeExpanded.value).toBe(true)
     expect(prefs.treeCamera.value).toEqual({ x: 100, y: 50, k: 1.25 })
@@ -65,7 +62,6 @@ describe('usePreferences hydration', () => {
     expect(prefs.autoSync.value).toBe(false)
     expect(prefs.followLayout.value).toBe(false)
     expect(prefs.treeView.value).toBe(false)
-    expect(prefs.treeRootPositions.value).toEqual({})
     expect(prefs.treeEmphasis.value).toBe(DEFAULT_EMPHASIS)
     expect(prefs.treeExpanded.value).toBe(false)
     expect(prefs.treeCamera.value).toBe(null)
@@ -80,7 +76,6 @@ describe('usePreferences hydration', () => {
     expect(prefs.autoSync.value).toBe(true)
     expect(prefs.captureTodo.value).toBe(false)
     expect(prefs.treeView.value).toBe(false)
-    expect(prefs.treeRootPositions.value).toEqual({})
     expect(prefs.treeExpanded.value).toBe(false)
     expect(prefs.treeCamera.value).toBe(null)
   })
@@ -132,14 +127,6 @@ describe('usePreferences tree_view and the map layout', () => {
     expect(prefs.treeView.value).toBe(true)
     // the caller navigates next; that navigation re-reads the payloads
     expect(refresh).not.toHaveBeenCalled()
-  })
-
-  it('saves root placements locally and on the server', async () => {
-    const { prefs } = setUp()
-    const positions = { Omega: { x: 1, y: 2 } }
-    await prefs.saveRootPositions(positions)
-    expect(prefs.treeRootPositions.value).toEqual(positions)
-    expect(api.setTreeRootPositions).toHaveBeenCalledWith(positions)
   })
 
   it('saves the focus strength locally and on the server', async () => {

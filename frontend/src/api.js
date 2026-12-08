@@ -54,8 +54,6 @@ export const api = {
     request(`/api/node/${enc(stem)}/preview-diff`, json('POST', { prose })),
   state: () => request('/api/state'),
   setState: (last_position) => request('/api/state', json('PUT', { last_position })),
-  setTreeRootPositions: (positions) =>
-    request('/api/tree-root-positions', json('PUT', { positions })),
   setTreeEmphasis: (amount) =>
     request('/api/tree-emphasis', json('PUT', { amount })),
   setMapTexture: (texture) => request('/api/map-texture', json('PUT', { texture })),

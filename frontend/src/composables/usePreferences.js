@@ -1,8 +1,8 @@
 // The per-forest view preferences: the six booleans the settings page
-// toggles, the home mode (tree_view), the tree map's saved layout (root
-// placements and focus strength), and its session state (the open box and
-// camera). Each forest keeps its own set in settings.json, so both an app
-// start and a forest switch re-hydrate from the same `/api/state` payload.
+// toggles, the home mode (tree_view), the tree map's focus strength, and
+// its session state (the open box and camera). Each forest keeps its own
+// set in settings.json, so both an app start and a forest switch re-hydrate
+// from the same `/api/state` payload.
 // `refresh` re-renders the current view after a toggle, whose payloads
 // change shape.
 import { ref } from 'vue'
@@ -22,7 +22,6 @@ export function usePreferences({ refresh }) {
   const autoSync = ref(false)
   const followLayout = ref(true) // default on: the backend's default too
   const treeView = ref(false)
-  const treeRootPositions = ref({})
   const treeEmphasis = ref(DEFAULT_EMPHASIS)
   const mapTexture = ref('paper') // default on: the backend's default too
   const treeExpanded = ref(false)
@@ -50,7 +49,6 @@ export function usePreferences({ refresh }) {
       target.value = !!state[key]
     }
     treeView.value = !!state.tree_view
-    treeRootPositions.value = state.tree_root_positions ?? {}
     treeEmphasis.value = state.tree_emphasis ?? DEFAULT_EMPHASIS
     mapTexture.value = state.map_texture ?? 'paper'
     const session = state.state ?? {}
@@ -80,12 +78,6 @@ export function usePreferences({ refresh }) {
     return stored
   }
 
-  // tree map layout: only root placements persist; children re-settle
-  const saveRootPositions = loud(async (positions) => {
-    treeRootPositions.value = positions
-    await api.setTreeRootPositions(positions)
-  })
-
   // the focus strength: per forest, committed on slider release
   const saveTreeEmphasis = loud(async (amount) => {
     treeEmphasis.value = amount
@@ -108,7 +100,6 @@ export function usePreferences({ refresh }) {
     autoSync,
     followLayout,
     treeView,
-    treeRootPositions,
     treeEmphasis,
     mapTexture,
     treeExpanded,
@@ -116,7 +107,6 @@ export function usePreferences({ refresh }) {
     applyState,
     toggles,
     setTreeView,
-    saveRootPositions,
     saveTreeEmphasis,
     setMapTexture,
   }
