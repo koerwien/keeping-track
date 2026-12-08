@@ -1,26 +1,10 @@
 /* The tree map's chrome: the full-screen view and its header, the
-   mode switch, the focus slider and its ticks, the bulk actions, the
-   add-root line, the surface, edges and world transform, the corner
-   controls and the empty-map note. The card itself is
-   tree-card.css; what the map says about one is tree-states.css. */
+   focus slider and its ticks, the bulk actions, the add-root line, the
+   surface, edges and world transform, the corner controls and the
+   empty-map note. The card itself is tree-card.css; what the map says
+   about one is tree-states.css. */
 
 /* --- the tree view: the whole forest as a map (TREE-VIEW.md) --- */
-
-.home-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mode-switch .seg {
-  padding: 4px 11px;
-}
-
-.mode-switch .seg.active {
-  color: var(--ink);
-  background: #f3efe8;
-}
 
 /* the focus slider: how strongly the map recedes from the selected node.
    Dimmed (but still draggable) until a node is selected — at no selection

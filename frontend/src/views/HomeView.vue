@@ -1,6 +1,7 @@
 <script setup>
 // home: the roots, the orphans, and the capture input — a view, not a file
 import NodeCard from '../NodeCard.vue'
+import BrandLine from '../components/BrandLine.vue'
 import { usePinnedReorder } from '../composables/usePinnedReorder'
 
 const props = defineProps({
@@ -38,20 +39,7 @@ const pinnedReorder = usePinnedReorder(
 <template>
   <div>
     <header class="top">
-      <span class="brand">keeping-track</span>
-      <div class="home-actions">
-        <div class="segmented mode-switch" role="group" aria-label="home display mode">
-          <button class="seg active" aria-pressed="true" title="the roots as cards">classic</button>
-          <button class="seg" title="the forest as a map" @click="emit('toggle-mode')">tree</button>
-        </div>
-        <button
-          class="btn gear"
-          title="settings — the nodes folder lives here"
-          @click="emit('go-settings')"
-        >
-          ⚙
-        </button>
-      </div>
+      <BrandLine mode="classic" @switch="emit('toggle-mode')" @go-settings="emit('go-settings')" />
     </header>
     <section v-if="pinned.length" class="pinned-section" aria-label="pinned notes">
       <h2 class="section-label">★ pinned ({{ pinned.length }})</h2>

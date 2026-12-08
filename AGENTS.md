@@ -68,6 +68,7 @@ Single homes to extend rather than copy:
 - `useTreeSimulation.js` — the map's force layout: build, forces, settle, pause.
 - `GraphNode.vue` — the map's card: head, inline editors, prose box, chips.
 - `NodeCard.vue` — the card, roots and subnodes alike.
+- `BrandLine.vue` — the header's brand cluster: the brand, the classic | tree switch, and the settings gear.
 - `focusOnOpen.js` — an editor's input focuses itself when it appears.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 - `tests/conftest.py` — the shared `store` fixture every store test

@@ -192,20 +192,6 @@
   color: var(--faint);
 }
 
-.gear {
-  font-size: 20px;
-  line-height: 1;
-  padding: 4px 10px;
-}
-
-.top > .gear {
-  margin-left: auto; /* a direct flex child: sit at the right edge */
-}
-
-.top > .pin {
-  margin-left: 0; /* sit next to the settings gear, not at the edge */
-}
-
 .pin.active {
   color: var(--accent, var(--ok-mark));
 }

@@ -1,7 +1,9 @@
 <script setup>
-// the node page: the crumbs, the status, the prose, and the subnodes
+// the node page: the brand line, the crumbs, the status, the prose, and
+// the subnodes
 import { ref, computed, watch, toRef } from 'vue'
 import NodeCard from '../NodeCard.vue'
+import BrandLine from '../components/BrandLine.vue'
 import { useFamilyPanel } from '../composables/useFamilyPanel'
 import { STATUS_ORDER } from '../status'
 
@@ -126,6 +128,9 @@ function onProseDrop(event) {
 <template>
   <div>
     <header class="top">
+      <div class="brand-line">
+        <BrandLine mode="classic" @switch="emit('tree')" @go-settings="emit('go-settings')" />
+      </div>
       <div class="actions">
         <button class="btn" title="jump to the home view" @click="emit('home')">⌂ home</button>
         <button
@@ -181,7 +186,6 @@ function onProseDrop(event) {
         :title="node.pinned ? 'unpin this note' : 'pin this note for quick access (P)'"
         @click="emit('toggle-pin')"
       >{{ node.pinned ? '★' : '☆' }}</button>
-      <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')">⚙</button>
     </header>
 
     <div class="status-row">

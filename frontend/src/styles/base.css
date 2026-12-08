@@ -1,5 +1,6 @@
 /* The shell every view sits in: the palette every sheet reads, the
-   reset, the striped canvas, the header row and the view-transition
+   reset, the striped canvas, the header row and the brand cluster
+   every view shares (BrandLine.vue), and the view-transition
    cross-fade. Component sheets below assume these tokens. */
 
 :root {
@@ -94,6 +95,25 @@ body {
 .actions {
   display: flex;
   gap: 7px;
+}
+
+/* the brand cluster's right-aligned actions (BrandLine.vue): the view's
+   own controls via the slot, then the classic | tree switch and the
+   settings gear */
+.home-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-switch .seg {
+  padding: 4px 11px;
+}
+
+.mode-switch .seg.active {
+  color: var(--ink);
+  background: #f3efe8;
 }
 
 ::view-transition-old(root),

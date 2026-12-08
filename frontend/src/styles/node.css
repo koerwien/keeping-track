@@ -1,6 +1,16 @@
-/* The node page: the status row with its rotate buttons and bulk
-   actions, the segmented control that sets a status, and the prose
-   box itself. */
+/* The node page: the header's brand line, the status row with its
+   rotate buttons and bulk actions, the segmented control that sets a
+   status, and the prose box itself. */
+
+/* the header's brand line: the branding left and the classic | tree
+   switch right, above the cramped control row — a full-width row inside
+   .top's wrapping flex, so the controls keep their line below it */
+.brand-line {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
 .status-row {
   display: flex;
