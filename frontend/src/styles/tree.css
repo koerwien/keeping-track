@@ -195,8 +195,8 @@
 }
 
 .tree-edges line {
-  stroke: #c9dccf;
-  stroke-width: 1.5;
+  stroke: #8fae97;
+  stroke-width: 2;
   transition: stroke-opacity 0.18s ease;
 }
 
