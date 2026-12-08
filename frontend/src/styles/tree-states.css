@@ -26,18 +26,14 @@
 }
 
 /* the balls speak the same states at ball scale: a root ball is a trunk —
-   the grey rim and wash with a thicker edge — and a pinned ball takes the
-   star wash and rim. A starred root still reads as a trunk: the grey
-   yields to nothing, the same rule the card runs */
-.tree-bubble.root {
+   a darker grey body with a thicker dark rim — and a pinned ball takes the
+   star wash and rim. A starred root still reads as a trunk: this rule is
+   more specific than the star, the same rule the card runs. Ghosts are
+   excluded so a missing root stays the lightest ball, not a trunk */
+.tree-bubble.root:not(.ghost) {
   border-color: #6b6b6b;
   border-width: 2px;
-  background: radial-gradient(circle at 30% 30%, var(--panel), #f1efec 55%, #6b6b6b);
-}
-
-.tree-bubble.root.pinned {
-  border-color: #6b6b6b;
-  background: radial-gradient(circle at 30% 30%, var(--panel), #f1efec 55%, #6b6b6b);
+  background: radial-gradient(circle at 30% 30%, #e6e0d6, #a89c8c 55%, #6b6b6b);
 }
 
 .tree-bubble.pinned {

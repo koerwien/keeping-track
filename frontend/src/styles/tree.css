@@ -152,12 +152,13 @@
 }
 
 /* the ghost stays ethereal: a finer 1.5 px dashed rim, the card ghost's
-   own width, and no shadow — it is not really there */
+   own width, and no shadow — it is not really there. Its body is a shade
+   darker than it once was, but still lighter than an ordinary ball */
 .tree-bubble.ghost {
   border-style: dashed;
   border-width: 1.5px;
   box-shadow: none;
-  background: radial-gradient(circle at 30% 30%, #ffffff, #fbfdfb 55%, var(--line-strong));
+  background: radial-gradient(circle at 30% 30%, #fbfaf7, #e7e1d7 55%, var(--line-strong));
 }
 
 .tree-surface {
