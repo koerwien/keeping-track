@@ -564,6 +564,9 @@ watch(
         @go-settings="emit('go-settings')"
         @go-info="emit('go-info')"
       >
+        <template #title>
+          <span v-if="selectedNode" class="selected-title" :title="selectedNode.name">{{ selectedNode.name }}</span>
+        </template>
         <div v-if="addRoot.isOpen()" class="add-root">
           <input
             v-focus-on-open

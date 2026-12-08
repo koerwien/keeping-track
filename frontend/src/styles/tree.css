@@ -112,6 +112,18 @@
   white-space: nowrap;
 }
 
+/* the selected card's full name, next to the branding: the cards
+   truncate inside their 190px, so the name is legible here at a glance —
+   always in full, wrapping only when the window is too narrow to hold
+   it. A dashed rule separates it from the branding, the app's signature
+   line in miniature */
+.selected-title {
+  font-size: 14px;
+  color: var(--ink);
+  border-left: 2px dashed var(--line-strong);
+  padding-left: 12px;
+}
+
 @media (max-width: 760px) {
   .tree-top {
     flex-wrap: wrap;

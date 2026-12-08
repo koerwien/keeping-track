@@ -1,12 +1,13 @@
 <script setup>
 // the header's brand cluster, every view but settings: the branding left
-// and the actions right — the view's own controls arrive via the slot,
-// then the classic | tree switch, the info button and the settings gear.
-// `mode` says which side is active; clicking the other side is one
-// `switch` event the view wires to its own path (home and tree flip the
-// mode, a node page carries the node to the map). mousedown is prevented:
-// a focused header button would hold the map's keys (ownsKeys), and costs
-// nothing where no map listens.
+// — an optional named `title` slot may follow it (the tree's selected
+// card fills it) — and the actions right: the view's own controls arrive
+// via the default slot, then the classic | tree switch, the info button
+// and the settings gear. `mode` says which side is active; clicking the
+// other side is one `switch` event the view wires to its own path (home
+// and tree flip the mode, a node page carries the node to the map).
+// mousedown is prevented: a focused header button would hold the map's
+// keys (ownsKeys), and costs nothing where no map listens.
 defineProps({
   mode: { type: String, default: 'classic' },
 })
@@ -15,6 +16,7 @@ const emit = defineEmits(['switch', 'go-settings', 'go-info'])
 
 <template>
   <span class="brand">keeping-track</span>
+  <slot name="title" />
   <div class="home-actions">
     <slot />
     <div class="segmented mode-switch" role="group" aria-label="display mode" @mousedown.prevent>
