@@ -13,6 +13,7 @@ import {
 } from '../graph/proximity'
 import { useLineEditor } from '../composables/useLineEditor'
 import GraphNode from '../components/GraphNode.vue'
+import BrandLine from '../components/BrandLine.vue'
 import { focusOnOpen } from '../focusOnOpen'
 import { useTreeCamera } from '../composables/useTreeCamera'
 import { useTreeDrag } from '../composables/useTreeDrag'
@@ -130,10 +131,11 @@ const selectedNode = computed(
 const proximity = computed(() =>
   selectedNode.value ? graphDistances(simNodes, selectedNode.value.stem) : null,
 )
-// immediate kin of the selected (or expanded) node: parent red, children
+// immediate kin of the selected node — the box is the selected node's
+// box, so the expanded case is the same stem: parent red, children
 // green, siblings blue, so the relation reads without tracing the edges.
 // Siblings share a parent; roots have none (they are separate trees).
-const kinStem = computed(() => selectedStem.value ?? expandedStem.value)
+const kinStem = computed(() => selectedStem.value)
 const parentStem = computed(
   () => simNodes.find((n) => n.stem === kinStem.value)?.parent ?? null,
 )
@@ -239,10 +241,10 @@ function onNodeTitleClick(n, event) {
   onNodeClick(n, event)
 }
 
-// collapsing (or switching nodes) closes an open add-child or rename input;
-// an expanded node is always the selected node
-watch(expandedStem, (stem) => {
-  if (stem) selectedStem.value = stem
+// collapsing (or switching nodes) closes an open add-child or rename
+// input; that the box is always the selected node's box is App's
+// invariant — the selection and the box are one stem there
+watch(expandedStem, () => {
   addChild.cancel()
   rename.cancel()
 }, { immediate: true })
@@ -555,8 +557,7 @@ watch(
 <template>
   <div class="tree-view">
     <header class="tree-top">
-      <span class="brand">keeping-track</span>
-      <div class="home-actions">
+      <BrandLine mode="tree" @switch="emit('toggle-mode')" @go-settings="emit('go-settings')">
         <div v-if="addRoot.isOpen()" class="add-root">
           <input
             v-focus-on-open
@@ -621,12 +622,7 @@ watch(
             @click.stop="emit('delete-archived', selectedNode.stem)"
           >delete archived ({{ selectedNode.n_archived }})</button>
         </span>
-        <div class="segmented mode-switch" role="group" aria-label="home display mode" @mousedown.prevent>
-          <button class="seg" title="the roots as cards" @click="emit('toggle-mode')">classic</button>
-          <button class="seg active" aria-pressed="true" title="the forest as a map">tree</button>
-        </div>
-        <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')" @mousedown.prevent>⚙</button>
-      </div>
+      </BrandLine>
     </header>
 
     <div

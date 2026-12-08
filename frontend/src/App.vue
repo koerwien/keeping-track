@@ -2,7 +2,7 @@
 // One page, two views: home (the roots) or the current node (DESIGN.md §3).
 // App is the thin composition layer: state, navigation, and wiring —
 // each concern lives in its own composable, each view in its own file.
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { api } from './api'
 import { loud } from './loud'
 import { withTransition } from './viewTransition'
@@ -25,9 +25,22 @@ import { useTreeMapActions } from './composables/useTreeMapActions'
 import { livePosition } from './position'
 
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
-const node = ref(null) // the current node
+// the one position: the classic node page's stem and the map's selected
+// card are the same stem — empty means home
+const selectedStem = ref(null)
+// the tree's box: open or collapsed — a collapse keeps the selection
+const expanded = ref(false)
+const node = ref(null) // the open node's data: the page's and the box's payload
 const capture = ref('') // shared by both capture inputs
-const treeSelected = ref(null) // the tree map's selected (not necessarily expanded) node
+
+// the tree's box payload: the position's data while the box is open
+const treeBox = computed(() => (expanded.value ? node.value : null))
+
+// the box is the selected node's box: when the open node's stem moves —
+// a rename or re-parent cascade — the selection follows it
+watch(node, (data) => {
+  if (data && expanded.value) selectedStem.value = data.stem
+})
 
 // --- the per-forest view preferences, the home mode, the map's layout ---
 const {
@@ -102,6 +115,7 @@ async function openStem(stem, announce = true) {
       data = await api.node(stem)
     }
     setNode(data)
+    selectedStem.value = stem
     view.value = 'node'
     api.setState(stem).catch(() => {})
     if (announce) announceStem(stem) // every tab follows the navigation
@@ -113,6 +127,8 @@ async function openStem(stem, announce = true) {
 async function goHome(announce = true) {
   await flushSave()
   withTransition(async () => {
+    selectedStem.value = null // home is no position: the map starts clean
+    expanded.value = false
     node.value = null
     view.value = treeView.value ? 'tree' : 'home'
     await (treeView.value ? refreshForest() : refreshHome())
@@ -132,6 +148,8 @@ const openClassicFromTree = loud(async (stem) => {
 async function goTree() {
   await flushSave()
   withTransition(async () => {
+    selectedStem.value = null // no position carried in: the map starts clean
+    expanded.value = false
     node.value = null
     view.value = 'tree'
     await refreshForest()
@@ -139,9 +157,10 @@ async function goTree() {
 }
 
 async function goClassic() {
-  // a node expanded — or merely selected — in tree reopens as that node
-  // in classic, not home: the map's selection is the position
-  const stem = node.value?.stem ?? treeSelected.value ?? null
+  // the map's selection is the one position truth: a selected node —
+  // an expanded box is always selected — reopens as that node in
+  // classic, an empty selection is root level, home
+  const stem = selectedStem.value
   if (stem) {
     await openStem(stem, false) // already saving; not a re-broadcast
     return
@@ -157,17 +176,20 @@ async function goClassic() {
 // --- the tree's one expanded node: the classic node's data, in a box ---
 const expandInTree = loud(async (stem) => {
   await flushSave()
+  selectedStem.value = stem
   let data = await api.node(stem)
   if (!data.exists) {
     await api.resolve(stem) // a ghost materializes on open, as everywhere
     data = await api.node(stem)
   }
   setNode(data)
+  expanded.value = true // the box opens with its data in hand
   api.setState(stem).catch(() => {}) // last_position applies in tree too
 })
 
 const collapseInTree = loud(async () => {
   await flushSave()
+  expanded.value = false // the box closes; the selection stays
   node.value = null
   api.setState(null).catch(() => {}) // no node remembered
 })
@@ -185,7 +207,10 @@ const showOnMap = loud(async (stem) => {
   }
   await setTreeView(true)
   if (node.value?.stem !== stem) await expandInTree(stem)
-  else api.setState(stem).catch(() => {}) // keep last_position for refresh
+  else {
+    expanded.value = true // the map opens at this node's box
+    api.setState(stem).catch(() => {}) // keep last_position for refresh
+  }
   withTransition(async () => {
     view.value = 'tree'
   })
@@ -263,19 +288,20 @@ async function leaveSettings() {
     const switched = await api.state()
     applyState(switched) // every per-forest field, not just the position
     stem = await livePosition(switched.last_position)
-  } else if (settingsReturn === 'node' && node.value) {
-    stem = node.value.stem
-  } else if (settingsReturn === 'tree' && node.value?.stem) {
-    // a node open in tree stays open across settings
+  } else if (settingsReturn === 'node' && selectedStem.value) {
+    stem = selectedStem.value
+  } else if (settingsReturn === 'tree' && selectedStem.value) {
+    // the map's selection is the position: it survives settings, box
+    // open or collapsed
     returnToTree = true
-    stem = node.value.stem
+    stem = selectedStem.value
   }
   settingsReturn = 'home'
   if (returnToTree && stem) {
     withTransition(async () => {
       view.value = 'tree'
       await refreshForest()
-      await expandInTree(stem)
+      if (expanded.value) await expandInTree(stem) // a collapsed selection just returns
     })
   } else if (stem) {
     await openStem(stem) // owns its transition, freshens the node
@@ -317,6 +343,7 @@ const {
   delTreeNode,
 } = useTreeMapActions({
   node,
+  expanded,
   setNode,
   refreshForest,
   flushSave,
@@ -366,13 +393,24 @@ async function refresh() {
     await refreshHome()
   } else if (view.value === 'tree') {
     await refreshForest()
+    // the selection is the position the classic side reads back, so a
+    // node that left the payload (deleted elsewhere) cannot stay
+    // selected — a rename or re-parent re-points first (repointing)
+    if (
+      selectedStem.value &&
+      repointing.value === 0 &&
+      !forestNodes.value.some((n) => n.stem === selectedStem.value)
+    ) {
+      selectedStem.value = null
+    }
     if (!node.value) return
     const stem = node.value.stem
     if (!forestNodes.value.some((n) => n.stem === stem)) {
       // the box's stem is moving under it (a rename or re-parent is in
       // flight) — that action re-points the box when it lands
       if (repointing.value > 0) return
-      node.value = null // deleted elsewhere: the box closes
+      expanded.value = false // deleted elsewhere: the box closes
+      node.value = null
       api.setState(null).catch(() => {}) // and the position goes with it
       return
     }
@@ -535,9 +573,9 @@ onBeforeUnmount(() => {
 
     <TreeView
       v-show="view === 'tree'"
-      v-model:selected="treeSelected"
+      v-model:selected="selectedStem"
       :nodes="forestNodes"
-      :expanded="node"
+      :expanded="treeBox"
       :visible="view === 'tree'"
       :pin-dragged-nodes="pinDraggedNodes"
       @rotate="rotateStatus"

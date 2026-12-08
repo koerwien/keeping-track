@@ -45,6 +45,13 @@ view".
   tree** on the other; nothing recorded reopens classic home or the
   bare tree. In tree mode, expanding/collapsing a box records/clears
   `last_position`; classic `openStem` keeps doing the same.
+- **The map's selection is the position the classic side reads back:**
+  switching to classic reopens the selected node's page (an expanded box
+  is always selected); an empty selection is root level — classic home.
+  Entering the tree without a position (the switch from classic home,
+  ⌂ home) clears it, so the map starts clean; entering with one (the ↗,
+  a startup `last_position`) selects that node. A node that leaves the
+  payload — deleted in another tab — cannot stay selected.
 - **No navigation broadcast** when switching modes or expanding a tree
   box: `last_position` is saved for *this* tab's refresh, but other tabs
   must not follow. A mode change in another tab is likewise ignored by

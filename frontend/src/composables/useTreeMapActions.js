@@ -11,6 +11,7 @@ import { archiveDoneChildren, deleteArchivedChildren } from '../bulkStatus'
 
 export function useTreeMapActions({
   node,
+  expanded,
   setNode,
   refreshForest,
   flushSave,
@@ -70,6 +71,7 @@ export function useTreeMapActions({
       const data = await api.node(expandedAfter)
       if (data.exists) setNode(data)
       else {
+        expanded.value = false // the box closes with the vanished stem
         node.value = null
         api.setState(null).catch(() => {})
       }
@@ -101,12 +103,15 @@ export function useTreeMapActions({
   // a card's ✕: the same confirm as a classic card, then the map re-reads
   const delTreeNode = loud(async (target) => {
     if (!(await confirmDelete(target))) return // one home for delete confirms
-    const expanded = node.value?.stem ?? null
-    const restoreStem = expanded && expanded !== target.stem ? expanded : null
+    const boxStem = node.value?.stem ?? null
+    const restoreStem = boxStem && boxStem !== target.stem ? boxStem : null
     await flushSave() // pending prose first
     await api.remove(target.stem)
     await refreshForest()
-    if (expanded === target.stem) node.value = null
+    if (boxStem === target.stem) {
+      node.value = null // the box's node is gone
+      expanded.value = false // the box closes with it
+    }
     if (restoreStem) {
       try {
         setNode(await api.node(restoreStem))
