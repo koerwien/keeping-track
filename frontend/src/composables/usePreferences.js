@@ -1,9 +1,10 @@
 // The per-forest view preferences: the six booleans the settings page
-// toggles, the home mode (tree_view), and the tree map's saved layout (root
-// placements and focus strength). Each forest keeps its own set in
-// settings.json, so both an app start and a forest switch re-hydrate from
-// the same `/api/state` payload. `refresh` re-renders the current view after
-// a toggle, whose payloads change shape.
+// toggles, the home mode (tree_view), the tree map's saved layout (root
+// placements and focus strength), and its session state (the open box and
+// camera). Each forest keeps its own set in settings.json, so both an app
+// start and a forest switch re-hydrate from the same `/api/state` payload.
+// `refresh` re-renders the current view after a toggle, whose payloads
+// change shape.
 import { ref } from 'vue'
 import { api } from '../api'
 import { loud } from '../loud'
@@ -24,6 +25,8 @@ export function usePreferences({ refresh }) {
   const treeRootPositions = ref({})
   const treeEmphasis = ref(DEFAULT_EMPHASIS)
   const mapTexture = ref('paper') // default on: the backend's default too
+  const treeExpanded = ref(false)
+  const treeCamera = ref(null)
 
   // the server's preference name -> the ref it drives: hydration and the
   // toggle factory both walk this one table, so a new preference is a line
@@ -50,6 +53,9 @@ export function usePreferences({ refresh }) {
     treeRootPositions.value = state.tree_root_positions ?? {}
     treeEmphasis.value = state.tree_emphasis ?? DEFAULT_EMPHASIS
     mapTexture.value = state.map_texture ?? 'paper'
+    const session = state.state ?? {}
+    treeExpanded.value = !!session.tree_expanded
+    treeCamera.value = session.camera ?? null
   }
 
   // one toggle per boolean: ask for the flip, then adopt the server's
@@ -105,6 +111,8 @@ export function usePreferences({ refresh }) {
     treeRootPositions,
     treeEmphasis,
     mapTexture,
+    treeExpanded,
+    treeCamera,
     applyState,
     toggles,
     setTreeView,

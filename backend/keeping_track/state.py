@@ -46,6 +46,12 @@ TREE_EMPHASIS_DEFAULT = 0.25
 MAP_TEXTURES = ("none", "paper", "kraft")
 MAP_TEXTURE_DEFAULT = "paper"
 
+# The map's session state: whether the selected node's box was open, and
+# where the camera looked. Disposable like the rest of settings.json, but
+# restored when the app opens again; the browser flushes it at a sync and
+# when the tab goes away.
+VIEW_STATE_DEFAULT = {"tree_expanded": False, "camera": None}
+
 
 def snap_emphasis(value: float) -> float:
     """The nearest slider stop: a quarter between 0 (off) and 1 (the full
@@ -132,6 +138,8 @@ class ForestState:
             # the tree map's surface texture: the material scan the
             # settings switch paints under the forest
             "map_texture": self._map_texture(entry),
+            # the map's session state: the open box and its camera
+            "state": self._view_state(entry),
             **{
                 key: bool(entry.get(key, default))
                 for key, default in PREFERENCE_DEFAULTS.items()
@@ -199,6 +207,42 @@ class ForestState:
         back to the default — a hand-edited file never breaks the map."""
         value = entry.get("map_texture", MAP_TEXTURE_DEFAULT)
         return value if value in MAP_TEXTURES else MAP_TEXTURE_DEFAULT
+
+    def set_view_state(self, tree_expanded: bool, camera: dict | None) -> dict:
+        """Persist the map's session state for this forest. A camera that
+        is missing or not three finite numbers (with a positive zoom) is
+        stored as None, so a hand-edited file never breaks the map."""
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        entry["state"] = self._clean_view_state(tree_expanded, camera)
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+        return entry["state"]
+
+    def _view_state(self, entry: dict) -> dict:
+        """The saved session state; a missing or malformed value falls back
+        to a new map with no box open and no restored camera."""
+        raw = entry.get("state")
+        if not isinstance(raw, dict):
+            return dict(VIEW_STATE_DEFAULT)
+        return self._clean_view_state(raw.get("tree_expanded", False), raw.get("camera"))
+
+    @staticmethod
+    def _clean_view_state(tree_expanded, camera) -> dict:
+        clean_camera = None
+        if isinstance(camera, dict):
+            try:
+                x = float(camera["x"])
+                y = float(camera["y"])
+                k = float(camera["k"])
+            except (KeyError, TypeError, ValueError):
+                pass
+            else:
+                if math.isfinite(x) and math.isfinite(y) and math.isfinite(k) and k > 0:
+                    clean_camera = {"x": x, "y": y, "k": k}
+        return {"tree_expanded": bool(tree_expanded), "camera": clean_camera}
 
     def set_tree_root_positions(self, positions: dict) -> dict:
         """Persist per-forest root x/y seeds; children are not stored."""

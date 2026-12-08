@@ -66,6 +66,11 @@ class MapTextureBody(BaseModel):
     texture: str
 
 
+class ViewStateBody(BaseModel):
+    tree_expanded: bool = False
+    camera: dict | None = None
+
+
 class NodesDirBody(BaseModel):
     dir: str
 
@@ -371,6 +376,10 @@ def create_app(
             raise HTTPException(status_code=400, detail="invalid stem")
         store.set_state(lp)
         return store.get_state()
+
+    @app.put("/api/view-state")
+    async def put_view_state(body: ViewStateBody):
+        return {"state": store.set_view_state(body.tree_expanded, body.camera)}
 
     @app.put("/api/tree-root-positions")
     async def put_tree_root_positions(body: TreeRootPositionsBody):

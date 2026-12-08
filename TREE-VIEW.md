@@ -40,13 +40,15 @@ view".
   (default **false**), so it rides the existing mechanism:
   `PREFERENCE_DEFAULTS` in `store.py`, `set_preference`, and
   `PUT /api/preferences/{key}`. No new state machinery.
-- **Start:** `last_position` picks the node, `tree_view` picks the view.
-  A recorded node reopens **classic** on one side and **expanded in
-  tree** on the other; nothing recorded reopens classic home or the
-  bare tree. In tree mode, **the map's click-select records**
-  `last_position` (the watcher in `App.vue` is the one home for the
-  write), so a reload lands on the same focus; collapsing a box leaves
-  the selection recorded; classic `openStem` keeps doing the same.
+- **Start:** `last_position` picks the node, `tree_view` picks the view,
+  and the per-forest `state` object picks whether the box was open and
+  where the camera looked. A recorded node reopens **classic** on one side
+  and **expanded in tree** on the other when `state.tree_expanded` says so;
+  nothing recorded reopens classic home or the bare tree. In tree mode,
+  **the map's click-select records** `last_position` (the watcher in
+  `App.vue` is the one home for the write), so a reload lands on the same
+  focus; collapsing a box leaves the selection recorded; classic `openStem`
+  keeps doing the same.
 - **The map's selection is the position the classic side reads back:**
   switching to classic reopens the selected node's page (an expanded box
   is always selected); an empty selection is root level — classic home.
@@ -68,8 +70,11 @@ view".
   (`followStem`): a background tab navigating must not yank a
   surveying tab out of the map. The map live-updates its data instead.
 - Switching classic ↔ tree keeps the layout and camera cached for the
-  session (memory only, disposable); the simulation pauses while the
-  view is hidden, so returning is the same place, not a re-run.
+  session (memory only while the tab lives; the simulation pauses while
+  the view is hidden, so returning is the same place, not a re-run).
+  The box's open flag and the camera are flushed per forest into the
+  `state` object at a note sync and when the tab goes away, so the next
+  app start reopens that place too.
 
 ## 3. Data contract
 
@@ -129,7 +134,8 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 - **Root layout persistence is app state, not forest content.** Per-forest
   `tree_root_positions` in `settings.json` stores only root `{stem,x,y}`
   seeds via `PUT /api/tree-root-positions`. Children re-seed and re-settle;
-  no root pinning (`fx/fy`), camera, or child positions are saved.
+  no root pinning (`fx/fy`) or child positions are saved. The session's
+  open box and camera live in the entry's `state` object (§2).
 
 ## 4. The map
 
@@ -522,8 +528,9 @@ Each step committed on the branch; the finished branch merged to
 - Capture, pinned markers, the orphan pill or settings shortcuts in the
   map — all stay on classic home.
 - Search, filtering, minimap, cross-tree status views.
-- Persisting camera or node positions in `settings.json`: view state
-  stays disposable and session-only.
+- Persisting child positions or root pinning (`fx/fy`) in
+  `settings.json`: roots persist their placements, and the session's
+  camera and open box ride the per-forest `state` object.
 - Canvas/WebGL; a full keyboard story for the header controls (Tab is
   spent on the star walk while stars exist).
 

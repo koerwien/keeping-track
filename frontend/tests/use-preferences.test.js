@@ -27,6 +27,7 @@ const FULL_STATE = {
   tree_view: true,
   tree_root_positions: { Alfa: { x: 10, y: 20 } },
   tree_emphasis: 0.75,
+  state: { tree_expanded: true, camera: { x: 100, y: 50, k: 1.25 } },
 }
 
 function setUp() {
@@ -53,6 +54,8 @@ describe('usePreferences hydration', () => {
     expect(prefs.treeView.value).toBe(true)
     expect(prefs.treeRootPositions.value).toEqual({ Alfa: { x: 10, y: 20 } })
     expect(prefs.treeEmphasis.value).toBe(0.75)
+    expect(prefs.treeExpanded.value).toBe(true)
+    expect(prefs.treeCamera.value).toEqual({ x: 100, y: 50, k: 1.25 })
   })
 
   it('falls back for a forest that has never saved the map layout', () => {
@@ -64,6 +67,8 @@ describe('usePreferences hydration', () => {
     expect(prefs.treeView.value).toBe(false)
     expect(prefs.treeRootPositions.value).toEqual({})
     expect(prefs.treeEmphasis.value).toBe(DEFAULT_EMPHASIS)
+    expect(prefs.treeExpanded.value).toBe(false)
+    expect(prefs.treeCamera.value).toBe(null)
   })
 
   it('replaces the whole set, not a subset (the forest-switch shape)', () => {
@@ -76,6 +81,8 @@ describe('usePreferences hydration', () => {
     expect(prefs.captureTodo.value).toBe(false)
     expect(prefs.treeView.value).toBe(false)
     expect(prefs.treeRootPositions.value).toEqual({})
+    expect(prefs.treeExpanded.value).toBe(false)
+    expect(prefs.treeCamera.value).toBe(null)
   })
 })
 

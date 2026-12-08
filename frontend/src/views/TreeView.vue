@@ -228,6 +228,8 @@ const {
   zoomBy,
   fitView,
   resetView,
+  restore,
+  cameraState,
   focusStem,
   focusExpanded,
   focusKin,
@@ -649,6 +651,15 @@ onBeforeUnmount(() => {
   stopGlide()
   stopGestures()
   simulation.stop()
+})
+
+// The map's session state is saved by App at a sync and when the tab goes
+// away: the live camera is read here, and the saved one is adopted back.
+// A map that never positioned itself (hidden behind classic, no fit yet)
+// has no camera worth saving.
+defineExpose({
+  cameraState,
+  restoreCamera: restore,
 })
 
 watch(

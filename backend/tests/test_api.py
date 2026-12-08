@@ -691,6 +691,35 @@ def test_tree_root_positions_persist(client):
     }
 
 
+def test_view_state_persists(client):
+    assert client.get("/api/state").json()["state"] == {
+        "tree_expanded": False,
+        "camera": None,
+    }
+    r = client.put(
+        "/api/view-state",
+        json={
+            "tree_expanded": True,
+            "camera": {"x": 10, "y": -20, "k": 0.75},
+        },
+    )
+    assert r.status_code == 200
+    assert r.json()["state"] == {
+        "tree_expanded": True,
+        "camera": {"x": 10.0, "y": -20.0, "k": 0.75},
+    }
+    assert client.get("/api/state").json()["state"] == r.json()["state"]
+    # it is app state: a last_position write does not clear it
+    client.put("/api/state", json={"last_position": None})
+    assert client.get("/api/state").json()["state"] == r.json()["state"]
+    # a malformed camera arrives as no camera, never a broken map
+    r = client.put(
+        "/api/view-state",
+        json={"tree_expanded": False, "camera": {"x": "left", "y": 2, "k": 1}},
+    )
+    assert r.json()["state"] == {"tree_expanded": False, "camera": None}
+
+
 def test_tree_emphasis_persists(client):
     assert client.get("/api/state").json()["tree_emphasis"] == 0.25  # the default
     r = client.put("/api/tree-emphasis", json={"amount": 0.5})

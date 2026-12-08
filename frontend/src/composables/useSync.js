@@ -8,7 +8,7 @@ import { loud } from '../loud'
 // auto_sync toggle and only surface through the sync status. a sync
 // with no stored credentials comes back auth-required: the card asks
 // for them, and saving one re-runs the sync.
-export function useSync({ flushSave }) {
+export function useSync({ flushSave, flushViewState }) {
   const status = ref(null)
   const busy = ref(false)
   const message = ref('')
@@ -62,6 +62,7 @@ export function useSync({ flushSave }) {
 
   async function runSync() {
     await flushSave() // never commit prose that is still in the textarea
+    await flushViewState() // the map's session state rides the sync
     busy.value = true
     try {
       const result = await api.syncNow()

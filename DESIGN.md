@@ -430,9 +430,11 @@ one-node flow.
   the settings page stay on classic home; the map carries no counts.
   **+ child** adds a child in tree view; it does not re-parent.
   Switching classic ↔ tree keeps the layout and camera for the
-  session — disposable view state, never written to `settings.json`.
+  session; the open box and camera are flushed per forest into the
+  entry's `state` object at a sync and when the tab goes away, so a
+  restart reopens where the last one left off.
 - **Not in the map:** multiple open boxes, search,
-  filtering, a minimap, persisted camera.
+  filtering, a minimap.
 
 ## 4. Stack
 
@@ -468,7 +470,9 @@ one-node flow.
   panel always open, the home mode classic|tree, whether dragged map
   cards stay pinned), a local
   **`pinned_stems`** jump list (orthogonal to `status`, remapped on
-  rename/move/cascade, dropped on delete), and its optional git `remote`
+  rename/move/cascade, dropped on delete), its tree layout and texture,
+  a **`state`** object (whether the map's box was open and its camera),
+  and its optional git `remote`
   — plus which one is current, and the `kt` launcher's instance token.
   Switching back to a forest restores its position; a
   fresh forest starts without one. With hide-archived on, archived

@@ -2,7 +2,7 @@
 // One page, two views: home (the roots) or the current node (DESIGN.md §3).
 // App is the thin composition layer: state, navigation, and wiring —
 // each concern lives in its own composable, each view in its own file.
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { api } from './api'
 import { loud } from './loud'
 import { withTransition } from './viewTransition'
@@ -29,10 +29,12 @@ const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 // the one position: the classic node page's stem and the map's selected
 // card are the same stem — empty means home
 const selectedStem = ref(null)
-// the tree's box: open or collapsed — a collapse keeps the selection
-const expanded = ref(false)
+// the tree's box: open or collapsed — a collapse keeps the selection.
+// `expanded` is the per-forest session state; it arrives with /api/state
+// and is saved when the notes sync and when the tab goes away.
 const node = ref(null) // the open node's data: the page's and the box's payload
 const capture = ref('') // shared by both capture inputs
+const treeViewRef = ref(null) // the always-mounted map: its camera is the live one
 
 // the tree's box payload: the position's data while the box is open
 const treeBox = computed(() => (expanded.value ? node.value : null))
@@ -56,6 +58,8 @@ const {
   treeRootPositions,
   treeEmphasis,
   mapTexture,
+  treeExpanded: expanded,
+  treeCamera,
   applyState,
   toggles,
   setTreeView,
@@ -96,11 +100,32 @@ const {
   syncNow,
   saveCredential: saveSyncCredential,
   resetNotes: resetSyncNotes,
-} = useSync({ flushSave })
+} = useSync({ flushSave, flushViewState: saveViewState })
 
 function setNode(data) {
   node.value = data
   markSaved(data.prose)
+}
+
+// The map's session state is the one part of /api/state only the browser
+// knows: the open box and the live camera. Flush it at an explicit sync and
+// when the tab goes away — the close/shutdown sync follows that pagehide —
+// so the next start reopens exactly where this one left off. settings.json
+// stays local; the state is not part of the notes' git commit.
+async function saveViewState({ keepalive = false } = {}) {
+  const camera = treeViewRef.value?.cameraState?.() ?? treeCamera.value
+  treeCamera.value = camera
+  try {
+    await api.setViewState({ tree_expanded: expanded.value, camera }, { keepalive })
+  } catch {} // a session-state write is never a sync failure
+}
+
+function saveViewStateOnHide() {
+  saveViewState({ keepalive: true }) // no await: the page is leaving
+}
+
+function restoreSavedCamera() {
+  if (treeCamera.value) treeViewRef.value?.restoreCamera(treeCamera.value)
 }
 
 // --- home data: the roots, the orphans, and their actions ---
@@ -329,13 +354,14 @@ async function leaveSettings() {
   resetSyncRemote() // leaving cancels an in-progress remote edit
   let stem = null
   let returnToTree = false
-  if (dirSwitched.value) {
+  const switched = dirSwitched.value
+  if (switched) {
     // the switch made the return position meaningless — the new
     // forest's own last position takes over, exactly like an app start
     dirSwitched.value = false
-    const switched = await api.state()
-    applyState(switched) // every per-forest field, not just the position
-    stem = await livePosition(switched.last_position)
+    const state = await api.state()
+    applyState(state) // every per-forest field, not just the position
+    stem = await livePosition(state.last_position)
   } else if (overlayReturn === 'node' && selectedStem.value) {
     stem = selectedStem.value
   } else if (overlayReturn === 'tree' && selectedStem.value) {
@@ -346,7 +372,7 @@ async function leaveSettings() {
   }
   overlayReturn = 'home'
   if (returnToTree && stem) {
-    withTransition(async () => {
+    await withTransition(async () => {
       view.value = 'tree'
       await refreshForest()
       if (expanded.value) await expandInTree(stem) // a collapsed selection just returns
@@ -356,10 +382,19 @@ async function leaveSettings() {
   } else {
     await goHome()
   }
+  // a switched forest's map reopens at its own saved camera, after any
+  // expansion has had its say
+  if (switched) {
+    await nextTick()
+    restoreSavedCamera()
+  }
 }
 
-// switching a forest takes you there: the settings page closes
+// switching a forest takes you there: the settings page closes. The
+// outgoing forest's session state is saved first — after the switch the
+// current entry is the new one.
 async function switchAndLeave(dir) {
+  await saveViewState()
   if (await switchToForest(dir)) await leaveSettings()
 }
 const switchForest = loud(switchAndLeave)
@@ -493,19 +528,22 @@ const { connectWs, closeWs, announceStem } = useWebsocket(
 
 onMounted(async () => {
   connectWs()
+  window.addEventListener('pagehide', saveViewStateOnHide)
   const state = await api.state()
   applyState(state)
-  // last_position picks the node, tree_view picks the view: a recorded
-  // node reopens classic on one side and expanded-in-tree on the other.
+  // last_position picks the node, tree_view picks the view, and the saved
+  // session state reopens the box and the camera exactly as they were left.
   // A recorded node that no longer exists is forgotten, not reinvented.
   const last = await livePosition(state.last_position)
   if (treeView.value) {
     await goTree(last) // the validated position lands as the selection
-    if (last) {
+    if (last && expanded.value) {
       try {
         await expandInTree(last) // not a navigation; no reorganization
       } catch {}
     }
+    await nextTick()
+    restoreSavedCamera()
     return
   }
   if (last) {
@@ -518,6 +556,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', saveViewStateOnHide)
   flushSave()
   closeWs()
 })
@@ -629,6 +668,7 @@ onBeforeUnmount(() => {
     />
 
     <TreeView
+      ref="treeViewRef"
       v-show="view === 'tree'"
       v-model:selected="selectedStem"
       :nodes="forestNodes"

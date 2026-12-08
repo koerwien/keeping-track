@@ -148,9 +148,10 @@ The built app is one uvicorn process on http://127.0.0.1:8321 serving the
 SPA, the REST API, and the WebSocket push — localhost only, no auth.
 The port is a quiet corner of the registered range (8321), overridable
 with `KT_PORT`.
-App state (the forests list, each forest with its own last position and
-optional git remote, plus the launcher's instance token) sits in
-`settings.json`: gitignored, disposable, per-machine.
+App state (the forests list, each forest with its own last position,
+tree layout and session state, and optional git remote, plus the
+launcher's instance token) sits in `settings.json`: gitignored,
+disposable, per-machine.
 
 A forest can also be its own git repo with a remote, configured in
 settings. The notes and `.gitattributes` are versioned there;

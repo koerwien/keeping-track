@@ -5,7 +5,7 @@
 //
 // The cards and their measured boxes belong to the view; this is the camera
 // over them. usePanZoom stays the pure transform — this composes it.
-import { atFit, centerOn, fitCamera, revealShift, usePanZoom, wheelFactor } from './usePanZoom'
+import { atFit, centerOn, clampZoom, fitCamera, revealShift, usePanZoom, wheelFactor } from './usePanZoom'
 
 // The follow's per-frame step: how much of the remaining gap the camera
 // covers each frame while it tracks the settling layout.
@@ -206,6 +206,27 @@ export function useTreeCamera({
     })
   }
 
+  // A saved camera from settings.json: adopt it as the first paint's view
+  // and count the map as fitted, so maybeFit never yanks it back to the
+  // overview. A malformed value simply leaves the first fit in charge.
+  function restore(next) {
+    if (!next) return
+    const x = Number(next.x)
+    const y = Number(next.y)
+    const k = Number(next.k)
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(k) || k <= 0) return
+    stopGlide()
+    fitted = true
+    setCamera({ x, y, k: clampZoom(k) })
+  }
+
+  // The live camera, or null when the map has not positioned itself yet
+  // (hidden behind classic, no fit has run): App saves null rather than a
+  // meaningless origin that would replace a real saved camera.
+  function cameraState() {
+    return fitted ? { ...camera.value } : null
+  }
+
   // The first build fits the cards once they are in the DOM: their
   // content-sized heights are the fit's input, and the first paint is where
   // they exist. An unchanged camera is never touched again.
@@ -225,6 +246,8 @@ export function useTreeCamera({
     zoomBy,
     fitView,
     resetView,
+    restore,
+    cameraState,
     focusStem,
     focusExpanded,
     focusKin,
