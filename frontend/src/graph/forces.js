@@ -4,31 +4,6 @@
 // tree's internals still come from link, charge and collision
 // (TREE-VIEW.md §4).
 
-// Cap each node's per-tick speed without changing direction.
-// This limits transient knock-on shocks; `maxSpeed` is per simulation
-// tick, not a persisted position clamp.
-export function forceMaxSpeed(maxSpeed) {
-  let nodes = []
-
-  function force() {
-    for (const n of nodes) {
-      const vx = n.vx || 0
-      const vy = n.vy || 0
-      const speed = Math.hypot(vx, vy)
-      if (speed <= maxSpeed) continue
-      const scale = maxSpeed / speed
-      n.vx = vx * scale
-      n.vy = vy * scale
-    }
-  }
-
-  force.initialize = (list) => {
-    nodes = list
-  }
-
-  return force
-}
-
 // Cross-tree repulsion between cards: a linear push between nodes whose
 // root stems differ, strongest at contact and fading to nothing at
 // `radius`. Alpha scaling matches d3's own forces. Same-tree pairs are
