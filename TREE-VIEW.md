@@ -53,7 +53,11 @@ view".
   Entering the tree without a position (the switch from classic home,
   ⌂ home) clears it, so the map starts clean; entering with one (the ↗,
   a startup `last_position`) selects that node. A node that leaves the
-  payload — deleted in another tab — cannot stay selected.
+  payload — deleted in another tab — cannot stay selected. **The round
+  trip is idempotent**: the box's is-open flag and payload survive the
+  classic session, so returning to the map is exactly as it was left — a
+  box the user collapsed comes back collapsed, and the ↗ from a node page
+  the map already holds reopens nothing.
 - **No navigation broadcast** when switching modes or expanding a tree
   box: `last_position` is saved for *this* tab's refresh, but other tabs
   must not follow. A mode change in another tab is likewise ignored by

@@ -148,13 +148,13 @@ const openClassicFromTree = loud(async (stem) => {
 // switching display modes is a view choice, not navigation: no other tab
 // is told to follow; `last_position` is the node, `tree_view` the view. A
 // restored position lands as the selection before the first build, so a
-// focused mode lays out focused from the first paint (the load path).
+// focused mode lays out focused from the first paint (the load path). The
+// box's is-open flag and payload survive: the map returns exactly as it
+// was left, so the round trip is idempotent.
 async function goTree(restore = null) {
   await flushSave()
   withTransition(async () => {
     selectedStem.value = restore // null: the map starts clean
-    expanded.value = false
-    node.value = null
     view.value = 'tree'
     await refreshForest()
   })
@@ -205,8 +205,10 @@ watch(selectedStem, (stem) => {
 })
 
 // the node page's ↗ tree: flush, switch to the map, and open this node in
-// place. Orphans are not on the map, so say so rather than open a map
-// that cannot point at the node (TREE-VIEW.md §3).
+// place — unless the map already holds it: the box then opens or stays
+// collapsed exactly as the user left it, so the round trip is idempotent.
+// Orphans are not on the map, so say so rather than open a map that
+// cannot point at the node (TREE-VIEW.md §3).
 const showOnMap = loud(async (stem) => {
   await flushSave()
   await refreshForest() // the map's truth, and the orphan check below
@@ -216,17 +218,19 @@ const showOnMap = loud(async (stem) => {
     )
   }
   await setTreeView(true)
-  if (node.value?.stem !== stem) await expandInTree(stem)
-  else expanded.value = true // the map opens at this node's box
+  if (selectedStem.value !== stem) await expandInTree(stem)
   withTransition(async () => {
     view.value = 'tree'
   })
 })
 
-// the classic | tree switch — the per-forest preference is the mode
+// the classic | tree switch — the per-forest preference is the mode. The
+// tree leg preserves the tree state: the selection is the position (which
+// survived the classic session), and the box's is-open flag rides along,
+// so the round trip is idempotent.
 const toggleHomeMode = loud(async () => {
   const active = await setTreeView(!treeView.value)
-  if (active) await goTree()
+  if (active) await goTree(selectedStem.value)
   else await goClassic()
 })
 
