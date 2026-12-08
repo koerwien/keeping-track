@@ -80,11 +80,22 @@ export function usePreferences({ refresh }) {
     return stored
   }
 
-  // the focus strength: per forest, committed on slider release
+  // the focus strength: per forest, committed on slider release. Saves
+  // are serialized in gesture order, and `flushTreeEmphasis` waits for
+  // them — a forest switch must not let an in-flight save land on the
+  // incoming forest. A failed save never blocks a later one or a switch.
+  let emphasisSave = Promise.resolve()
   const saveTreeEmphasis = loud(async (amount) => {
     treeEmphasis.value = amount
-    await api.setTreeEmphasis(amount)
+    const request = emphasisSave
+      .catch(() => {})
+      .then(() => api.setTreeEmphasis(amount))
+    emphasisSave = request
+    await request
   })
+  async function flushTreeEmphasis() {
+    await emphasisSave.catch(() => {})
+  }
 
   // a kept drop on the map: remember this card's spot per forest. The
   // map sends one placement; this merges it into the saved map and the
@@ -123,6 +134,7 @@ export function usePreferences({ refresh }) {
     toggles,
     setTreeView,
     saveTreeEmphasis,
+    flushTreeEmphasis,
     savePinnedPosition,
     setMapTexture,
   }

@@ -64,6 +64,7 @@ const {
   toggles,
   setTreeView,
   saveTreeEmphasis,
+  flushTreeEmphasis,
   savePinnedPosition,
   setMapTexture,
 } = usePreferences({ refresh })
@@ -419,6 +420,7 @@ async function leaveSettings() {
 // outgoing forest's session state is saved first — after the switch the
 // current entry is the new one.
 async function switchAndLeave(dir) {
+  await flushTreeEmphasis() // a slider save must land on the forest being left
   await saveViewState()
   if (await switchToForest(dir)) await leaveSettings()
 }

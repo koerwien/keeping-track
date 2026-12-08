@@ -141,6 +141,51 @@ describe('usePreferences tree_view and the map layout', () => {
     expect(api.setTreeEmphasis).toHaveBeenCalledWith(1)
   })
 
+  it('a pending slider save lands on the forest being left before a switch', async () => {
+    const { prefs } = setUp()
+    let currentForest = 'A'
+    const saved = { A: 0.25, B: 0.5 }
+    let release
+    const gate = new Promise((resolve) => { release = resolve })
+    api.setTreeEmphasis.mockImplementation(async (amount) => {
+      await gate
+      saved[currentForest] = amount
+      return { amount }
+    })
+
+    const saving = prefs.saveTreeEmphasis(0.75)
+    // the forest switch runs `flushTreeEmphasis()` before `switchToForest`
+    const switching = (async () => {
+      await prefs.flushTreeEmphasis()
+      currentForest = 'B'
+    })()
+    release()
+    await Promise.all([saving, switching])
+
+    expect(saved).toEqual({ A: 0.75, B: 0.5 })
+  })
+
+  it('saves in gesture order; a failed save does not block the rest', async () => {
+    const { prefs } = setUp()
+    let release
+    const gate = new Promise((resolve) => { release = resolve })
+    api.setTreeEmphasis
+      .mockImplementationOnce(async () => { await gate; return { amount: 0.25 } })
+      .mockRejectedValueOnce(new Error('nope'))
+      .mockResolvedValueOnce({ amount: 1 })
+
+    const first = prefs.saveTreeEmphasis(0.25)
+    const failed = prefs.saveTreeEmphasis(0.5)
+    const last = prefs.saveTreeEmphasis(1)
+    release()
+    await Promise.all([first, failed, last]) // `loud` reports, never rejects
+    await prefs.flushTreeEmphasis() // rejects inside are swallowed here
+
+    const amounts = api.setTreeEmphasis.mock.calls.map(([amount]) => amount)
+    expect(amounts).toEqual([0.25, 0.5, 1])
+    expect(globalThis.alert).toHaveBeenCalledWith('nope')
+  })
+
   it('adds one kept placement to the saved map and adopts the server answer', async () => {
     const { prefs } = setUp()
     prefs.applyState({ pinned_positions: { a: { x: 1, y: 2 } } })
