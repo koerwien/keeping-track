@@ -59,6 +59,8 @@ export const api = {
   setMapTexture: (texture) => request('/api/map-texture', json('PUT', { texture })),
   setViewState: (state, options = {}) =>
     request('/api/view-state', { ...json('PUT', state), ...options }),
+  setPinnedPositions: (positions) =>
+    request('/api/pinned-positions', json('PUT', { positions })),
   syncStatus: () => request('/api/sync/status'),
   setSyncRemote: (remote) => request('/api/sync/remote', json('POST', { remote })),
   syncNow: () => request('/api/sync', { method: 'POST' }),

@@ -190,8 +190,9 @@ const emit = defineEmits([
         Dragged cards stay pinned
         <InfoTip>
           On the tree map, a card you drag keeps its new spot instead of
-          drifting back toward its tree. Off, the forces reclaim it when
-          you let go.
+          drifting back toward its tree; the spot is saved for this
+          forest. Off, the forces reclaim it when you let go; what was
+          saved while it was on returns when it's on again.
         </InfoTip>
       </span>
       <button

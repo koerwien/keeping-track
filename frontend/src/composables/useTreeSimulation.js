@@ -99,6 +99,61 @@ export function useTreeSimulation({
     onLayoutSettled?.()
   }
 
+  // One reheat shape for a layout nudge: with no frames, tick out the
+  // settle by hand; otherwise warm the sim and let it re-settle. Same
+  // contract the stop crossings use.
+  function reheat(alpha = 0.35) {
+    if (!sim) return
+    if (reduceMotion || !visible()) {
+      for (let i = 0; i < 120; i++) sim.tick()
+      onLayoutSettled?.()
+    } else {
+      sim.alpha(alpha).restart()
+    }
+  }
+
+  // Restore saved placements: every matching stem with a finite `x`/`y`
+  // is re-pinned (`fx/fy`) where it was saved and re-settled around;
+  // stems with no saved spot, or no longer in the forest, are untouched.
+  // The caller checks pin_dragged_nodes; this just applies `pins`.
+  function applyPinnedPositions(pins = {}, { skipStem = null } = {}) {
+    if (!pins || typeof pins !== 'object') return
+    let changed = false
+    for (const n of nodes) {
+      if (n.stem === skipStem) continue
+      const pin = pins[n.stem]
+      if (!pin || typeof pin !== 'object') continue
+      const x = pin.x
+      const y = pin.y
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+      n.x = x
+      n.y = y
+      n.fx = x
+      n.fy = y
+      n.vx = 0
+      n.vy = 0
+      changed = true
+    }
+    if (changed) reheat()
+  }
+
+  // Release spatial pins back to the forces (pin_dragged_nodes switched
+  // off): matching stems re-settle; `keepStem` — the open box's own pin
+  // — stays. Nothing on disk changes; the saved map is kept.
+  function releasePinnedPositions({ keepStem = null } = {}) {
+    let changed = false
+    for (const n of nodes) {
+      if (n.stem === keepStem) continue
+      if (n.fx == null && n.fy == null) continue
+      n.fx = null
+      n.fy = null
+      n.vx = 0
+      n.vy = 0
+      changed = true
+    }
+    if (changed) reheat()
+  }
+
   function makeSim(list, regime) {
     return forceSimulation(list)
       .velocityDecay(0.55)
@@ -156,7 +211,7 @@ export function useTreeSimulation({
     nodes.splice(0, nodes.length, ...next)
 
     // rendering fields like `hint` can update without moving anything
-    if (!layoutChanged) return
+    if (!layoutChanged) return false
 
     links.value = payload
       .filter((n) => n.parent)
@@ -166,7 +221,7 @@ export function useTreeSimulation({
     sim = null
     if (!nodes.length) {
       simulated = []
-      return
+      return true
     }
 
     // the regime a slider stop brings: kin-only simulates just the focus's
@@ -187,6 +242,7 @@ export function useTreeSimulation({
       nextTick(onFirstLayout)
       settled()
     }
+    return true
   }
 
   // An open box changed the sizes: re-apply the forces, then settle now or
@@ -247,5 +303,15 @@ export function useTreeSimulation({
     sim?.stop()
   }
 
-  return { build, boxResized, reconcile, hide, show, stop, getSim: () => sim }
+  return {
+    build,
+    boxResized,
+    reconcile,
+    hide,
+    show,
+    stop,
+    getSim: () => sim,
+    applyPinnedPositions,
+    releasePinnedPositions,
+  }
 }

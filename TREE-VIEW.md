@@ -131,9 +131,15 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   describes the payload, not every click. **✕** uses the same
   `confirmDelete` — subtree count, `flushSave`, `api.remove`, no
   undo — as classic child cards.
-- **Card positions are not saved.** The layout re-seeds every root on each
-  load, and children re-settle; a drag moves a card for this session only.
-  The session's open box and camera live in the entry's `state` object (§2).
+- **Card positions are saved only for kept drops.** With per-forest
+  **`pin_dragged_nodes`**, a completed normal drop records the card's
+  exact `x`/`y` in per-forest `pinned_positions`, keyed by stem; without
+  it the layout re-seeds and re-settles and a drag moves a card for this
+  session only. Saved spots are restored while `pin_dragged_nodes` is
+  on; off re-settles without discarding them. Ctrl/⌘ re-parent drops,
+  cancelled drags, and the temporary pin an open box holds are not
+  placements; a stem with no matching card simply never applies. The
+  session's open box and camera live in the entry's `state` object (§2).
 
 ## 4. The map
 
@@ -186,11 +192,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   drag can be pulled anywhere on the map: it follows the pointer and the
   simulation warms so its neighbours make room. On release it rejoins
   the forces by default; the per-forest **`pin_dragged_nodes`**
-  preference keeps it exactly where it was dropped for the session
-  (memory only, like the camera). An open box always stays pinned so the
+  preference keeps it exactly where it was dropped, saving the spot in
+  per-forest `pinned_positions`; saved spots are restored while the
+  preference is on, off re-settles, and off-preference drags leave the
+  saved map untouched (the last pinned spot wins). An open box always stays pinned so the
   camera can find it. A press that never passes the 4 px click slop is
   still a click, so dragging never swallows the selection or
-  expand/collapse gesture. Plain dragging writes nothing and changes no parent.
+  expand/collapse gesture. Plain dragging changes no parent and rewrites
+  nothing in the forest; a kept drop only records `pinned_positions`.
 - **Ctrl/⌘-drag re-parents.** Holding Ctrl (⌘ on macOS) during the drag
   switches the mode: the cursor becomes a copy cursor, the dragged card
   wears a dashed ring, and the card or bubble under the pointer lights
@@ -525,9 +534,9 @@ Each step committed on the branch; the finished branch merged to
 - Capture, pinned markers, the orphan pill or settings shortcuts in the
   map — all stay on classic home.
 - Search, filtering, minimap, cross-tree status views.
-- Persisting card positions (roots or children) or root pinning
-  (`fx/fy`) in `settings.json`: the layout re-seeds each load. The
-  session's camera and open box ride the per-forest `state` object.
+- **Full-layout snapshots are out.** Not every card's `x`/`y` is saved —
+  only deliberate placements in `pinned_positions` are; every other
+  card, root or child, re-seeds/re-settles.
 - Canvas/WebGL; a full keyboard story for the header controls (Tab is
   spent on the star walk while stars exist).
 

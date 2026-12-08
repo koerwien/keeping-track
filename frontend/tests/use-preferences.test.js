@@ -11,6 +11,7 @@ vi.mock('../src/api', () => ({
   api: {
     setPreference: vi.fn(async (key, active) => ({ active })),
     setTreeEmphasis: vi.fn(async (amount) => ({ amount })),
+    setPinnedPositions: vi.fn(async (positions) => ({ positions })),
   },
 }))
 
@@ -25,6 +26,7 @@ const FULL_STATE = {
   follow_layout: false,
   tree_view: true,
   tree_emphasis: 0.75,
+  pinned_positions: { root: { x: 1, y: 2 } },
   state: { tree_expanded: true, camera: { x: 100, y: 50, k: 1.25 } },
 }
 
@@ -51,6 +53,7 @@ describe('usePreferences hydration', () => {
     expect(prefs.followLayout.value).toBe(false)
     expect(prefs.treeView.value).toBe(true)
     expect(prefs.treeEmphasis.value).toBe(0.75)
+    expect(prefs.pinnedPositions.value).toEqual({ root: { x: 1, y: 2 } })
     expect(prefs.treeExpanded.value).toBe(true)
     expect(prefs.treeCamera.value).toEqual({ x: 100, y: 50, k: 1.25 })
   })
@@ -63,6 +66,7 @@ describe('usePreferences hydration', () => {
     expect(prefs.followLayout.value).toBe(false)
     expect(prefs.treeView.value).toBe(false)
     expect(prefs.treeEmphasis.value).toBe(DEFAULT_EMPHASIS)
+    expect(prefs.pinnedPositions.value).toEqual({})
     expect(prefs.treeExpanded.value).toBe(false)
     expect(prefs.treeCamera.value).toBe(null)
   })
@@ -78,6 +82,7 @@ describe('usePreferences hydration', () => {
     expect(prefs.treeView.value).toBe(false)
     expect(prefs.treeExpanded.value).toBe(false)
     expect(prefs.treeCamera.value).toBe(null)
+    expect(prefs.pinnedPositions.value).toEqual({})
   })
 })
 
@@ -134,5 +139,29 @@ describe('usePreferences tree_view and the map layout', () => {
     await prefs.saveTreeEmphasis(1)
     expect(prefs.treeEmphasis.value).toBe(1)
     expect(api.setTreeEmphasis).toHaveBeenCalledWith(1)
+  })
+
+  it('adds one kept placement to the saved map and adopts the server answer', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ pinned_positions: { a: { x: 1, y: 2 } } })
+    await prefs.savePinnedPosition({ stem: 'b', x: 3, y: 4 })
+    const sent = { a: { x: 1, y: 2 }, b: { x: 3, y: 4 } }
+    expect(api.setPinnedPositions).toHaveBeenCalledWith(sent)
+    expect(prefs.pinnedPositions.value).toEqual(sent)
+  })
+
+  it('overwrites an existing placement for the same stem', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ pinned_positions: { a: { x: 1, y: 2 } } })
+    await prefs.savePinnedPosition({ stem: 'a', x: 9, y: 8 })
+    expect(api.setPinnedPositions).toHaveBeenCalledWith({ a: { x: 9, y: 8 } })
+    expect(prefs.pinnedPositions.value).toEqual({ a: { x: 9, y: 8 } })
+  })
+
+  it('reports a failed placement save through the one loud path', async () => {
+    const { prefs } = setUp()
+    api.setPinnedPositions.mockRejectedValueOnce(new Error('nope'))
+    await prefs.savePinnedPosition({ stem: 'a', x: 1, y: 2 }) // loud swallows
+    expect(globalThis.alert).toHaveBeenCalledWith('nope')
   })
 })

@@ -383,7 +383,9 @@ one-node flow.
   painted only, so positions never move. **A plain card drag places; Ctrl/⌘-drag re-parents**
   — plain dragging moves the card, and by default it rejoins the forces
   on release, with the `pin_dragged_nodes` preference keeping it where
-  it was dropped (session-only). Holding Ctrl (⌘ on macOS) switches to
+  it was dropped, saving the spot per forest (`pinned_positions`); saved
+  spots return while the preference is on, off-preference drags leave
+  them untouched. Holding Ctrl (⌘ on macOS) switches to
   re-parent mode: the cursor changes, valid target cards light up green
   (blocked ones red), and releasing over one moves the node under it —
   any level, with the same dash-line rewrite, file cascade and clash

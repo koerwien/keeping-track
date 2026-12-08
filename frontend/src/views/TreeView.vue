@@ -27,8 +27,12 @@ const props = defineProps({
   // the mode switch keeps this view mounted — hidden while classic is up,
   // so positions and camera survive the round trip (TREE-VIEW.md §2)
   visible: { type: Boolean, default: false },
-  // off: a dropped card rejoins the forces; on: it stays where placed
+  // off: a dropped card rejoins the forces; on: it stays where placed,
+  // and its spot is saved per forest
   pinDraggedNodes: { type: Boolean, default: false },
+  // per-forest saved placements (stem → {x,y}); restored while
+  // pinDraggedNodes is on, kept while it's off
+  pinnedPositions: { type: Object, default: () => ({}) },
   // per-forest preference: the walk's camera follow (the settings toggle)
   followLayout: { type: Boolean, default: true },
   // per-forest preference: the surface texture (the settings switch)
@@ -53,6 +57,7 @@ const emit = defineEmits([
   'add-root',
   'rename',
   'reparent',
+  'pin-position',
   'toggle-pin',
   'set-status',
   'make-todo',
@@ -433,6 +438,21 @@ function measure() {
 }
 
 // --- the pointer gestures ---
+// restore saved placements while pin_dragged_nodes is on; saved map
+// untouched otherwise
+function applySavedPinnedPositions({ skipStem = null } = {}) {
+  if (!props.pinDraggedNodes) return
+  simulation.applyPinnedPositions(props.pinnedPositions ?? {}, { skipStem })
+}
+
+// a kept normal drop: remember this card's exact spot for this forest.
+// A drop with pin_dragged_nodes off moves nothing lasting; re-parent
+// drops never reach here; a cancelled drag saves nothing.
+function onPinPosition(n) {
+  if (!props.pinDraggedNodes) return
+  emit('pin-position', { stem: n.stem, x: n.x ?? 0, y: n.y ?? 0 })
+}
+
 // The background pans, a card is placed by dragging it, and Ctrl/⌘ makes
 // that a re-parent drag. The gesture machine — the click slop, the frozen
 // layout, the edge pan, the two click latches — is useTreeDrag.
@@ -459,6 +479,7 @@ const {
   isPinned: (node) => props.pinDraggedNodes || node.stem === expandedStem.value,
   reduceMotion,
   onReparent: (payload) => emit('reparent', payload),
+  onPlace: onPinPosition,
   onBackgroundClick: (target) => {
     // a click's subject decides: a bubble is the node's stand-in — the
     // click selects it and the regime re-forms into its card; anywhere
@@ -480,8 +501,16 @@ const {
 watch(expandedStem, (stem, previous) => {
   const leaving = previous && simNodes.find((n) => n.stem === previous)
   if (leaving) {
-    leaving.fx = null
-    leaving.fy = null
+    // collapsing restores a saved pinned spot when pin_dragged_nodes is
+    // on; otherwise the card rejoins the forces
+    const pin = props.pinDraggedNodes ? props.pinnedPositions?.[leaving.stem] : null
+    if (pin && Number.isFinite(pin.x) && Number.isFinite(pin.y)) {
+      leaving.fx = pin.x
+      leaving.fy = pin.y
+    } else {
+      leaving.fx = null
+      leaving.fy = null
+    }
   }
   const entering = stem && simNodes.find((n) => n.stem === stem)
   if (entering) {
@@ -498,6 +527,23 @@ watch(expandedStem, (stem, previous) => {
 function focusProse() {
   surface.value?.querySelector('.node-editor')?.focus?.()
 }
+
+// the saved map and the preference drive what is restored: turning
+// pin_dragged_nodes on re-pins matching cards, off releases them back to
+// the forces (the disk map is neither read nor written here); a saved
+// map arriving (app start, forest switch) re-applies while on; a kept
+// drop's update re-applies what was just saved
+watch(
+  () => props.pinnedPositions,
+  () => applySavedPinnedPositions(),
+)
+watch(
+  () => props.pinDraggedNodes,
+  (on, previous) => {
+    if (on) applySavedPinnedPositions()
+    else if (previous) simulation.releasePinnedPositions({ keepStem: expandedStem.value })
+  },
+)
 
 // The view is hidden, not destroyed: pause the settle while classic is
 // up and resume exactly where it left off, so returning is the same
@@ -599,7 +645,9 @@ function onTreeDelete(n) {
 }
 
 onMounted(() => {
-  if (props.nodes.length) simulation.build(props.nodes)
+  if (props.nodes.length) {
+    if (simulation.build(props.nodes)) applySavedPinnedPositions()
+  }
   resizeObserver = new ResizeObserver(() => {
     const firstLayout = !viewport.w || !viewport.h
     measure()
@@ -631,7 +679,10 @@ watch(
   () => props.nodes,
   (payload) => {
     if (!payload.length && !simNodes.length) return
-    simulation.build(payload, { animate: !reduceMotion && props.visible })
+    const changed = simulation.build(payload, { animate: !reduceMotion && props.visible })
+    // structure changed: restore saved spots — a card in hand keeps its
+    // current drag; the rest re-pin to what was saved
+    if (changed) applySavedPinnedPositions({ skipStem: draggingStem.value })
   },
 )
 </script>

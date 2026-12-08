@@ -26,6 +26,7 @@ export function useTreeDrag({
   isPinned,
   reduceMotion,
   onReparent,
+  onPlace,
   onBackgroundClick,
 }) {
   const panning = ref(false)
@@ -256,6 +257,9 @@ export function useTreeDrag({
     if (isPinned(node)) {
       node.fx = node.x
       node.fy = node.y
+      // a *completed* normal drop (not a re-parent, not cancelled): the
+      // caller decides whether the spot is kept and saved
+      if (!cancelled) onPlace?.(node)
     } else {
       node.fx = null
       node.fy = null

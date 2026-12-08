@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 import math
 
+from . import forest
+
 
 # the per-forest preferences and their defaults: the view toggles on
 # unless the user has turned one off by hand, the verbose merge off
@@ -128,6 +130,10 @@ class ForestState:
             "remote": entry.get("remote"),
             # pinned notes are per-forest, local view state — never in notes
             "pinned_stems": [s for s in entry.get("pinned_stems", []) if isinstance(s, str)],
+            # deliberate card placements on the map, keyed by stem, saved
+            # per forest — restored when pin_dragged_nodes is on; distinct
+            # from pinned_stems, the starred list
+            "pinned_positions": self._pinned_positions(entry),
             # the tree map's focus slider: how strongly cards recede from
             # the selected node (0 = none, 1 = the full curve)
             "tree_emphasis": self._tree_emphasis(entry),
@@ -239,6 +245,47 @@ class ForestState:
                 if math.isfinite(x) and math.isfinite(y) and math.isfinite(k) and k > 0:
                     clean_camera = {"x": x, "y": y, "k": k}
         return {"tree_expanded": bool(tree_expanded), "camera": clean_camera}
+
+    def set_pinned_positions(self, positions: dict) -> dict:
+        """Replace the current forest's saved card placements. The map
+        sends the whole (small) map back on each kept drop, so a stem no
+        longer placed falls out; a malformed entry is dropped, not
+        stored. Spatial pins on the map — not `pinned_stems`, the starred
+        list."""
+        clean = self._clean_positions(positions)
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        entry["pinned_positions"] = clean
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+        return clean
+
+    def _pinned_positions(self, entry: dict) -> dict:
+        """The saved card placements for this forest; a missing or
+        malformed value reads as none — a hand-edited file never breaks
+        the map."""
+        return self._clean_positions(entry.get("pinned_positions"))
+
+    @staticmethod
+    def _clean_positions(raw) -> dict:
+        clean: dict[str, dict] = {}
+        if not isinstance(raw, dict):
+            return clean
+        for stem, pos in raw.items():
+            if not isinstance(stem, str) or not forest.valid_name(stem):
+                continue
+            if not isinstance(pos, dict):
+                continue
+            try:
+                x = float(pos.get("x"))
+                y = float(pos.get("y"))
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(x) and math.isfinite(y):
+                clean[stem] = {"x": x, "y": y}
+        return clean
 
     def set_preference(self, key: str, active: bool) -> None:
         """Record a per-forest view preference — the whole file is

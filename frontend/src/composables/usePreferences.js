@@ -1,8 +1,8 @@
-// The per-forest view preferences: the six booleans the settings page
-// toggles, the home mode (tree_view), the tree map's focus strength, and
+// The per-forest view preferences, the home mode (tree_view), the tree
+// map's focus strength, saved card placements (`pinned_positions`), and
 // its session state (the open box and camera). Each forest keeps its own
-// set in settings.json, so both an app start and a forest switch re-hydrate
-// from the same `/api/state` payload.
+// set in settings.json, so both an app start and a forest switch
+// re-hydrate from the same `/api/state` payload.
 // `refresh` re-renders the current view after a toggle, whose payloads
 // change shape.
 import { ref } from 'vue'
@@ -19,6 +19,7 @@ export function usePreferences({ refresh }) {
   const verboseMerge = ref(false)
   const childPanelAlwaysOpen = ref(false)
   const pinDraggedNodes = ref(false)
+  const pinnedPositions = ref({}) // per-forest saved card placements, keyed by stem
   const autoSync = ref(false)
   const followLayout = ref(true) // default on: the backend's default too
   const treeView = ref(false)
@@ -51,6 +52,7 @@ export function usePreferences({ refresh }) {
     treeView.value = !!state.tree_view
     treeEmphasis.value = state.tree_emphasis ?? DEFAULT_EMPHASIS
     mapTexture.value = state.map_texture ?? 'paper'
+    pinnedPositions.value = state.pinned_positions ?? {}
     const session = state.state ?? {}
     treeExpanded.value = !!session.tree_expanded
     treeCamera.value = session.camera ?? null
@@ -84,6 +86,18 @@ export function usePreferences({ refresh }) {
     await api.setTreeEmphasis(amount)
   })
 
+  // a kept drop on the map: remember this card's spot per forest. The
+  // map sends one placement; this merges it into the saved map and the
+  // server's cleaned answer is what every tab will see. While
+  // pin_dragged_nodes is off, nothing calls this — a drag never touches
+  // the saved map.
+  const savePinnedPosition = loud(async ({ stem, x, y }) => {
+    const next = { ...pinnedPositions.value, [stem]: { x, y } }
+    pinnedPositions.value = next
+    const { positions } = await api.setPinnedPositions(next)
+    pinnedPositions.value = positions ?? next
+  })
+
   // the surface texture: per forest, committed on segment click — the
   // settings switch's answer is the server's, so every tab paints it too
   const setMapTexture = loud(async (texture) => {
@@ -97,6 +111,7 @@ export function usePreferences({ refresh }) {
     verboseMerge,
     childPanelAlwaysOpen,
     pinDraggedNodes,
+    pinnedPositions,
     autoSync,
     followLayout,
     treeView,
@@ -108,6 +123,7 @@ export function usePreferences({ refresh }) {
     toggles,
     setTreeView,
     saveTreeEmphasis,
+    savePinnedPosition,
     setMapTexture,
   }
 }

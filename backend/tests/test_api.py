@@ -701,6 +701,35 @@ def test_view_state_persists(client):
     assert r.json()["state"] == {"tree_expanded": False, "camera": None}
 
 
+def test_pinned_positions_persist(client):
+    assert client.get("/api/state").json()["pinned_positions"] == {}
+    r = client.put(
+        "/api/pinned-positions",
+        json={"positions": {"root": {"x": 12.5, "y": -4}}},
+    )
+    assert r.status_code == 200
+    assert r.json()["positions"] == {"root": {"x": 12.5, "y": -4.0}}
+    assert client.get("/api/state").json()["pinned_positions"] == {
+        "root": {"x": 12.5, "y": -4.0}
+    }
+    # it is app state: a last_position write does not clear it
+    client.put("/api/state", json={"last_position": None})
+    assert client.get("/api/state").json()["pinned_positions"] == {
+        "root": {"x": 12.5, "y": -4.0}
+    }
+    # a blocked name and a non-finite coord are dropped, not stored
+    client.put(
+        "/api/pinned-positions",
+        json={
+            "positions": {
+                "../x": {"x": 1, "y": 2},
+                "ok": {"x": "NaN", "y": 2},
+            }
+        },
+    )
+    assert client.get("/api/state").json()["pinned_positions"] == {}
+
+
 def test_tree_emphasis_persists(client):
     assert client.get("/api/state").json()["tree_emphasis"] == 0.25  # the default
     r = client.put("/api/tree-emphasis", json={"amount": 0.5})

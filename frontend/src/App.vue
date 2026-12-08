@@ -52,6 +52,7 @@ const {
   verboseMerge,
   childPanelAlwaysOpen,
   pinDraggedNodes,
+  pinnedPositions,
   autoSync,
   followLayout,
   treeView,
@@ -63,6 +64,7 @@ const {
   toggles,
   setTreeView,
   saveTreeEmphasis,
+  savePinnedPosition,
   setMapTexture,
 } = usePreferences({ refresh })
 
@@ -677,11 +679,13 @@ onBeforeUnmount(() => {
       :expanded="treeBox"
       :visible="view === 'tree'"
       :pin-dragged-nodes="pinDraggedNodes"
+      :pinned-positions="pinnedPositions"
       :follow-layout="followLayout"
       @rotate="rotateStatus"
       @rotate-back="rotateStatusBack"
       @expand="expandInTree"
       @collapse="collapseInTree"
+      @pin-position="savePinnedPosition"
       @open-page="openClassicFromTree"
       @prose-input="onProseInput"
       @prose-blur="flushSave"

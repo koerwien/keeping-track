@@ -62,6 +62,10 @@ class MapTextureBody(BaseModel):
     texture: str
 
 
+class PinnedPositionsBody(BaseModel):
+    positions: dict
+
+
 class ViewStateBody(BaseModel):
     tree_expanded: bool = False
     camera: dict | None = None
@@ -376,6 +380,10 @@ def create_app(
     @app.put("/api/view-state")
     async def put_view_state(body: ViewStateBody):
         return {"state": store.set_view_state(body.tree_expanded, body.camera)}
+
+    @app.put("/api/pinned-positions")
+    async def put_pinned_positions(body: PinnedPositionsBody):
+        return {"positions": store.set_pinned_positions(body.positions)}
 
     @app.put("/api/tree-emphasis")
     async def put_tree_emphasis(body: TreeEmphasisBody):
