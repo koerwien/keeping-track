@@ -45,6 +45,7 @@ const emit = defineEmits([
   'prose-blur',
   'toggle-mode',
   'go-settings',
+  'go-info',
   'add-child',
   'add-root',
   'rename',
@@ -557,7 +558,12 @@ watch(
 <template>
   <div class="tree-view">
     <header class="tree-top">
-      <BrandLine mode="tree" @switch="emit('toggle-mode')" @go-settings="emit('go-settings')">
+      <BrandLine
+        mode="tree"
+        @switch="emit('toggle-mode')"
+        @go-settings="emit('go-settings')"
+        @go-info="emit('go-info')"
+      >
         <div v-if="addRoot.isOpen()" class="add-root">
           <input
             v-focus-on-open

@@ -1,0 +1,46 @@
+/* The info page: what the app is, and the hotkeys by surface. The
+   section headings and the dashed separators are the settings page's
+   styles (settings.css), which loads before this sheet. */
+
+.info-about {
+  margin: 0 0 20px;
+  max-width: 640px;
+}
+
+/* one hotkey row: the keys, then what they do */
+.hotkeys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hotkeys li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.hotkeys span {
+  color: var(--ink);
+}
+
+kbd {
+  flex: none;
+  min-width: 34px;
+  padding: 2px 7px;
+  border: 1.5px solid var(--line-strong);
+  border-bottom-width: 2.5px;
+  border-radius: 7px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font: 700 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ink);
+  text-align: center;
+}
+
+.info-note {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--faint);
+}

@@ -16,6 +16,7 @@ import { useSync } from './composables/useSync'
 import { useKeyboard } from './composables/useKeyboard'
 import HomeView from './views/HomeView.vue'
 import SettingsView from './views/SettingsView.vue'
+import InfoView from './views/InfoView.vue'
 import NodePage from './views/NodePage.vue'
 import TreeView from './views/TreeView.vue'
 import FolderBrowser from './views/FolderBrowser.vue'
@@ -257,24 +258,59 @@ useKeyboard({
   view,
   node,
   up: goUp,
-  back: leaveSettings,
+  back: leaveOverlay,
   pin: togglePin,
   toggleMode: toggleHomeMode,
   showOnMap,
 })
 
-// --- the settings page's return path ---
-let settingsReturn = 'home' // where the gear was opened from
+// --- the overlay pages' return path ---
+let overlayReturn = 'home' // where the gear or the info icon was opened from
 
 async function goSettings() {
   // pending prose edits first — the settings view is a different page
   if (view.value === 'node' || view.value === 'tree') await flushSave()
-  settingsReturn = view.value
+  overlayReturn = view.value
   withTransition(async () => {
     view.value = 'settings'
     await refreshForests() // path, list, and each forest's own position
     await refreshSync() // this forest's remote, branch, and pending commits
   })
+}
+
+// the info page: what the app is, and the hotkeys — read-only, so only
+// pending prose needs saving before it opens
+async function goInfo() {
+  if (view.value === 'node' || view.value === 'tree') await flushSave()
+  overlayReturn = view.value
+  withTransition(async () => {
+    view.value = 'info'
+  })
+}
+
+// back from info: nothing refreshed while reading, so the view the page
+// was opened from freshens on the way back — the tree's whole branch is
+// refresh()'s, the node freshens through openStem, home through goHome
+async function leaveInfo() {
+  const back = overlayReturn
+  overlayReturn = 'home'
+  if (back === 'tree') {
+    withTransition(async () => {
+      view.value = 'tree'
+      await refresh()
+    })
+  } else if (back === 'node' && selectedStem.value) {
+    await openStem(selectedStem.value, false) // freshens; not a re-broadcast
+  } else {
+    await goHome(false) // a return is not a navigation
+  }
+}
+
+// the overlay pages share one way out: Escape returns to where the gear
+// or the info icon opened them from
+function leaveOverlay() {
+  if (view.value === 'info') leaveInfo()
+  else leaveSettings()
 }
 
 async function leaveSettings() {
@@ -288,15 +324,15 @@ async function leaveSettings() {
     const switched = await api.state()
     applyState(switched) // every per-forest field, not just the position
     stem = await livePosition(switched.last_position)
-  } else if (settingsReturn === 'node' && selectedStem.value) {
+  } else if (overlayReturn === 'node' && selectedStem.value) {
     stem = selectedStem.value
-  } else if (settingsReturn === 'tree' && selectedStem.value) {
+  } else if (overlayReturn === 'tree' && selectedStem.value) {
     // the map's selection is the position: it survives settings, box
     // open or collapsed
     returnToTree = true
     stem = selectedStem.value
   }
-  settingsReturn = 'home'
+  overlayReturn = 'home'
   if (returnToTree && stem) {
     withTransition(async () => {
       view.value = 'tree'
@@ -498,6 +534,7 @@ onBeforeUnmount(() => {
       @reorder-pinned="reorderPinned"
       @submit-capture="submitCapture"
       @go-settings="goSettings"
+      @go-info="goInfo"
       @toggle-mode="toggleHomeMode"
     />
 
@@ -536,6 +573,8 @@ onBeforeUnmount(() => {
       @open-dir="openDir"
     />
 
+    <InfoView v-else-if="view === 'info'" @leave="leaveInfo" />
+
     <NodePage
       v-else-if="view === 'node' && node"
       v-model:capture="capture"
@@ -554,6 +593,7 @@ onBeforeUnmount(() => {
       @rename="renameNode"
       @del="del"
       @go-settings="goSettings"
+      @go-info="goInfo"
       @set-status="setStatus"
       @toggle-pin="togglePin"
       @archive-done="archiveDone"
@@ -587,6 +627,7 @@ onBeforeUnmount(() => {
       @prose-blur="flushSave"
       @toggle-mode="toggleHomeMode"
       @go-settings="goSettings"
+      @go-info="goInfo"
       @add-child="addChild"
       @add-root="addRoot"
       @rename="renameTreeNode"

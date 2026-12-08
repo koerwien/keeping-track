@@ -26,6 +26,7 @@ const emit = defineEmits([
   'submit-capture',
   'unpin',
   'go-settings',
+  'go-info',
   'reorder-pinned',
   'toggle-mode',
 ])
@@ -39,7 +40,12 @@ const pinnedReorder = usePinnedReorder(
 <template>
   <div>
     <header class="top">
-      <BrandLine mode="classic" @switch="emit('toggle-mode')" @go-settings="emit('go-settings')" />
+      <BrandLine
+        mode="classic"
+        @switch="emit('toggle-mode')"
+        @go-settings="emit('go-settings')"
+        @go-info="emit('go-info')"
+      />
     </header>
     <section v-if="pinned.length" class="pinned-section" aria-label="pinned notes">
       <h2 class="section-label">★ pinned ({{ pinned.length }})</h2>

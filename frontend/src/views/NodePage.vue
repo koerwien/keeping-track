@@ -26,6 +26,7 @@ const emit = defineEmits([
   'rename',
   'del',
   'go-settings',
+  'go-info',
   'set-status',
   'toggle-pin',
   'prose-input',
@@ -129,7 +130,12 @@ function onProseDrop(event) {
   <div>
     <header class="top">
       <div class="brand-line">
-        <BrandLine mode="classic" @switch="emit('tree')" @go-settings="emit('go-settings')" />
+        <BrandLine
+          mode="classic"
+          @switch="emit('tree')"
+          @go-settings="emit('go-settings')"
+          @go-info="emit('go-info')"
+        />
       </div>
       <div class="actions">
         <button class="btn" title="jump to the home view" @click="emit('home')">⌂ home</button>

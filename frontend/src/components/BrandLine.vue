@@ -1,16 +1,16 @@
 <script setup>
 // the header's brand cluster, every view but settings: the branding left
 // and the actions right — the view's own controls arrive via the slot,
-// then the classic | tree switch and the settings gear. `mode` says which
-// side is active; clicking the other side is one `switch` event the view
-// wires to its own path (home and tree flip the mode, a node page carries
-// the node to the map). mousedown is prevented: a focused header button
-// would hold the map's keys (ownsKeys), and costs nothing where no map
-// listens.
+// then the classic | tree switch, the info button and the settings gear.
+// `mode` says which side is active; clicking the other side is one
+// `switch` event the view wires to its own path (home and tree flip the
+// mode, a node page carries the node to the map). mousedown is prevented:
+// a focused header button would hold the map's keys (ownsKeys), and costs
+// nothing where no map listens.
 defineProps({
   mode: { type: String, default: 'classic' },
 })
-const emit = defineEmits(['switch', 'go-settings'])
+const emit = defineEmits(['switch', 'go-settings', 'go-info'])
 </script>
 
 <template>
@@ -33,6 +33,7 @@ const emit = defineEmits(['switch', 'go-settings'])
         @click="mode !== 'tree' && emit('switch')"
       >tree</button>
     </div>
+    <button class="btn gear" title="what this app is about — the hotkeys" @click="emit('go-info')" @mousedown.prevent>ⓘ</button>
     <button class="btn gear" title="settings — the nodes folder lives here" @click="emit('go-settings')" @mousedown.prevent>⚙</button>
   </div>
 </template>

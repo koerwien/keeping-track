@@ -32,11 +32,11 @@ export function ownsKeys(target) {
   return !!target?.closest?.(KEY_OWNERS)
 }
 
-// Escape maps by view: settings returns, a node goes up — regardless of
-// the panel. The arrow keys are the family panel's keys and live in
-// NodePage, where the panel state is; this composable must not handle
-// them too — both window listeners fire on one keypress, so a second
-// handler would act on every key twice
+// Escape maps by view: the overlay pages (settings, info) return, a node
+// goes up — regardless of the panel. The arrow keys are the family panel's
+// keys and live in NodePage, where the panel state is; this composable
+// must not handle them too — both window listeners fire on one keypress,
+// so a second handler would act on every key twice
 export function useKeyboard({ view, node, up, back, pin, toggleMode, showOnMap }) {
   function onKey(e) {
     // F1 types nothing, so it keeps working while an input or the prose
@@ -46,7 +46,7 @@ export function useKeyboard({ view, node, up, back, pin, toggleMode, showOnMap }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Escape') {
       e.preventDefault()
-      if (view.value === 'settings') back()
+      if (view.value === 'settings' || view.value === 'info') back()
       else if (view.value === 'node' && node.value) up()
     } else if ((e.key === 'p' || e.key === 'P') && view.value === 'node' && node.value) {
       e.preventDefault()
