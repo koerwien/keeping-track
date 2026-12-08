@@ -605,17 +605,29 @@ class Store(ForestState, ForestLocations):
         prose and reference it in the new parent's (adopting a matching
         ghost line instead of duplicating it) — or, for the root level
         (new_parent=None), leave it bare. The file cascade renames to the
-        new lineage. A name clash is not an error: the moved node's name
-        auto-renames (x, x 2, x 3, …) to keep names unique. Moving into
-        the node's own subtree is still refused — the whole subtree
-        follows, so nothing is ever left behind."""
-        if not self.exists(stem):
-            raise ValueError(f"no such node: {stem!r}")
+        new lineage; a ghost has no file, so its move is just the dash
+        line — and a move into a ghost parent materializes it first, the
+        ghost rule as everywhere. A name clash is not an error: the moved
+        node's name auto-renames (x, x 2, x 3, …) to keep names unique.
+        Moving into the node's own subtree is still refused — the whole
+        subtree follows, so nothing is ever left behind."""
         name = forest.parse(stem)[-1]
+        ghost = not self.exists(stem)
+        if ghost:
+            # a ghost ref moves as its dash line alone: its parent's prose
+            # must name it, and a root level has no prose to hold the line
+            parent = forest.parent_stem(stem)
+            if new_parent is None or parent is None or not self.exists(parent):
+                raise ValueError("a ghost can only move under a parent")
+            _, prose = forest.split_content(self.read_raw(parent))
+            if name not in forest.child_names(prose):
+                raise ValueError(f"no such node: {stem!r}")
         new_stem = name if new_parent is None else forest.child_stem(new_parent, name)
         if new_parent is not None:
             if not self.exists(new_parent):
-                raise ValueError(f"no such node: {new_parent!r}")
+                # the ghost rule, as everywhere: a move into a ghost
+                # parent materializes it first
+                self.resolve(new_parent)
             # a node can never move under itself or one of its own descendants
             p = new_parent
             while p is not None:
@@ -642,7 +654,8 @@ class Store(ForestState, ForestLocations):
                     pprose += "\n"
                 pprose += f"- {final_name}\n"
             self.write_raw(new_parent, forest.join_content(pstatus, pprose))
-        self._cascade_rename_files(stem, new_stem)
+        if not ghost:
+            self._cascade_rename_files(stem, new_stem)
         self._follow_last_position(stem, new_stem)
         return new_stem
 

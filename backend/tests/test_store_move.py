@@ -116,3 +116,48 @@ def test_move_follows_last_position(store):
     store.set_state("root_kid_grand")
     store.move("root_kid", "other")
     assert store.get_state()["last_position"] == "other_kid_grand"
+
+
+def test_move_a_ghost_under_another_parent(store):
+    # a ghost has no file: its move is just the dash line, on both sides
+    store.set_preference("capture_todo", False)  # a typed line stays a ghost
+    store.capture(None, "root")
+    store.capture(None, "other")
+    store.write_prose("root", "- kid\n")
+    assert not (store.nodes / "root_kid.txt").exists()
+    assert store.move("root_kid", "other") == "other_kid"
+    assert not (store.nodes / "other_kid.txt").exists()
+    assert "- kid\n" not in store.read_raw("root")
+    assert "- kid\n" in store.read_raw("other")
+
+
+def test_move_refuses_a_ghost_to_root_level(store):
+    store.set_preference("capture_todo", False)
+    store.capture(None, "root")
+    store.write_prose("root", "- kid\n")
+    with pytest.raises(ValueError):
+        store.move("root_kid", None)
+
+
+def test_move_refuses_a_stem_no_prose_names(store):
+    store.capture(None, "root")
+    with pytest.raises(ValueError):
+        store.move("root_kid", None)
+    store.capture(None, "other")
+    with pytest.raises(ValueError):
+        store.move("root_kid", "other")
+
+
+def test_move_into_a_ghost_parent_materializes_it(store):
+    store.set_preference("capture_todo", False)
+    store.capture(None, "root")
+    store.write_prose("root", "- shell\n")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    assert not (store.nodes / "root_shell.txt").exists()
+    assert store.move("root_kid", "root_shell") == "root_shell_kid"
+    # the ghost materialized, and the file cascade followed the lineage
+    assert (store.nodes / "root_shell.txt").exists()
+    assert (store.nodes / "root_shell_kid.txt").exists()
+    assert "- kid\n" not in store.read_raw("root")
+    assert "- kid\n" in store.read_raw("root_shell")
