@@ -31,12 +31,13 @@ PREFERENCE_DEFAULTS = {
     "follow_layout": True,
 }
 
-# The focus slider's five stops: the kin alone, the kin with the rest of
-# the forest as bubbles, then three strengths of the recede curve. The
-# stored value is always one of them, so the map never sits at an
-# in-between strength — the default is the second-highest stop.
+# The focus slider's five stops: the untouched forest at 0, the recede
+# curve at 0.25 and 0.5, the kin with the rest of the forest as bubbles at
+# 0.75, and the kin alone at 1. The stored value is always one of them, so
+# the map never sits at an in-between strength — the default is 0.25:
+# every card, at a medium recede.
 TREE_EMPHASIS_STEP = 0.25
-TREE_EMPHASIS_DEFAULT = 0.75
+TREE_EMPHASIS_DEFAULT = 0.25
 
 
 def snap_emphasis(value: float) -> float:

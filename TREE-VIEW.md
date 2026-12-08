@@ -233,14 +233,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   instead of holding the whole map together.
   The recede itself is **painted only** — a scale about each card's
   centre, an inner canvas wash and faded contents, never card opacity, so
-  the map's edges can never shine through a card. The two lowest stops go
-  further and **reshape the layout**: at the lowest, the simulation
+  the map's edges can never shine through a card. The two highest stops go
+  further and **reshape the layout**: at the highest, the simulation
   considers only the **kin** — the selected node, its parent, its
   children and its siblings, the same set Space's kin-fit fits, so the
   siblings show even though they sit at 2 hops (the hidden forest
   freezes where it is and re-enters, with a reheat, when the emphasis
-  rises — so it must not persist as saved root placements); at the
-  second, the rest of the
+  falls — so it must not persist as saved root placements); at the
+  second-highest, the rest of the
   forest is painted as **structure bubbles** — the distant cards yield
   entirely to small balls (a radial-gradient sphere) that sit on their
   node's position, so every
@@ -255,10 +255,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
    as the card does. The balls actually participate in the layout,
   colliding at their ball size so they pack denser around the kin, and
   the edges among them still paint, fading with their farther end. A **focus slider** in the header (persisted per
-  forest, default the second-highest stop) offers **five positions**, and
-  the three card stops apply the recede in reverse — the higher the
-  slider, the less of the curve paints: 0.5 the full curve, 0.75 half of
-  it, 1.0 nothing at all;
+  forest, default 0.25) offers **five positions** that read as a zoom-in
+  from overview to focus, and the three card stops apply the recede by
+  their amount — the higher the slider, the more of the curve paints:
+  0.25 half of it, 0.5 the full curve;
   **a tick under the track marks each stop**, and the slider dims until a
   node is selected, since there is nothing to focus on — without one,
   the whole forest renders as cards **and the simulation runs the whole

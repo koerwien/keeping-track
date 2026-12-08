@@ -129,8 +129,8 @@ const nearStops = Math.round(1 / EMPHASIS_STEP) + 1
 // the slider's tooltip, by stop: what each of the five regimes shows
 const nearTitle = computed(() => {
   if (!proximity.value) return 'select a node to focus its neighbourhood'
-  if (nearAmount.value <= 0) return 'kin only — everything past the neighbourhood is hidden'
-  if (nearAmount.value < 0.5) return 'the neighbourhood in full, the rest of the forest as bubbles'
+  if (nearAmount.value >= 1) return 'kin only — everything past the neighbourhood is hidden'
+  if (nearAmount.value > 0.5) return 'the neighbourhood in full, the rest of the forest as bubbles'
   return 'how strongly cards recede away from the selected node'
 })
 // the selected card's payload entry — the focus slider, the kin wash and
@@ -214,7 +214,7 @@ function kinBoxes() {
 }
 function followTarget() {
   if (!props.followLayout) return null
-  if (proximity.value && nearAmount.value < 0.5) return kinBoxes()
+  if (proximity.value && nearAmount.value > 0.5) return kinBoxes()
   return null
 }
 const {
