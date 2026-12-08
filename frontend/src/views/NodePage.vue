@@ -151,6 +151,13 @@ function onProseDrop(event) {
           <button class="link" @click="emit('open', c.stem)">{{ c.name }}</button>
         </template>
       </nav>
+      <button
+        class="btn gear pin"
+        :class="{ active: node.pinned }"
+        :aria-pressed="node.pinned"
+        :title="node.pinned ? 'unpin this note' : 'pin this note for quick access (P)'"
+        @click="emit('toggle-pin')"
+      >{{ node.pinned ? '★' : '☆' }}</button>
       <div class="menu-zone" @mouseleave="onMenuLeave">
         <button
           class="btn dots"
@@ -185,13 +192,6 @@ function onProseDrop(event) {
           <button class="btn danger" title="the clean two-file delete" @click="emit('del')">✕ del</button>
         </div>
       </div>
-      <button
-        class="btn gear pin"
-        :class="{ active: node.pinned }"
-        :aria-pressed="node.pinned"
-        :title="node.pinned ? 'unpin this note' : 'pin this note for quick access (P)'"
-        @click="emit('toggle-pin')"
-      >{{ node.pinned ? '★' : '☆' }}</button>
     </header>
 
     <div class="status-row">

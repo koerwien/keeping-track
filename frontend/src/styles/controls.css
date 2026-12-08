@@ -113,3 +113,31 @@ a.btn {
   line-height: 1;
   padding: 4px 10px;
 }
+
+/* the bare symbol controls: the ⋯ dots and the pin's star float in the
+   header without the card chrome — just the symbol over a mild hover
+   tint. The star's pinned tone comes from .pin.active (home.css); the
+   settings gear keeps its chrome, only these two go bare */
+.btn.dots,
+.btn.gear.pin {
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 8px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.btn.dots:hover,
+.btn.gear.pin:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: transparent;
+  background: var(--line);
+}
+
+.btn.dots:active,
+.btn.gear.pin:active {
+  transform: none;
+  box-shadow: none;
+  background: var(--line-strong);
+}
