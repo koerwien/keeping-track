@@ -5,13 +5,14 @@
 
 .graph-node.root {
   border-color: #6b6b6b;
-  /* roots read as trunks: a shade of grey behind the card, while a pinned
-     root keeps its star wash */
+  /* roots read as trunks: a shade of grey behind the card — a starred
+     root too, the star glyph keeps the pinned marker */
   background: #f1efec;
 }
 
 .graph-node.root.pinned {
-  background: var(--star-bg);
+  /* the pinned wash yields to the trunk: the grey is the root's identity */
+  background: #f1efec;
 }
 
 /* unexpanded roots read as trunks: a thicker solid edge */
@@ -26,7 +27,8 @@
 
 /* the balls speak the same states at ball scale: a root ball is a trunk —
    the grey rim and wash with a thicker edge — and a pinned ball takes the
-   star wash and rim, a pinned root keeping its grey rim as the card does */
+   star wash and rim. A starred root still reads as a trunk: the grey
+   yields to nothing, the same rule the card runs */
 .tree-bubble.root {
   border-color: #6b6b6b;
   border-width: 2px;
@@ -34,7 +36,8 @@
 }
 
 .tree-bubble.root.pinned {
-  background: radial-gradient(circle at 30% 30%, var(--panel), var(--star-bg) 55%, var(--star-line));
+  border-color: #6b6b6b;
+  background: radial-gradient(circle at 30% 30%, var(--panel), #f1efec 55%, #6b6b6b);
 }
 
 .tree-bubble.pinned {
@@ -86,6 +89,16 @@
 .graph-node.kin-sibling {
   border-color: var(--kin-sibling);
   background: var(--kin-sibling-bg);
+}
+
+/* a root keeps its trunk colour whatever the relation says: the grey is
+   the root's identity, so the kin colours and the selection's blue yield
+   to it — the halo around a selected root still marks the selection, a
+   starred root its glyph */
+.graph-node.root.kin-parent,
+.graph-node.root.kin-self {
+  border-color: #6b6b6b;
+  background: #f1efec;
 }
 
 /* Ctrl/⌘ turns a placement drag into a re-parent drag: the dragged card

@@ -212,7 +212,8 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   the selected card's full name also sits in the header next to the
   branding. Status is a chip, no redundant dot. Ghosts drawn dashed. An
   unexpanded **root** gets a thicker (3 px) solid dark-gray border, a
-  light grey fill (a pinned root keeps its warm wash) and a bold name.
+  light grey fill and a bold name — a **starred root keeps that trunk
+  look**, the pinned ★ glyph aside.
   A pinned note takes the home pinned section's warm wash and darker
   border, with a yellow ★ in the card's lower-right corner (the ↗ open
   owns the upper right); the expanded box drops the star. The flag comes
@@ -225,7 +226,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   halo) — its immediate parent takes a red border and faint red wash, its
   children green ones, and its **siblings the same blue**. Siblings are
   the other children of the same parent; roots have none, since each root
-  is its own tree. Each colour marks a relation, never status: the dot
+  is its own tree. **A root keeps its trunk colouring through the kin
+  states** — the grey is the root's identity, so the relation colours
+  yield to it; a selected root still wears the soft halo, and a starred
+  root its ★ glyph. Each colour marks a relation, never status: the dot
   and chip keep that job.
 - **The map recedes away from the selected node.** Distance is
   undirected tree hops: the selected node, its parent and its children
@@ -255,8 +259,7 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   card with Ctrl/⌘ — and it carries the node's **full title as a
   tooltip**. The balls speak the card's states at ball scale: a **root
    ball is a trunk** (the grey rim and wash, a thicker edge), a **pinned
-   ball takes the star wash and rim**, a pinned root keeping its grey rim
-   as the card does. The balls actually participate in the layout,
+   ball takes the star wash and rim** — a starred root ball keeping the trunk look, as the card does. The balls actually participate in the layout,
   colliding at their ball size so they pack denser around the kin, and
   the edges among them still paint, fading with their farther end. A **focus slider** in the header (persisted per
   forest, default 0.25) offers **five positions** that read as a zoom-in
