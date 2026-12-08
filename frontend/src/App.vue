@@ -128,6 +128,34 @@ function restoreSavedCamera() {
   if (treeCamera.value) treeViewRef.value?.restoreCamera(treeCamera.value)
 }
 
+// Opening a forest's recorded place: an app start and a forest switch both
+// land here. `tree_view` picks the view, `last_position` the selection, and
+// the saved session state reopens the box and the camera exactly as they
+// were left. A recorded node that no longer exists is forgotten, not
+// reinvented. `announce` is false on an app start: opening a fresh tab must
+// not reorganize the others.
+async function startForest(state, { announce }) {
+  const last = await livePosition(state.last_position)
+  if (treeView.value) {
+    await goTree(last) // the validated position lands as the selection
+    if (last && expanded.value) {
+      try {
+        await expandInTree(last) // not a navigation; no reorganization
+      } catch {}
+    }
+    await nextTick()
+    restoreSavedCamera()
+    return
+  }
+  if (last) {
+    try {
+      await openStem(last, announce)
+      return
+    } catch {}
+  }
+  await goHome(announce)
+}
+
 // --- home data: the roots, the orphans, and their actions ---
 const { roots, pinned, orphans, refreshHome, sweep, promoteOrphan } = useHome(nodesDir)
 
@@ -352,17 +380,20 @@ function leaveOverlay() {
 
 async function leaveSettings() {
   resetSyncRemote() // leaving cancels an in-progress remote edit
-  let stem = null
-  let returnToTree = false
   const switched = dirSwitched.value
   if (switched) {
-    // the switch made the return position meaningless — the new
-    // forest's own last position takes over, exactly like an app start
+    // a switch makes the return target meaningless — the new forest opens
+    // exactly like an app start: its own tree_view, position, box, camera
     dirSwitched.value = false
     const state = await api.state()
     applyState(state) // every per-forest field, not just the position
-    stem = await livePosition(state.last_position)
-  } else if (overlayReturn === 'node' && selectedStem.value) {
+    overlayReturn = 'home'
+    await startForest(state, { announce: true })
+    return
+  }
+  let stem = null
+  let returnToTree = false
+  if (overlayReturn === 'node' && selectedStem.value) {
     stem = selectedStem.value
   } else if (overlayReturn === 'tree' && selectedStem.value) {
     // the map's selection is the position: it survives settings, box
@@ -381,12 +412,6 @@ async function leaveSettings() {
     await openStem(stem) // owns its transition, freshens the node
   } else {
     await goHome()
-  }
-  // a switched forest's map reopens at its own saved camera, after any
-  // expansion has had its say
-  if (switched) {
-    await nextTick()
-    restoreSavedCamera()
   }
 }
 
@@ -531,28 +556,7 @@ onMounted(async () => {
   window.addEventListener('pagehide', saveViewStateOnHide)
   const state = await api.state()
   applyState(state)
-  // last_position picks the node, tree_view picks the view, and the saved
-  // session state reopens the box and the camera exactly as they were left.
-  // A recorded node that no longer exists is forgotten, not reinvented.
-  const last = await livePosition(state.last_position)
-  if (treeView.value) {
-    await goTree(last) // the validated position lands as the selection
-    if (last && expanded.value) {
-      try {
-        await expandInTree(last) // not a navigation; no reorganization
-      } catch {}
-    }
-    await nextTick()
-    restoreSavedCamera()
-    return
-  }
-  if (last) {
-    try {
-      await openStem(last, false) // not a navigation —
-      return // opening a fresh tab must not reorganize the others
-    } catch {}
-  }
-  await goHome(false)
+  await startForest(state, { announce: false })
 })
 
 onBeforeUnmount(() => {
