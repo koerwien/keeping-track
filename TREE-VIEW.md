@@ -156,13 +156,22 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets
   the resting length; the stiffness decides how quickly kin follow.
-- **Different trees repel each other.** A custom pairwise force pushes
-  nodes whose root stems differ apart across a 2000 px radius, fading
-  to nothing beyond it; same-tree pairs are untouched, so each tree's
-  own shape still comes from link, charge and collision. The roots (a
-  pure `ancestry` walk, tested) are what tell the force whose tree is
-  whose. The effect is deliberately moderate — the map widens a little;
-  more strength separates more but zooms the cards smaller.
+- **Different trees repel each other.** Two mechanisms split the rule by
+  reveal. **Cards push per node pair** — a custom force pushes nodes whose
+  root stems differ apart across a 2000 px radius, fading to nothing
+  beyond it (the effect is deliberately moderate; more strength separates
+  more but zooms the cards smaller). **A regime with structure balls
+  separates whole trees instead**: each tree keeps a circle proportionate
+  to its live spread — centroid plus farthest node — and two trees whose
+  circles come closer than a 140 px margin push apart, every member
+  sharing the push, so a small tree holds its own space. The per-node
+  count would leave it overpowered by a big tree's pair mass, drifting
+  into its neighbours. Kin stays in one tree, so no cross-tree pair is
+  ever both card and ball: exactly one mechanism fires on a pair. The
+  cross-tree charge is pair-weighed in both regimes: same-tree pairs at
+  full strength, cross-tree pairs by the endpoints' shares. The roots (a
+  pure `ancestry` walk, tested) are what tell every force whose tree is
+  whose.
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted cost.
 - **Dragging is placement, unless Ctrl/⌘ says otherwise.** A plain card

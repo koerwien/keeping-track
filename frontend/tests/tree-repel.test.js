@@ -45,4 +45,22 @@ describe('forceTreeRepel', () => {
     expect(a.vx).toBe(0)
     expect(b.vx).toBe(0)
   })
+
+  it('pushes only pairs of cards when cardOf limits the force', () => {
+    const nodes = [at('a', 0), at('b', 100)]
+    const force = forceTreeRepel(rootOf, { cardOf: (d) => d.stem !== 'b' })
+    force.initialize(nodes)
+    force(1)
+    expect(nodes[0].vx).toBe(0) // b is not a card: the pair is skipped
+    expect(nodes[1].vx).toBe(0)
+  })
+
+  it('pushes the card pairs the guard lets through', () => {
+    const nodes = [at('a', 0), at('b', 100)]
+    const force = forceTreeRepel(rootOf, { cardOf: () => true })
+    force.initialize(nodes)
+    force(1)
+    expect(nodes[0].vx).toBeLessThan(0)
+    expect(nodes[1].vx).toBeGreaterThan(0)
+  })
 })

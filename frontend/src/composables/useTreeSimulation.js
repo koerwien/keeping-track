@@ -3,14 +3,7 @@
 // and the pause/resume a hidden view needs. The nodes and links stay the
 // view's data — the template draws them; this owns the simulation over them.
 import { nextTick, reactive } from 'vue'
-import {
-  forceCollide,
-  forceLink,
-  forceManyBody,
-  forceSimulation,
-  forceX,
-  forceY,
-} from 'd3-force'
+import { forceCollide, forceLink, forceSimulation, forceX, forceY } from 'd3-force'
 import {
   DEPTH_GAP,
   ancestry,
@@ -20,7 +13,7 @@ import {
   mergePositions,
   sameLayout,
 } from '../graph/layout'
-import { forceTreeRepel } from '../graph/forces'
+import { forceTreeCircles, forceTreeCharge, forceTreeRepel } from '../graph/forces'
 
 // A firm depth band: parents settle above their children, while x stays
 // free — the map keeps its force-directed feel but the hierarchy reads
@@ -35,6 +28,12 @@ const LINK_STRENGTH = 0.9
 // balls never touch, but small enough that distant nodes pack far
 // denser than full cards ever could.
 const BUBBLE_RADIUS = 20
+
+// A cross-tree pair's charge share: a ball reserves a fifth of a card's
+// circle, so the charge between trees weighs by the endpoints' mean share.
+// The within-tree charge stays at full strength whatever the reveal says.
+const BUBBLE_REPEL_SHARE = 0.2
+const CHARGE_STRENGTH = -620
 
 export function useTreeSimulation({
   nodes,
@@ -66,6 +65,9 @@ export function useTreeSimulation({
     revealOf(d.stem) === 'bubble'
       ? BUBBLE_RADIUS
       : collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
+  // a cross-tree pair's charge share, by reveal: a ball pushes a fifth as
+  // hard as a card, so the charge between trees goes soft in bubble mode
+  const repelScale = (stem) => (revealOf(stem) === 'bubble' ? BUBBLE_REPEL_SHARE : 1)
   // a link's endpoint is a stem until its force resolves it to the node
   const endpointStem = (endpoint) => (typeof endpoint === 'object' ? endpoint.stem : endpoint)
   // one endpoint's reserved radius: a bubble's small circle, or the card's
@@ -104,13 +106,27 @@ export function useTreeSimulation({
       .velocityDecay(0.55)
       .alphaDecay(0.035)
       .force('link', forceLink(regime).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH))
-      .force('charge', forceManyBody().strength(-620).distanceMax(1100))
+      .force(
+        'charge',
+        forceTreeCharge(rootOf, {
+          strength: CHARGE_STRENGTH,
+          distanceMax: 1100,
+          shareOf: (d) => repelScale(d.stem),
+        }),
+      )
       .force('collide', forceCollide().radius(collideRadius).strength(1))
       .force('x', forceX(0).strength(0.035))
       .force('y', forceY((d) => depth.get(d.stem) * DEPTH_GAP).strength(DEPTH_STRENGTH))
       // nodes of different trees push apart; a tree's own shape still comes
-      // from link, charge and collision
-      .force('trees', forceTreeRepel(rootOf))
+      // from link, charge and collision. The regime picks the mechanism:
+      // card pairs push per node, a regime with balls separates whole trees
+      // by their live spreads — kin stays in one tree, so the two never
+      // both fire on a pair
+      .force('trees', forceTreeRepel(rootOf, { cardOf: (d) => revealOf(d.stem) === 'card' }))
+      .force(
+        'treeCircles',
+        forceTreeCircles(rootOf, { bubbleOf: (d) => revealOf(d.stem) === 'bubble' }),
+      )
       .on('end', settled)
       .stop()
   }
