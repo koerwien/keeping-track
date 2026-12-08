@@ -408,12 +408,12 @@ class Store(ForestState, ForestLocations):
 
     def _read_pinned(self) -> list[str]:
         _, _, _, entry = self._pinned_state()
-        raw = entry.get("pinned_stems", [])
+        raw = entry.get("starred_stems", [])
         return [s for s in raw if isinstance(s, str)]
 
     def _write_pinned(self, pinned: list[str]) -> None:
         state, current, forests, entry = self._pinned_state()
-        entry["pinned_stems"] = pinned
+        entry["starred_stems"] = pinned
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)

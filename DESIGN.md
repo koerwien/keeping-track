@@ -471,7 +471,7 @@ one-node flow.
   preferences** (hide archived, capture as todo, verbose merges, child
   panel always open, the home mode classic|tree, whether dragged map
   cards stay pinned), a local
-  **`pinned_stems`** jump list (orthogonal to `status`, remapped on
+  **`starred_stems`** jump list (orthogonal to `status`, remapped on
   rename/move/cascade, dropped on delete), its tree map's focus strength
   and texture, a **`state`** object (whether the map's box was open and
   its camera), and its optional git `remote`

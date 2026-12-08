@@ -83,7 +83,7 @@ const expandedStem = computed(() => props.expanded?.stem ?? null)
 const selectedStem = defineModel('selected')
 // Tab's walk: the stars in the map's own payload order. The payload carries
 // only a `pinned` flag, so this is the one order both directions share.
-const pinnedStems = computed(() => simNodes.filter((n) => n.pinned).map((n) => n.stem))
+const starredStems = computed(() => simNodes.filter((n) => n.pinned).map((n) => n.stem))
 // how strongly the map recedes away from the selected node (0 = none).
 // The parent owns the persisted value; the local copy keeps dragging
 // smooth, and a commit on release writes it back to this forest.
@@ -605,7 +605,7 @@ const { onEditorKeydown } = useTreeKeyboard({
   nodes: simNodes,
   selectedStem,
   expandedStem,
-  pinnedStems,
+  starredStems,
   camera,
   viewport,
   revealStem,

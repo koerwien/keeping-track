@@ -38,7 +38,7 @@ export function useTreeKeyboard({
   nodes,
   selectedStem,
   expandedStem,
-  pinnedStems,
+  starredStems,
   camera,
   viewport,
   revealStem,
@@ -91,7 +91,7 @@ export function useTreeKeyboard({
   // collapsed. Returns whether a star was there to land on. The prose editor
   // handles Tab through this too, since expanding a note focuses its textarea.
   function rotateStar(direction) {
-    const target = nextStarred(pinnedStems.value, selectedStem.value, direction)
+    const target = nextStarred(starredStems.value, selectedStem.value, direction)
     if (!target) return false
     // moveTo keeps an open box when it is the target itself; Tab closes it
     // anyway, so the star it lands on is always collapsed

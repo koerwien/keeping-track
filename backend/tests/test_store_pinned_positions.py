@@ -1,6 +1,6 @@
 # The map's saved placements: per-forest `pinned_positions`, keyed by
 # stem, restored when pin_dragged_nodes is on. Distinct from
-# `pinned_stems`, the starred list. Malformed entries are dropped, not
+# `starred_stems`, the starred list. Malformed entries are dropped, not
 # stored; stems that no longer match anything are harmless.
 
 from keeping_track.store import Store
@@ -58,10 +58,10 @@ def test_malformed_placements_are_dropped(store):
     assert store.get_state()["pinned_positions"] == {"ok": {"x": 1.0, "y": 2.0}}
 
 
-def test_pinned_positions_do_not_touch_pinned_stems(store):
+def test_pinned_positions_do_not_touch_starred_stems(store):
     store.capture(None, "root")
     store.toggle_pin("root")
     store.set_pinned_positions({"root": {"x": 1, "y": 2}})
-    assert store.get_state()["pinned_stems"] == ["root"]
+    assert store.get_state()["starred_stems"] == ["root"]
     store.set_pinned_positions({})
-    assert store.get_state()["pinned_stems"] == ["root"]
+    assert store.get_state()["starred_stems"] == ["root"]

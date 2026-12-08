@@ -95,7 +95,7 @@ describe('applyPinnedPositions', () => {
 })
 
 describe('releasePinnedPositions', () => {
-  it('releases pinned stems back to the forces', () => {
+  it('releases pinned placements back to the forces', () => {
     const { nodes, simulation } = setUp()
     const root = find(nodes, 'root')
     root.fx = 5

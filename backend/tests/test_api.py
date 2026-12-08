@@ -621,7 +621,7 @@ def test_pinned_endpoint(client):
     assert r.json()["pinned"] is True
     assert client.get("/api/pinned").json()["pinned"][0]["stem"] == "root"
     assert client.get("/api/node/root").json()["pinned"] is True
-    assert "root" in client.get("/api/state").json()["pinned_stems"]
+    assert "root" in client.get("/api/state").json()["starred_stems"]
 
     r = client.post("/api/node/root/pin")
     assert r.json()["pinned"] is False

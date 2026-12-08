@@ -15,7 +15,7 @@ function setup(overrides = {}) {
     nodes: [],
     selectedStem: { value: null },
     expandedStem: { value: null },
-    pinnedStems: { value: [] },
+    starredStems: { value: [] },
     camera: { x: 0, y: 0, k: 1 },
     viewport: { w: 800, h: 600 },
     revealStem: vi.fn(),

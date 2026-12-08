@@ -1,6 +1,6 @@
 // Tab on the tree map walks the starred (pinned) notes: the map's own
 // payload order, one star per press, and never an expansion. Pure policy —
-// the view hands in the pinned stems in payload order and the current
+// the view hands in the starred stems in payload order and the current
 // selection, and gets back the stem to select next. Nothing here touches
 // the DOM.
 

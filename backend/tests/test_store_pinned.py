@@ -9,7 +9,7 @@ def test_pinned_notes_toggle_pin_order_and_identity(store):
     store.capture(None, "root")
     store.capture("root", "kid")
     store.resolve("root_kid")
-    assert store.get_state()["pinned_stems"] == []
+    assert store.get_state()["starred_stems"] == []
     assert store.read_node("root_kid")["pinned"] is False
 
     assert store.toggle_pin("root_kid") is True
@@ -21,7 +21,7 @@ def test_pinned_notes_toggle_pin_order_and_identity(store):
     assert store.pinned() == []
 
 
-def test_pinned_stems_follow_rename_cascade(store):
+def test_starred_stems_follow_rename_cascade(store):
     store.capture(None, "root")
     store.capture("root", "kid")
     store.resolve("root_kid")
@@ -34,14 +34,14 @@ def test_pinned_stems_follow_rename_cascade(store):
     assert store.pinned()[0]["stem"] == "Renamed_child"
 
 
-def test_pinned_stems_dropped_on_delete(store):
+def test_starred_stems_dropped_on_delete(store):
     store.capture(None, "root")
     store.capture("root", "kid")
     store.resolve("root_kid")
     store.toggle_pin("root_kid")
     store.delete("root")
     assert store.pinned() == []
-    assert store.get_state()["pinned_stems"] == []
+    assert store.get_state()["starred_stems"] == []
 
 
 def test_pinned_order_reorders_without_adding_or_removing(store):
@@ -59,3 +59,23 @@ def test_pinned_order_reorders_without_adding_or_removing(store):
         store.set_pinned_order(["a", "a", "b"])
     with pytest.raises(ValueError):
         store.set_pinned_order(["a", "b", "c", "d"])
+
+
+def test_legacy_pinned_stems_key_migrates_to_starred_stems(store):
+    store._write_state(
+        {
+            "current": str(store.nodes),
+            "forests": [
+                {
+                    "nodes_dir": str(store.nodes),
+                    "last_position": None,
+                    "pinned_stems": ["root"],
+                }
+            ],
+        }
+    )
+    raw = store._read_state()
+    entry = next(f for f in raw["forests"] if f["nodes_dir"] == str(store.nodes))
+    assert entry["starred_stems"] == ["root"]
+    assert "pinned_stems" not in entry
+    assert store.get_state()["starred_stems"] == ["root"]

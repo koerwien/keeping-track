@@ -1,4 +1,4 @@
-// Tab's starred-note rotation is pure policy: the pinned stems in map
+// Tab's starred-note rotation is pure policy: the starred stems in map
 // order, the current selection, and a direction. No DOM, no randomness.
 
 import { describe, it, expect } from 'vitest'

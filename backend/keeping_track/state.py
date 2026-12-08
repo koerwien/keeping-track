@@ -1,7 +1,7 @@
 """The forest's app state: the settings file and the per-forest entries.
 
 The state is disposable, per-machine view state — the current forest, each
-forest's last position and remote, its pinned stems, its view preferences,
+forest's last position and remote, its starred stems, its view preferences,
 and its map session state. It lives in one gitignored settings.json shared
 with the kt launcher's instance token, never in the forest's own files.
 
@@ -82,6 +82,21 @@ class ForestState:
             state["current"] = nodes_dir
             state["forests"] = [{"nodes_dir": nodes_dir, "last_position": last}]
             self._write_state(state)
+        # one-time rename: a per-forest `pinned_stems` list is the starred
+        # stems; read it forward so existing stars are not lost
+        migrated = False
+        forests = state.get("forests", [])
+        if isinstance(forests, list):
+            for entry in forests:
+                if not isinstance(entry, dict):
+                    continue
+                if "pinned_stems" in entry:
+                    legacy = entry.pop("pinned_stems")
+                    if "starred_stems" not in entry:
+                        entry["starred_stems"] = legacy
+                    migrated = True
+            if migrated:
+                self._write_state(state)
         return state
 
     def _write_state(self, state: dict) -> None:
@@ -129,10 +144,10 @@ class ForestState:
             # notes, this gitignored file remembers where to push them
             "remote": entry.get("remote"),
             # pinned notes are per-forest, local view state — never in notes
-            "pinned_stems": [s for s in entry.get("pinned_stems", []) if isinstance(s, str)],
+            "starred_stems": [s for s in entry.get("starred_stems", []) if isinstance(s, str)],
             # deliberate card placements on the map, keyed by stem, saved
             # per forest — restored when pin_dragged_nodes is on; distinct
-            # from pinned_stems, the starred list
+            # from starred_stems, the starred list
             "pinned_positions": self._pinned_positions(entry),
             # the tree map's focus slider: how strongly cards recede from
             # the selected node (0 = none, 1 = the full curve)
@@ -250,7 +265,7 @@ class ForestState:
         """Replace the current forest's saved card placements. The map
         sends the whole (small) map back on each kept drop, so a stem no
         longer placed falls out; a malformed entry is dropped, not
-        stored. Spatial pins on the map — not `pinned_stems`, the starred
+        stored. Spatial pins on the map — not `starred_stems`, the starred
         list."""
         clean = self._clean_positions(positions)
         state = self._read_state()
