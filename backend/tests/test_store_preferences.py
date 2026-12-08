@@ -35,7 +35,7 @@ def test_child_panel_preference_defaults_off_and_persists(store):
 
 
 def test_tree_emphasis_persists_per_forest_and_snaps_to_a_stop(store):
-    assert store.get_state()["tree_emphasis"] == 0.5
+    assert store.get_state()["tree_emphasis"] == 0.75  # the default
     assert store.set_tree_emphasis(0.5) == 0.5
     assert store.get_state()["tree_emphasis"] == 0.5
     # the value lives in the state file, so a fresh store over the same
@@ -58,7 +58,7 @@ def test_tree_emphasis_persists_per_forest_and_snaps_to_a_stop(store):
     entry = next(f for f in state["forests"] if f["nodes_dir"] == str(store.nodes))
     entry["tree_emphasis"] = "loud"
     store._write_state(state)
-    assert store.get_state()["tree_emphasis"] == 0.5
+    assert store.get_state()["tree_emphasis"] == 0.75  # the default
     # a hand-edited in-between value snaps on read, never reaches the map
     entry["tree_emphasis"] = 0.7
     store._write_state(state)
