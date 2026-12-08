@@ -155,6 +155,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
     - **positions keyed by stem** across payload refreshes; new nodes
       spawn near their parent; a refresh reheats gently
       (`alpha ≈ 0.3`) instead of restarting at 1;
+    - **speed clamping**: per-tick velocity is capped at `0.5 px` without
+      changing direction; velocity decay is `0.85` rather than `0.55`.
+      A local pull is less likely to become a shock wave across
+      untouched trees;
     - **pre-tick ~250 iterations** before first paint, so the graph
       appears settled instead of exploding;
     - respect `prefers-reduced-motion` for the settle animation.

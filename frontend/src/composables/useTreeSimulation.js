@@ -13,7 +13,7 @@ import {
   mergePositions,
   sameLayout,
 } from '../graph/layout'
-import { forceTreeCircles, forceTreeCharge, forceTreeRepel } from '../graph/forces'
+import { forceTreeCircles, forceTreeCharge, forceTreeRepel, forceMaxSpeed } from '../graph/forces'
 
 // A firm depth band: parents settle above their children, while x stays
 // free — the map keeps its force-directed feel but the hierarchy reads
@@ -23,6 +23,12 @@ const DEPTH_STRENGTH = 0.4
 // A stiff link keeps a dragged card's kin travelling with it; too weak
 // and the edges stretch while the card slides away.
 const LINK_STRENGTH = 0.9
+
+// Stability: retain inertia without letting one release or drag create a
+// shock wave through the whole forest. `MAX_SPEED` is per simulation
+// tick; `VELOCITY_DECAY` lets excursions fade before propagating.
+const VELOCITY_DECAY = 0.85
+const MAX_SPEED = 0.5
 
 // The bubble's reserved circle: bigger than the painted ball so the
 // balls never touch, but small enough that distant nodes pack far
@@ -156,7 +162,7 @@ export function useTreeSimulation({
 
   function makeSim(list, regime) {
     return forceSimulation(list)
-      .velocityDecay(0.55)
+      .velocityDecay(VELOCITY_DECAY)
       .alphaDecay(0.035)
       .force('link', forceLink(regime).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH))
       .force(
@@ -180,6 +186,7 @@ export function useTreeSimulation({
         'treeCircles',
         forceTreeCircles(rootOf, { bubbleOf: (d) => revealOf(d.stem) === 'bubble' }),
       )
+      .force('maxSpeed', forceMaxSpeed(MAX_SPEED))
       .on('end', settled)
       .stop()
   }
