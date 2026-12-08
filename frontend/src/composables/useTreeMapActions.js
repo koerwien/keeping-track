@@ -12,6 +12,7 @@ import { archiveDoneChildren, deleteArchivedChildren } from '../bulkStatus'
 export function useTreeMapActions({
   node,
   expanded,
+  selectedStem,
   setNode,
   refreshForest,
   flushSave,
@@ -67,6 +68,10 @@ export function useTreeMapActions({
       const { stem: newStem } = await api.move(stem, parent)
       const expandedAfter = followMovedStem(expandedBefore, stem, newStem)
       await refreshForest()
+      // the selection follows the move too: any selected card inside the
+      // moved subtree takes its new stem, the same walk the open box takes
+      const selectedAfter = followMovedStem(selectedStem.value, stem, newStem)
+      if (selectedAfter) selectedStem.value = selectedAfter
       if (!expandedAfter) return
       const data = await api.node(expandedAfter)
       if (data.exists) setNode(data)
@@ -92,6 +97,9 @@ export function useTreeMapActions({
       // the box follows the lineage swap — a descendant's box included
       const boxAfter = followMovedStem(node.value?.stem ?? null, stem, newStem)
       await refreshForest()
+      // the selection follows the rename too, the same walk the box takes
+      const selectedAfter = followMovedStem(selectedStem.value, stem, newStem)
+      if (selectedAfter) selectedStem.value = selectedAfter
       if (!boxAfter || dirty.value) return
       setNode(await api.node(boxAfter))
       api.setState(boxAfter).catch(() => {})

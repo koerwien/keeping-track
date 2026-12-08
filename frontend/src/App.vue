@@ -380,6 +380,7 @@ const {
 } = useTreeMapActions({
   node,
   expanded,
+  selectedStem,
   setNode,
   refreshForest,
   flushSave,
