@@ -25,11 +25,14 @@ import { forceTreeRepel } from '../graph/forces'
 // A firm depth band: parents settle above their children, while x stays
 // free — the map keeps its force-directed feel but the hierarchy reads
 // top-down. Too weak and children scatter above their parents.
-const DEPTH_STRENGTH = 0.5
+const DEPTH_STRENGTH = 0.4
 
 // A stiff link keeps a dragged card's kin travelling with it; too weak
 // and the edges stretch while the card slides away.
 const LINK_STRENGTH = 0.9
+
+// Manage gap between nodes
+const EXTRA_GAP = 0;
 
 export function useTreeSimulation({
   nodes,
@@ -52,6 +55,7 @@ export function useTreeSimulation({
     linkDistance(
       boxSize(l.source.stem, expandedStem.value),
       boxSize(l.target.stem, expandedStem.value),
+      EXTRA_GAP
     )
 
   function applySizes() {
@@ -104,6 +108,7 @@ export function useTreeSimulation({
 
     sim = forceSimulation(nodes)
       .velocityDecay(0.55)
+      .alphaDecay(0.035)
       .force(
         'link',
         forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH),

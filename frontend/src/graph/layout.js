@@ -5,7 +5,7 @@
 // (TREE-VIEW.md §4).
 
 const SPREAD = 620 // roots seed inside this square
-const CHILD_RADIUS = 110 // a child starts about this far from its parent
+const CHILD_RADIUS = 60 // a child starts about this far from its parent
 
 // a collapsed card is width-fixed and as tall as its content needs: the
 // map measures the rendered card, so a bare stub stays short while a card
@@ -14,7 +14,7 @@ const CHILD_RADIUS = 110 // a child starts about this far from its parent
 export const COLLAPSED_SIZE = { w: 190, h: 48 }
 export const EXPANDED_SIZE = { w: 340, h: 270 }
 // one tree level's vertical distance in the map's depth bands
-export const DEPTH_GAP = 200
+export const DEPTH_GAP = 150
 
 // FNV-1a, 32-bit: tiny, stable across platforms, no dependency
 export function hash(text) {

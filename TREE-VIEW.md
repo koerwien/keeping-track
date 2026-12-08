@@ -143,7 +143,7 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
       appears settled instead of exploding;
     - respect `prefers-reduced-motion` for the settle animation.
 - **Depth bands make the hierarchy readable.** Each node's `forceY`
-  targets `depth × 200 px` (roots at 0, a child one band below its
+  targets `depth × 150 px` (roots at 0, a child one band below its
   parent), with a firm strength so the link force cannot pull a child
   above its parent. X stays free, so the layout remains force-directed;
   the result is a top-down forest rather than a directionless hairball.
