@@ -51,6 +51,7 @@ const {
   childPanelAlwaysOpen,
   pinDraggedNodes,
   autoSync,
+  followLayout,
   treeView,
   treeRootPositions,
   treeEmphasis,
@@ -553,6 +554,7 @@ onBeforeUnmount(() => {
       :verbose-merge="verboseMerge"
       :child-panel-always-open="childPanelAlwaysOpen"
       :pin-dragged-nodes="pinDraggedNodes"
+      :follow-layout="followLayout"
       :sync-status="syncStatus"
       :sync-busy="syncBusy"
       :sync-message="syncMessage"
@@ -568,6 +570,7 @@ onBeforeUnmount(() => {
       @toggle-verbose-merge="toggles.verbose_merge"
       @toggle-child-panel-always-open="toggles.child_panel_always_open"
       @toggle-pin-dragged-nodes="toggles.pin_dragged_nodes"
+      @toggle-follow-layout="toggles.follow_layout"
       @toggle-auto-sync="toggles.auto_sync"
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
@@ -624,6 +627,7 @@ onBeforeUnmount(() => {
       :expanded="treeBox"
       :visible="view === 'tree'"
       :pin-dragged-nodes="pinDraggedNodes"
+      :follow-layout="followLayout"
       @rotate="rotateStatus"
       @rotate-back="rotateStatusBack"
       @expand="expandInTree"

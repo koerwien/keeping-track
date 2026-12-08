@@ -12,6 +12,7 @@ defineProps({
   verboseMerge: { type: Boolean, default: false },
   childPanelAlwaysOpen: { type: Boolean, default: false },
   pinDraggedNodes: { type: Boolean, default: false },
+  followLayout: { type: Boolean, default: true },
   syncStatus: { type: Object, default: null },
   syncBusy: { type: Boolean, default: false },
   syncMessage: { type: String, default: '' },
@@ -31,6 +32,7 @@ const emit = defineEmits([
   'toggle-verbose-merge',
   'toggle-child-panel-always-open',
   'toggle-pin-dragged-nodes',
+  'toggle-follow-layout',
   'update:sync-remote',
   'save-sync-remote',
   'reset-sync-remote',
@@ -197,6 +199,30 @@ const emit = defineEmits([
         :aria-checked="pinDraggedNodes"
         :title="pinDraggedNodes ? 'a dropped card stays where you put it' : 'a dropped card rejoins the force layout'"
         @click="emit('toggle-pin-dragged-nodes')"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+    <hr class="settings-sep" />
+
+    <div class="setting-row">
+      <span class="setting-text">
+        Camera follows keyboard navigation
+        <InfoTip>
+          On the tree map, walking with the arrows or Tab makes the camera
+          follow the settling layout and land fitted on the selected
+          node's neighbourhood — in kin-only mode and at the bubble stop
+          alike. Off, the camera only nudges a walked-off target back into
+          view.
+        </InfoTip>
+      </span>
+      <button
+        class="switch"
+        :class="{ active: followLayout }"
+        role="switch"
+        :aria-checked="followLayout"
+        :title="followLayout ? 'the camera follows the settling layout when you walk' : 'the camera only nudges a walked-off target back into view'"
+        @click="emit('toggle-follow-layout')"
       >
         <span class="knob"></span>
       </button>

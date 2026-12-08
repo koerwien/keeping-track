@@ -1,5 +1,6 @@
 # The per-forest preferences: hide-archived, capture-todo, the
-# always-open child panel and the tree emphasis stop.
+# always-open child panel, the tree emphasis stop and the walk's
+# camera follow.
 
 
 import pytest
@@ -31,6 +32,15 @@ def test_child_panel_preference_defaults_off_and_persists(store):
     store.set_preference("child_panel_always_open", True)
     assert store.get_state()["child_panel_always_open"] is True
     # the other preferences ride along in the same whole-file write
+    assert store.get_state()["hide_archived"] is True
+
+
+def test_follow_layout_preference_defaults_on_and_persists(store):
+    store.capture(None, "root")
+    assert store.get_state()["follow_layout"] is True
+    store.set_preference("follow_layout", False)
+    assert store.get_state()["follow_layout"] is False
+    # the sibling preferences ride along in the same whole-file write
     assert store.get_state()["hide_archived"] is True
 
 

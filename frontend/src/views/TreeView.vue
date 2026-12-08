@@ -29,6 +29,8 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   // off: a dropped card rejoins the forces; on: it stays where placed
   pinDraggedNodes: { type: Boolean, default: false },
+  // per-forest preference: the walk's camera follow (the settings toggle)
+  followLayout: { type: Boolean, default: true },
   // per-forest saved root placements (settings.json); children re-settle
   rootPositions: { type: Object, default: () => ({}) },
   // per-forest view preference: archived nodes are not on the map
@@ -186,11 +188,6 @@ const revealOfStem = (stem) => {
     kinStems.value.includes(stem),
   )
 }
-// the kin-only regime: the lowest stop with a selection — everything past
-// the neighbourhood is hidden and the layout runs the kin alone
-function kinOnlyNow() {
-  return Boolean(proximity.value) && nearAmount.value <= 0
-}
 // the regimes' render lists: the cards the slider reveals, and the second
 // stop's structure bubbles — the paint and the simulation read the same
 // mapping, so they cannot drift
@@ -209,6 +206,17 @@ const reduceMotion =
 // --- the camera ---
 // Where the map looks and every deliberate move: the wheel, the buttons, the
 // fit, the focus glides, the reveal. Its boxes are the cards the view measures.
+// The follow frames the selected node's neighbourhood in the two regimes
+// that reshape on a walk, and null — the setting off, a card stop, a
+// cleared selection — breaks it the same way a regime exit does.
+function kinBoxes() {
+  return kinStems.value.map((stem) => boxFor(stem)).filter(Boolean)
+}
+function followTarget() {
+  if (!props.followLayout) return null
+  if (proximity.value && nearAmount.value < 0.5) return kinBoxes()
+  return null
+}
 const {
   camera,
   pan,
@@ -222,7 +230,7 @@ const {
   focusExpanded,
   focusKin,
   followKin,
-  endFollowKin,
+  endFollow,
   kinFitted,
   focusSelected,
   revealStem,
@@ -233,8 +241,8 @@ const {
   nodes: simNodes,
   expandedStem,
   selectedStem,
-  kinStems: () => kinStems.value,
-  followWhile: () => kinOnlyNow(),
+  kinBoxes,
+  followTarget,
   reduceMotion,
   measureBoxes,
   boxes,
@@ -257,7 +265,7 @@ const simulation = useTreeSimulation({
     measureBoxes()
     maybeFit()
   },
-  onLayoutSettled: () => endFollowKin(),
+  onLayoutSettled: () => endFollow(),
   revealOf: revealOfStem,
 })
 
@@ -594,9 +602,10 @@ const { onEditorKeydown } = useTreeKeyboard({
   onRotateBack: (node) => emit('rotate-back', node),
   onToggleHideArchived: () => emit('toggle-hide-archived'),
   onWalk: (moved) => {
-    // a kin-only move re-settles the layout around the new kin, and the
-    // camera follows the converging fit instead of waiting for the settle
-    if (!moved || !kinOnlyNow()) return
+    // a walk whose regime follows re-settles the layout around the new
+    // selection, and the camera follows the converging fit instead of
+    // waiting for the settle
+    if (!moved || !followTarget()) return
     followKin()
   },
 })

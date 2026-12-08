@@ -17,8 +17,8 @@ export function useTreeCamera({
   nodes,
   expandedStem,
   selectedStem,
-  kinStems,
-  followWhile,
+  kinBoxes,
+  followTarget,
   reduceMotion,
   measureBoxes,
   boxes,
@@ -122,15 +122,8 @@ export function useTreeCamera({
     focusStem(n)
   }
 
-  // the selected node and its immediate kin (parent, children, siblings),
-  // measured; `kinStems` is owned by the view's kin computation
-  function kinBoxes() {
-    return kinStems().map((stem) => boxFor(stem)).filter(Boolean)
-  }
-
-  // the lower-right control and Space's first stroke: fit the whole kin
-  // on display, not center the selected node at 100%. Returns whether
-  // there was anything to fit.
+  // the selected node's immediate kin, boxed — the view composes it from
+  // its own kin computation; Space's toggle and the follow both frame it
   function focusKin() {
     if (!viewport.w || !viewport.h) return false
     measureBoxes()
@@ -147,13 +140,15 @@ export function useTreeCamera({
     return atFit(camera.value, kinBoxes(), viewport)
   }
 
-  // The kin-only walk's camera: the move re-settles the layout around the
-  // new kin, and the camera eases toward the converging fit instead of
+  // The walk's camera: the move re-settles the layout around the new
+  // selection, and the camera eases toward the converging fit instead of
   // waiting for the settle's end — the framing motion starts when the walk
-  // lands and lands exactly fitted when the layout does. `followWhile` is
-  // the walk's regime: leaving it (a slider stop, a cleared selection)
-  // breaks the follow within a frame, and a user pan, zoom, drag or fit
-  // breaks it through stopGlide, exactly as a glide is stopped.
+  // lands and lands exactly fitted when the layout does. `followTarget` is
+  // what the walk frames (the selected node's neighbourhood in the regimes
+  // that reshape on a walk) and doubles as the gate: null — the setting
+  // off, a card stop, a cleared selection — breaks the follow within a
+  // frame, and a user pan, zoom, drag or fit breaks it through stopGlide,
+  // exactly as a glide is stopped.
   function followKin() {
     if (!viewport.w || !viewport.h) return
     measureBoxes()
@@ -161,16 +156,12 @@ export function useTreeCamera({
     following = true
     const step = () => {
       if (!following) return
-      if (!followWhile()) {
+      const frame = followTarget()
+      if (!frame || !frame.length) {
         following = false
         return
       }
-      const kin = kinBoxes()
-      if (!kin.length) {
-        following = false
-        return
-      }
-      const target = fitCamera(kin, viewport)
+      const target = fitCamera(frame, viewport)
       setCamera({
         x: camera.value.x + (target.x - camera.value.x) * FOLLOW_EASE,
         y: camera.value.y + (target.y - camera.value.y) * FOLLOW_EASE,
@@ -184,12 +175,12 @@ export function useTreeCamera({
   // The settle's end: stop the follow and land the exact fit — the loop
   // has been easing all along, so this is the last step's remainder. A
   // follow that a gesture or a regime exit broke is left where it stopped.
-  function endFollowKin() {
+  function endFollow() {
     if (!following) return
     following = false
     stopGlide()
-    const kin = kinBoxes()
-    if (kin.length) setCamera(fitCamera(kin, viewport))
+    const frame = followTarget()
+    if (frame && frame.length) setCamera(fitCamera(frame, viewport))
   }
 
   function focusSelected() {
@@ -238,7 +229,7 @@ export function useTreeCamera({
     focusExpanded,
     focusKin,
     followKin,
-    endFollowKin,
+    endFollow,
     kinFitted,
     focusSelected,
     revealStem,

@@ -23,6 +23,7 @@ const FULL_STATE = {
   child_panel_always_open: true,
   pin_dragged_nodes: true,
   auto_sync: false,
+  follow_layout: false,
   tree_view: true,
   tree_root_positions: { Alfa: { x: 10, y: 20 } },
   tree_emphasis: 0.75,
@@ -48,6 +49,7 @@ describe('usePreferences hydration', () => {
     expect(prefs.childPanelAlwaysOpen.value).toBe(true)
     expect(prefs.pinDraggedNodes.value).toBe(true)
     expect(prefs.autoSync.value).toBe(false)
+    expect(prefs.followLayout.value).toBe(false)
     expect(prefs.treeView.value).toBe(true)
     expect(prefs.treeRootPositions.value).toEqual({ Alfa: { x: 10, y: 20 } })
     expect(prefs.treeEmphasis.value).toBe(0.75)
@@ -58,6 +60,7 @@ describe('usePreferences hydration', () => {
     prefs.applyState({})
     expect(prefs.hideArchived.value).toBe(false)
     expect(prefs.autoSync.value).toBe(false)
+    expect(prefs.followLayout.value).toBe(false)
     expect(prefs.treeView.value).toBe(false)
     expect(prefs.treeRootPositions.value).toEqual({})
     expect(prefs.treeEmphasis.value).toBe(DEFAULT_EMPHASIS)
@@ -83,6 +86,7 @@ describe('usePreferences toggles', () => {
       'auto_sync',
       'capture_todo',
       'child_panel_always_open',
+      'follow_layout',
       'hide_archived',
       'pin_dragged_nodes',
       'verbose_merge',

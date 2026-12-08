@@ -19,6 +19,7 @@ export function usePreferences({ refresh }) {
   const childPanelAlwaysOpen = ref(false)
   const pinDraggedNodes = ref(false)
   const autoSync = ref(false)
+  const followLayout = ref(true) // default on: the backend's default too
   const treeView = ref(false)
   const treeRootPositions = ref({})
   const treeEmphasis = ref(DEFAULT_EMPHASIS)
@@ -33,6 +34,7 @@ export function usePreferences({ refresh }) {
     child_panel_always_open: childPanelAlwaysOpen,
     pin_dragged_nodes: pinDraggedNodes,
     auto_sync: autoSync,
+    follow_layout: followLayout,
   }
 
   // every per-forest field from one /api/state payload. Startup and a
@@ -89,6 +91,7 @@ export function usePreferences({ refresh }) {
     childPanelAlwaysOpen,
     pinDraggedNodes,
     autoSync,
+    followLayout,
     treeView,
     treeRootPositions,
     treeEmphasis,

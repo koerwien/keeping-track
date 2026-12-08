@@ -28,6 +28,7 @@ PREFERENCE_DEFAULTS = {
     "tree_view": False,
     "pin_dragged_nodes": False,
     "auto_sync": True,
+    "follow_layout": True,
 }
 
 # The focus slider's five stops: the kin alone, the kin with the rest of
