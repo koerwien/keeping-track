@@ -259,7 +259,11 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   card with Ctrl/⌘ — and it carries the node's **full title as a
   tooltip**. The balls speak the card's states at ball scale: a **root
    ball is a trunk** (the grey rim and wash, a thicker edge), a **pinned
-   ball takes the star wash and rim** — a starred root ball keeping the trunk look, as the card does. The balls actually participate in the layout,
+   ball takes the star wash and rim** — a starred root ball keeping the
+    trunk look, as the card does. A regular ball is a warm grey sphere
+    over a 2 px rim, one step lighter than a root and one darker than a
+    ghost, so the balls read on the textured canvas. A clear shadow lifts
+    every ball off the canvas; a ghost keeps none, staying ethereal. The balls actually participate in the layout,
   colliding at their ball size so they pack denser around the kin, and
   the edges among them still paint, fading with their farther end. A **focus slider** in the header (persisted per
   forest, default 0.25) offers **five positions** that read as a zoom-in
@@ -304,6 +308,13 @@ Hand-rolled on the shared transform — ~40 lines, all math testable:
 - **Zoom:** wheel anchored at the cursor —
   `x' = mx − (mx − x) · (k'/k)`, same for y — clamped to roughly
   `0.2 … 4`. Trackpad pinch arrives as `ctrl + wheel` and is handled.
+- **The surface has a material:** a photographic paper scan keyed by the
+  **`map_texture` preference** (the settings switch: none / paper /
+  kraft, per forest, default paper). The scan multiplies over the canvas,
+  so the canvas tint shines through the paper's whites, and the overlay
+  paints under the forest — the cards stay clean. The material itself —
+  the texture classes — lives in `tree.css`; a new texture is an asset,
+  a class there and an option in the switch.
 - Buttons **+ / − / fit / reset**; double-click on the background fits
   the whole forest.
 - Wheel over the expanded textarea scrolls the text (stop propagation),

@@ -13,6 +13,7 @@ defineProps({
   childPanelAlwaysOpen: { type: Boolean, default: false },
   pinDraggedNodes: { type: Boolean, default: false },
   followLayout: { type: Boolean, default: true },
+  mapTexture: { type: String, default: 'paper' },
   syncStatus: { type: Object, default: null },
   syncBusy: { type: Boolean, default: false },
   syncMessage: { type: String, default: '' },
@@ -33,6 +34,7 @@ const emit = defineEmits([
   'toggle-child-panel-always-open',
   'toggle-pin-dragged-nodes',
   'toggle-follow-layout',
+  'set-map-texture',
   'update:sync-remote',
   'save-sync-remote',
   'reset-sync-remote',
@@ -226,6 +228,29 @@ const emit = defineEmits([
       >
         <span class="knob"></span>
       </button>
+    </div>
+
+    <div class="setting-row">
+      <span class="setting-text">
+        Map texture
+        <InfoTip>
+          The material under the tree map's forest: a photographic paper
+          scan multiplied over the canvas, so the canvas tint shines
+          through the paper's whites. None leaves the plain canvas.
+        </InfoTip>
+      </span>
+      <div class="segmented" role="radiogroup" aria-label="map texture">
+        <button
+          v-for="t in ['none', 'paper', 'kraft']"
+          :key="t"
+          class="seg"
+          :class="{ active: mapTexture === t }"
+          :aria-pressed="mapTexture === t"
+          @click="emit('set-map-texture', t)"
+        >
+          {{ t }}
+        </button>
+      </div>
     </div>
 
     <SyncSettings

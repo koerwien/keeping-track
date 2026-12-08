@@ -58,6 +58,7 @@ export const api = {
     request('/api/tree-root-positions', json('PUT', { positions })),
   setTreeEmphasis: (amount) =>
     request('/api/tree-emphasis', json('PUT', { amount })),
+  setMapTexture: (texture) => request('/api/map-texture', json('PUT', { texture })),
   syncStatus: () => request('/api/sync/status'),
   setSyncRemote: (remote) => request('/api/sync/remote', json('POST', { remote })),
   syncNow: () => request('/api/sync', { method: 'POST' }),

@@ -39,6 +39,13 @@ PREFERENCE_DEFAULTS = {
 TREE_EMPHASIS_STEP = 0.25
 TREE_EMPHASIS_DEFAULT = 0.25
 
+# The tree map's surface texture: the CC0 material scans the settings
+# switch paints under the forest. One home for the valid set — a value
+# outside it falls back to the default, so a hand-edited file never
+# breaks the map. The default is the pale cotton rag.
+MAP_TEXTURES = ("none", "paper", "kraft")
+MAP_TEXTURE_DEFAULT = "paper"
+
 
 def snap_emphasis(value: float) -> float:
     """The nearest slider stop: a quarter between 0 (off) and 1 (the full
@@ -122,6 +129,9 @@ class ForestState:
             # the tree map's focus slider: how strongly cards recede from
             # the selected node (0 = none, 1 = the full curve)
             "tree_emphasis": self._tree_emphasis(entry),
+            # the tree map's surface texture: the material scan the
+            # settings switch paints under the forest
+            "map_texture": self._map_texture(entry),
             **{
                 key: bool(entry.get(key, default))
                 for key, default in PREFERENCE_DEFAULTS.items()
@@ -169,6 +179,26 @@ class ForestState:
         if not math.isfinite(value):
             return TREE_EMPHASIS_DEFAULT
         return snap_emphasis(value)
+
+    def set_map_texture(self, texture: str) -> str:
+        """Persist the tree map's surface texture for this forest. A value
+        outside the known set is refused."""
+        if texture not in MAP_TEXTURES:
+            raise ValueError("unknown map texture")
+        state = self._read_state()
+        current = self._current(state)
+        forests, entry = self._ensure_entry(state.get("forests", []), current)
+        entry["map_texture"] = texture
+        state["current"] = current
+        state["forests"] = forests
+        self._write_state(state)
+        return texture
+
+    def _map_texture(self, entry: dict) -> str:
+        """The saved surface texture; a missing or unknown value falls
+        back to the default — a hand-edited file never breaks the map."""
+        value = entry.get("map_texture", MAP_TEXTURE_DEFAULT)
+        return value if value in MAP_TEXTURES else MAP_TEXTURE_DEFAULT
 
     def set_tree_root_positions(self, positions: dict) -> dict:
         """Persist per-forest root x/y seeds; children are not stored."""

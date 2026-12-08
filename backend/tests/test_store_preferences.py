@@ -1,6 +1,6 @@
 # The per-forest preferences: hide-archived, capture-todo, the
-# always-open child panel, the tree emphasis stop and the walk's
-# camera follow.
+# always-open child panel, the tree emphasis stop, the walk's
+# camera follow, and the map's surface texture.
 
 
 import pytest
@@ -73,3 +73,26 @@ def test_tree_emphasis_persists_per_forest_and_snaps_to_a_stop(store):
     entry["tree_emphasis"] = 0.7
     store._write_state(state)
     assert store.get_state()["tree_emphasis"] == 0.75
+
+
+def test_map_texture_persists_per_forest_and_refuses_unknown(store):
+    assert store.get_state()["map_texture"] == "paper"  # the default
+    assert store.set_map_texture("kraft") == "kraft"
+    assert store.get_state()["map_texture"] == "kraft"
+    # the value lives in the state file, so a fresh store over the same
+    # forest finds it again
+    again = Store(store.nodes, store.settings_file)
+    assert again.get_state()["map_texture"] == "kraft"
+    # an unknown texture is refused, the saved one stands
+    with pytest.raises(ValueError):
+        store.set_map_texture("loud")
+    assert store.get_state()["map_texture"] == "kraft"
+    # a broken value already in the state falls back to the default
+    state = store._read_state()
+    entry = next(f for f in state["forests"] if f["nodes_dir"] == str(store.nodes))
+    entry["map_texture"] = "loud"
+    store._write_state(state)
+    assert store.get_state()["map_texture"] == "paper"  # the default
+    # none is a valid choice: the plain canvas
+    assert store.set_map_texture("none") == "none"
+    assert store.get_state()["map_texture"] == "none"

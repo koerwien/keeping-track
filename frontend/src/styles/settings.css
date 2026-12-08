@@ -255,6 +255,15 @@
   gap: 12px;
 }
 
+/* the map texture switch's active segment: the segmented control's own
+   active state is the node's status colours; the settings switch tints
+   by selection */
+.setting-row .seg.active {
+  color: var(--ok);
+  background: var(--ok-bg);
+  font-weight: 700;
+}
+
 .setting-text {
   font-size: 14px;
   font-weight: 700;

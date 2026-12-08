@@ -135,23 +135,29 @@
    just the shape of the forest at a glance. A ball is the node's
    stand-in: it is clickable (a click selects, and the regime re-forms
    into its card) and carries the node's full title as a tooltip. The
-   radial gradient lights it from the upper left, like a small sphere.
-   Ghosts keep their dashed card style. The balls render under the cards
-   they may overlap */
+   radial gradient lights it from the upper left, like a small sphere,
+   over a warm grey body so the balls read on the textured canvas.
+   Ghosts keep their dashed card style, one step lighter. The balls
+   render under the cards they may overlap */
 .tree-bubble {
   position: absolute;
   width: 30px;
   height: 30px;
   margin: -15px 0 0 -15px;
   border-radius: 50%;
-  border: 1px solid var(--line-strong);
-  background: radial-gradient(circle at 30% 30%, var(--panel), var(--line) 55%, var(--line-strong));
+  border: 2px solid var(--faint);
+  background: radial-gradient(circle at 30% 30%, #ffffff, #d8cbb9 55%, var(--faint));
+  box-shadow: var(--shadow);
   cursor: grab;
 }
 
+/* the ghost stays ethereal: a finer 1.5 px dashed rim, the card ghost's
+   own width, and no shadow — it is not really there */
 .tree-bubble.ghost {
   border-style: dashed;
-  background: radial-gradient(circle at 30% 30%, #ffffff, #fbfdfb 55%, var(--line));
+  border-width: 1.5px;
+  box-shadow: none;
+  background: radial-gradient(circle at 30% 30%, #ffffff, #fbfdfb 55%, var(--line-strong));
 }
 
 .tree-surface {
@@ -160,6 +166,31 @@
   overflow: hidden;
   touch-action: none;
   cursor: grab;
+}
+
+/* the map's material: a CC0 paper scan multiplied over the canvas, keyed
+   by the map_texture preference — a new texture is an asset, a class
+   here and an option in the settings switch. The blend lets the canvas
+   tint shine through the paper's whites; the overlay paints under the
+   forest, so the cards stay clean */
+.tree-surface.tex-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/map-paper.jpg') center / cover;
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.tree-surface.tex-kraft::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/map-kraft.jpg') center / cover;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .tree-top .add-root-button {

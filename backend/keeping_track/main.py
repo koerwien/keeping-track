@@ -62,6 +62,10 @@ class TreeEmphasisBody(BaseModel):
     amount: float
 
 
+class MapTextureBody(BaseModel):
+    texture: str
+
+
 class NodesDirBody(BaseModel):
     dir: str
 
@@ -380,6 +384,16 @@ def create_app(
         except ValueError:
             raise HTTPException(status_code=400, detail="invalid emphasis")
         return {"amount": amount}
+
+    @app.put("/api/map-texture")
+    async def put_map_texture(body: MapTextureBody):
+        try:
+            texture = store.set_map_texture(body.texture)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="unknown map texture")
+        # the map's look changes in every tab
+        await broadcast({"type": "changed", "stems": []})
+        return {"texture": texture}
 
     # --- per-forest git sync (explicit push, pull on startup) ---
 

@@ -31,6 +31,8 @@ const props = defineProps({
   pinDraggedNodes: { type: Boolean, default: false },
   // per-forest preference: the walk's camera follow (the settings toggle)
   followLayout: { type: Boolean, default: true },
+  // per-forest preference: the surface texture (the settings switch)
+  mapTexture: { type: String, default: 'paper' },
   // per-forest saved root placements (settings.json); children re-settle
   rootPositions: { type: Object, default: () => ({}) },
   // per-forest view preference: archived nodes are not on the map
@@ -738,7 +740,7 @@ watch(
     <div
       ref="surface"
       class="tree-surface"
-      :class="{ panning }"
+      :class="{ panning, 'tex-paper': mapTexture === 'paper', 'tex-kraft': mapTexture === 'kraft' }"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"

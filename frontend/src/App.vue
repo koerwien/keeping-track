@@ -55,11 +55,13 @@ const {
   treeView,
   treeRootPositions,
   treeEmphasis,
+  mapTexture,
   applyState,
   toggles,
   setTreeView,
   saveRootPositions,
   saveTreeEmphasis,
+  setMapTexture,
 } = usePreferences({ refresh })
 
 // --- the forest's location and the settings page's state ---
@@ -559,6 +561,7 @@ onBeforeUnmount(() => {
       :child-panel-always-open="childPanelAlwaysOpen"
       :pin-dragged-nodes="pinDraggedNodes"
       :follow-layout="followLayout"
+      :map-texture="mapTexture"
       :sync-status="syncStatus"
       :sync-busy="syncBusy"
       :sync-message="syncMessage"
@@ -575,6 +578,7 @@ onBeforeUnmount(() => {
       @toggle-child-panel-always-open="toggles.child_panel_always_open"
       @toggle-pin-dragged-nodes="toggles.pin_dragged_nodes"
       @toggle-follow-layout="toggles.follow_layout"
+      @set-map-texture="setMapTexture"
       @toggle-auto-sync="toggles.auto_sync"
       @update:sync-remote="syncRemote = $event"
       @save-sync-remote="saveSyncRemote"
@@ -658,6 +662,7 @@ onBeforeUnmount(() => {
       :hide-archived="hideArchived"
       @emphasis="saveTreeEmphasis"
       :emphasis="treeEmphasis"
+      :map-texture="mapTexture"
     />
 
     <FolderBrowser

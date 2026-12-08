@@ -110,7 +110,7 @@
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-radius: 7px;
-  box-shadow: 0 1px 4px rgba(51, 117, 74, 0.15);
+  box-shadow: 0 1px 4px rgba(74, 63, 53, 0.15);
 }
 
 .node-open:hover {

@@ -23,6 +23,7 @@ export function usePreferences({ refresh }) {
   const treeView = ref(false)
   const treeRootPositions = ref({})
   const treeEmphasis = ref(DEFAULT_EMPHASIS)
+  const mapTexture = ref('paper') // default on: the backend's default too
 
   // the server's preference name -> the ref it drives: hydration and the
   // toggle factory both walk this one table, so a new preference is a line
@@ -48,6 +49,7 @@ export function usePreferences({ refresh }) {
     treeView.value = !!state.tree_view
     treeRootPositions.value = state.tree_root_positions ?? {}
     treeEmphasis.value = state.tree_emphasis ?? DEFAULT_EMPHASIS
+    mapTexture.value = state.map_texture ?? 'paper'
   }
 
   // one toggle per boolean: ask for the flip, then adopt the server's
@@ -84,6 +86,13 @@ export function usePreferences({ refresh }) {
     await api.setTreeEmphasis(amount)
   })
 
+  // the surface texture: per forest, committed on segment click — the
+  // settings switch's answer is the server's, so every tab paints it too
+  const setMapTexture = loud(async (texture) => {
+    const { texture: saved } = await api.setMapTexture(texture)
+    mapTexture.value = saved
+  })
+
   return {
     hideArchived,
     captureTodo,
@@ -95,10 +104,12 @@ export function usePreferences({ refresh }) {
     treeView,
     treeRootPositions,
     treeEmphasis,
+    mapTexture,
     applyState,
     toggles,
     setTreeView,
     saveRootPositions,
     saveTreeEmphasis,
+    setMapTexture,
   }
 }
