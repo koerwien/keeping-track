@@ -44,6 +44,7 @@ export function useTreeSimulation({
   visible,
   onSettled,
   onFirstLayout,
+  onLayoutSettled,
   revealOf,
 }) {
   let sim = null
@@ -96,8 +97,11 @@ export function useTreeSimulation({
 
   // a settled regime's layout persists as saved root placements only when
   // the simulation ran the whole forest — a kin-only arrangement is the
-  // focus's shape, not the forest's, and must not become a seed
+  // focus's shape, not the forest's, and must not become a seed. Every
+  // settle's completion is also reported, however it finished: the camera
+  // may fit what settled.
   function settled() {
+    onLayoutSettled?.()
     if (simulated.length === nodes.length) onSettled()
   }
 
@@ -203,6 +207,8 @@ export function useTreeSimulation({
     if (!sim) return
     if (reduceMotion || !visible()) {
       for (let i = 0; i < 120; i++) sim.tick()
+      // the manual tick loop fires no sim end: report the settle by hand
+      onLayoutSettled?.()
     } else {
       sim.alpha(0.35).restart()
     }
@@ -232,6 +238,8 @@ export function useTreeSimulation({
     }
     if (reduceMotion || !visible()) {
       for (let i = 0; i < 120; i++) sim.tick()
+      // the manual tick loop fires no sim end: report the settle by hand
+      onLayoutSettled?.()
     } else {
       sim.alpha(0.35).restart()
     }

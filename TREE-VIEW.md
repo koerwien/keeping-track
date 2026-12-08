@@ -358,7 +358,13 @@ is reused unchanged:
   off screen is glided to the middle, one clipped at an edge is nudged
   clear, and a target already in view moves nothing. Revealing never
   re-zooms, so the map's scale stays the user's (`revealShift` in
-  `usePanZoom.js`).
+  `usePanZoom.js`). In **kin-only mode the walk ends in a kin-fit**: the
+  move re-settles the layout around the new kin, and the camera **follows
+  the converging fit** — easing toward it frame by frame from the moment
+  the walk lands, landing exactly fitted when the simulation settles. A
+  user pan, zoom, drag or fit breaks the follow, and leaving kin-only
+  (a slider stop, a cleared selection) drops it. A walk that stayed put
+  re-settles nothing and asks for no fit.
 - **Tab walks the stars** — Tab selects the next pinned note, Shift+Tab
   the previous one, in the map's payload order and cyclic. It works from
   any state: with nothing selected it starts at the first star (Shift+Tab

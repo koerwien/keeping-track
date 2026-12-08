@@ -46,6 +46,42 @@ function keydown(key, { target = null, ...modifiers } = {}) {
   }
 }
 
+describe('the walk hook', () => {
+  it('reports a real move as moved', () => {
+    const onWalk = vi.fn()
+    const selectedStem = { value: 'a_x' }
+    const { keyboard } = setup({
+      onWalk,
+      selectedStem,
+      nodes: [
+        { stem: 'a', parent: null },
+        { stem: 'a_x', parent: 'a' },
+        { stem: 'a_y', parent: 'a' },
+      ],
+    })
+
+    keyboard.onKey(keydown('ArrowRight')) // → the next cyclic sibling
+
+    expect(selectedStem.value).toBe('a_y')
+    expect(onWalk).toHaveBeenCalledWith(true)
+  })
+
+  it('reports a walk that stayed put as not moved', () => {
+    const onWalk = vi.fn()
+    const selectedStem = { value: 'a' }
+    const { keyboard } = setup({
+      onWalk,
+      selectedStem,
+      nodes: [{ stem: 'a', parent: null }], // no parent, no children, no siblings
+    })
+
+    keyboard.onKey(keydown('ArrowUp')) // a root has no parent to walk to
+
+    expect(selectedStem.value).toBe('a')
+    expect(onWalk).toHaveBeenCalledWith(false)
+  })
+})
+
 describe('tree hide-archived hotkey', () => {
   it.each(['a', 'A'])('toggles on %s', (key) => {
     const { keyboard, onToggleHideArchived } = setup()

@@ -50,6 +50,7 @@ export function useTreeKeyboard({
   onRotate,
   onRotateBack,
   onToggleHideArchived,
+  onWalk,
 }) {
   function currentStem() {
     return selectedStem.value ?? expandedStem.value ?? nodes[0]?.stem ?? null
@@ -73,12 +74,17 @@ export function useTreeKeyboard({
 
   function moveTo(target) {
     if (!target) return
+    const moved = target !== selectedStem.value
     // match clicks: moving selection collapses any open box
     if (expandedStem.value && expandedStem.value !== target) onCollapse()
     selectedStem.value = target
     // a target the camera left behind is glided into view; one already on
     // screen leaves the map exactly where it is
     revealStem(target)
+    // the walk's regime: a kin-only move re-settles the layout around the
+    // new kin, and once it settles the camera frames the whole kin. A walk
+    // that stayed put re-settles nothing, so it asks for no fit.
+    onWalk?.(moved)
   }
 
   // Tab's star jump: rotate to the next/previous pinned note, always landing

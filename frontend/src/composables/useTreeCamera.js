@@ -7,6 +7,10 @@
 // over them. usePanZoom stays the pure transform — this composes it.
 import { atFit, centerOn, fitCamera, revealShift, usePanZoom, wheelFactor } from './usePanZoom'
 
+// The follow's per-frame step: how much of the remaining gap the camera
+// covers each frame while it tracks the settling layout.
+const FOLLOW_EASE = 0.15
+
 export function useTreeCamera({
   surface,
   viewport,
@@ -14,6 +18,7 @@ export function useTreeCamera({
   expandedStem,
   selectedStem,
   kinStems,
+  followWhile,
   reduceMotion,
   measureBoxes,
   boxes,
@@ -26,11 +31,16 @@ export function useTreeCamera({
   // the first fit is once per map: a manual fit also counts, so a later
   // payload never yanks the camera back to the overview
   let fitted = false
+  // the kin-only walk's follow: the camera eases toward the converging
+  // kin fit while the layout re-settles, instead of waiting for the
+  // settle's end. Alive only while the walk's regime holds.
+  let following = false
 
-  // a direct camera move or a drag stops an in-flight glide, so the two
-  // cannot fight for the same frame
+  // a direct camera move or a drag stops an in-flight glide — or a follow
+  // — so the two cannot fight for the same frame
   function stopGlide() {
     cancelAnimationFrame(raf)
+    following = false
   }
 
   function pan(dx, dy) {
@@ -137,6 +147,51 @@ export function useTreeCamera({
     return atFit(camera.value, kinBoxes(), viewport)
   }
 
+  // The kin-only walk's camera: the move re-settles the layout around the
+  // new kin, and the camera eases toward the converging fit instead of
+  // waiting for the settle's end — the framing motion starts when the walk
+  // lands and lands exactly fitted when the layout does. `followWhile` is
+  // the walk's regime: leaving it (a slider stop, a cleared selection)
+  // breaks the follow within a frame, and a user pan, zoom, drag or fit
+  // breaks it through stopGlide, exactly as a glide is stopped.
+  function followKin() {
+    if (!viewport.w || !viewport.h) return
+    measureBoxes()
+    stopGlide()
+    following = true
+    const step = () => {
+      if (!following) return
+      if (!followWhile()) {
+        following = false
+        return
+      }
+      const kin = kinBoxes()
+      if (!kin.length) {
+        following = false
+        return
+      }
+      const target = fitCamera(kin, viewport)
+      setCamera({
+        x: camera.value.x + (target.x - camera.value.x) * FOLLOW_EASE,
+        y: camera.value.y + (target.y - camera.value.y) * FOLLOW_EASE,
+        k: camera.value.k + (target.k - camera.value.k) * FOLLOW_EASE,
+      })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+  }
+
+  // The settle's end: stop the follow and land the exact fit — the loop
+  // has been easing all along, so this is the last step's remainder. A
+  // follow that a gesture or a regime exit broke is left where it stopped.
+  function endFollowKin() {
+    if (!following) return
+    following = false
+    stopGlide()
+    const kin = kinBoxes()
+    if (kin.length) setCamera(fitCamera(kin, viewport))
+  }
+
   function focusSelected() {
     return focusKin()
   }
@@ -182,6 +237,8 @@ export function useTreeCamera({
     focusStem,
     focusExpanded,
     focusKin,
+    followKin,
+    endFollowKin,
     kinFitted,
     focusSelected,
     revealStem,

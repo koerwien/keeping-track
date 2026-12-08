@@ -186,6 +186,11 @@ const revealOfStem = (stem) => {
     kinStems.value.includes(stem),
   )
 }
+// the kin-only regime: the lowest stop with a selection — everything past
+// the neighbourhood is hidden and the layout runs the kin alone
+function kinOnlyNow() {
+  return Boolean(proximity.value) && nearAmount.value <= 0
+}
 // the regimes' render lists: the cards the slider reveals, and the second
 // stop's structure bubbles — the paint and the simulation read the same
 // mapping, so they cannot drift
@@ -216,6 +221,8 @@ const {
   focusStem,
   focusExpanded,
   focusKin,
+  followKin,
+  endFollowKin,
   kinFitted,
   focusSelected,
   revealStem,
@@ -227,6 +234,7 @@ const {
   expandedStem,
   selectedStem,
   kinStems: () => kinStems.value,
+  followWhile: () => kinOnlyNow(),
   reduceMotion,
   measureBoxes,
   boxes,
@@ -249,6 +257,7 @@ const simulation = useTreeSimulation({
     measureBoxes()
     maybeFit()
   },
+  onLayoutSettled: () => endFollowKin(),
   revealOf: revealOfStem,
 })
 
@@ -584,6 +593,12 @@ const { onEditorKeydown } = useTreeKeyboard({
   onRotate: (node) => onTreeRotate(node),
   onRotateBack: (node) => emit('rotate-back', node),
   onToggleHideArchived: () => emit('toggle-hide-archived'),
+  onWalk: (moved) => {
+    // a kin-only move re-settles the layout around the new kin, and the
+    // camera follows the converging fit instead of waiting for the settle
+    if (!moved || !kinOnlyNow()) return
+    followKin()
+  },
 })
 
 function onTreeRotate(n) {
