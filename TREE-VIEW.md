@@ -249,7 +249,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   ball becomes its card), **dragging one places its node** — the same
   drag a card runs, pinning per the preference and re-parenting onto a
   card with Ctrl/⌘ — and it carries the node's **full title as a
-  tooltip**. The balls actually participate in the layout,
+  tooltip**. The balls speak the card's states at ball scale: a **root
+   ball is a trunk** (the grey rim and wash, a thicker edge), a **pinned
+   ball takes the star wash and rim**, a pinned root keeping its grey rim
+   as the card does. The balls actually participate in the layout,
   colliding at their ball size so they pack denser around the kin, and
   the edges among them still paint, fading with their farther end. A **focus slider** in the header (persisted per
   forest, default the second-highest stop) offers **five positions**, and

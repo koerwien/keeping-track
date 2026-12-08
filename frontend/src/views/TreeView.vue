@@ -743,6 +743,8 @@ watch(
           class="tree-bubble"
           :class="{
             ghost: n.ghost,
+            root: !n.parent,
+            pinned: n.pinned,
             dragging: draggingStem === n.stem,
             'reparent-blocked':
               draggingStem === n.stem &&

@@ -24,6 +24,24 @@
   font-weight: 800;
 }
 
+/* the balls speak the same states at ball scale: a root ball is a trunk —
+   the grey rim and wash with a thicker edge — and a pinned ball takes the
+   star wash and rim, a pinned root keeping its grey rim as the card does */
+.tree-bubble.root {
+  border-color: #6b6b6b;
+  border-width: 2px;
+  background: radial-gradient(circle at 30% 30%, var(--panel), #f1efec 55%, #6b6b6b);
+}
+
+.tree-bubble.root.pinned {
+  background: radial-gradient(circle at 30% 30%, var(--panel), var(--star-bg) 55%, var(--star-line));
+}
+
+.tree-bubble.pinned {
+  border-color: var(--star-line);
+  background: radial-gradient(circle at 30% 30%, var(--panel), var(--star-bg) 55%, var(--star-line));
+}
+
 .graph-node.expanded {
   z-index: 2;
   border-color: var(--line-strong);
