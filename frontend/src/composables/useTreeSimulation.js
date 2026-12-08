@@ -103,6 +103,7 @@ export function useTreeSimulation({
     }
 
     sim = forceSimulation(nodes)
+      .velocityDecay(0.55)
       .force(
         'link',
         forceLink(links.value).id((d) => d.stem).distance(linkGap).strength(LINK_STRENGTH),
