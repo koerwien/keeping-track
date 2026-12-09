@@ -170,11 +170,15 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   dies with alpha before the weak forces finish, so the layout sat short
   of equilibrium and every later reheat kept drifting toward it — a
   sustained drag compressed the whole forest toward the middle, a regime
-  re-form twitched it, a box resize nudged it. Each settle therefore
-  finishes with a convergence pass: tick at a fixed heat until no node is
-  faster than 0.02 px/frame, bounded at 2000 ticks. Equilibrium is
+  re-form twitched it, a box resize nudged it. The cold start therefore
+  finishes the journey with a bounded convergence pass: 300 ticks at a
+  fixed heat (0.6, the hottest any consumer runs), never a tolerance —
+  the margin boundary's limit cycle keeps velocities above any small
+  epsilon, and the journey's last pixels are asymptotic. Equilibrium is
   alpha-independent, so a reheat at any heat then holds the layout still
-  until something genuinely perturbs it.
+  until something genuinely perturbs it; what remains of the journey
+  after the budget is a few px, where the stock settle left ~77. Later
+  settles start near equilibrium, so their drift is their own size.
 - **Stiff links.** The link force runs at strength 0.9: when a card is
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets
