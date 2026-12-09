@@ -468,7 +468,11 @@ is reused unchanged:
   payload collapses the box; a pending prose save still asks
   restore-or-discard, exactly as today.
 - **Arrows walk the forest** — ↑ parent, ↓ most x-aligned child, ← / → cyclic
-  siblings — and the camera follows only when it has to: a target wholly
+  siblings — and with **no selection and no open box, any arrow enters at
+  the first root** (`nodes[0]`): the walk's implicit current at the first
+  root made ↓ step past the forest's natural first item into its child
+  and ←/→ cycle from the second root. The camera follows only when it
+  has to: a target wholly
   off screen is glided to the middle, one clipped at an edge is nudged
   clear, and a target already in view moves nothing. Revealing never
   re-zooms, so the map's scale stays the user's (`revealShift` in

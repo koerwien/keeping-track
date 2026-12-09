@@ -187,12 +187,14 @@ export function useTreeKeyboard({
 
     if (!ARROWS.has(key)) return
     event.preventDefault()
-    const from = currentStem()
-    if (!from) {
+    // with no selection and no open box, any arrow enters the forest at
+    // the first root — the walk's implicit current at nodes[0] made ↓
+    // step past it into a child and ←/→ cycle from the second root
+    if (!selectedStem.value && !expandedStem.value) {
       if (nodes[0]) moveTo(nodes[0].stem)
       return
     }
-    moveTo(targetFor(from, key))
+    moveTo(targetFor(currentStem(), key))
   }
 
   onMounted(() => window.addEventListener('keydown', onKey))
