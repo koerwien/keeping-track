@@ -186,6 +186,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   ~58 px a navigation). The re-settle therefore runs at fixed heat for
   the same 300 ticks, then decays: the journey animates, nothing blocks
   the main thread, and the navigations that follow hold still (sub-px).
+  **A restored pin map lands the same way**: the pins snap in after the
+  cold start's convergence ran, so their equilibrium was never landed —
+  the first keyboard navigation after load moved nodes ~110 px finishing
+  it. Applying or releasing pins now settles through the same landing.
   A regime whose signature — the reveals — did not change keeps the
   stock reheat.
 - **Stiff links.** The link force runs at strength 0.9: when a card is

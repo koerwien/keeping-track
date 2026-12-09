@@ -135,33 +135,34 @@ export function useTreeSimulation({
   // the stock decay dies short of — every later reheat kept converging the
   // residue (the card-mode twitch). The journey animates, so nothing
   // blocks the main thread.
-  function settleRegime() {
+  function land() {
     if (!sim) return
     sim.alpha(CONVERGE_ALPHA).alphaTarget(CONVERGE_ALPHA).restart()
     let frames = 0
-    if (regimeSettleStop) sim.off('tick', regimeSettleStop)
+    // namespaced, so the cutoff removes only its own listener
+    if (regimeSettleStop) sim.on('tick.regime', null)
     regimeSettleStop = () => {
       // a drag holds the heat for its follow; do not cut it short
       if (draggedStem()) return
       if (++frames >= CONVERGE_TICKS) {
         sim.alphaTarget(0)
-        sim.off('tick', regimeSettleStop)
+        sim.on('tick.regime', null)
         regimeSettleStop = null
       }
     }
-    sim.on('tick', regimeSettleStop)
+    sim.on('tick.regime', regimeSettleStop)
   }
 
-  // One reheat shape for a layout nudge: with no frames, tick out the
-  // settle by hand; otherwise warm the sim and let it re-settle. Same
-  // contract the stop crossings use.
-  function reheat(alpha = 0.35) {
+  // settling a disturbed layout — an applied or released pin map: the
+  // visible view lands animated at fixed heat, a hidden one settles
+  // synchronously and reports the settle by hand
+  function settleJourney() {
     if (!sim) return
     if (reduceMotion || !visible()) {
-      for (let i = 0; i < 120; i++) sim.tick()
+      converge()
       onLayoutSettled?.()
     } else {
-      sim.alpha(alpha).restart()
+      land()
     }
   }
 
@@ -187,7 +188,7 @@ export function useTreeSimulation({
       n.vy = 0
       changed = true
     }
-    if (changed) reheat()
+    if (changed) settleJourney()
   }
 
   // Release spatial pins back to the forces (pin_dragged_nodes switched
@@ -204,7 +205,7 @@ export function useTreeSimulation({
       n.vy = 0
       changed = true
     }
-    if (changed) reheat()
+    if (changed) settleJourney()
   }
 
   function makeSim(list, regime) {
@@ -360,7 +361,7 @@ export function useTreeSimulation({
       // the manual tick loop fires no sim end: report the settle by hand
       onLayoutSettled?.()
     } else if (reformed) {
-      settleRegime()
+      land()
     } else {
       sim.alpha(0.35).restart()
     }
