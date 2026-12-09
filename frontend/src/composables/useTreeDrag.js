@@ -15,6 +15,11 @@ import { movedBeyond, toWorld } from './usePanZoom'
 const EDGE_PAN_MARGIN = 56
 const EDGE_PAN_SPEED = 14
 
+// A drag runs the sim hot: the link chain must keep up with the pointer,
+// so the kin travel with the carried card instead of trailing behind it
+// while the links stretch.
+const DRAG_ALPHA = 0.6
+
 export function useTreeDrag({
   surface,
   camera,
@@ -208,7 +213,7 @@ export function useTreeDrag({
       nodeDrag.card.setPointerCapture?.(event.pointerId)
       draggingStem.value = nodeDrag.node.stem
       stopCameraGlide() // the camera must not glide under the finger
-      getSim()?.alphaTarget(0.3).restart()
+      getSim()?.alphaTarget(DRAG_ALPHA).restart()
       startEdgePan()
     }
     nodeDrag.last = now

@@ -166,6 +166,9 @@ export function useTreeSimulation({
           strength: CHARGE_STRENGTH,
           distanceMax: 1100,
           shareOf: (d) => repelScale(d.stem),
+          // the bubble a drag carries claims nothing from its own tree:
+          // its full-strength push would hold the kin behind the drag
+          carryOf: (d) => draggedStem() === d.stem,
         }),
       )
       .force('collide', forceCollide().radius(collideRadius).strength(1))

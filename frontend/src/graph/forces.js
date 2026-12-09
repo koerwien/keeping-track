@@ -108,6 +108,10 @@ export function forceTreeCircles(
       const a = live[i]
       for (let j = i + 1; j < live.length; j++) {
         const b = live[j]
+        // a tree with a member in transit holds no claim: its circle
+        // would chase the carried node into the target tree and shove
+        // the tree back away from it
+        if (a.carried || b.carried) continue
         if (!a.n || !b.n) continue // a wholly carried tree holds no space
         if (!a.bubbles && !b.bubbles) continue
         let dx = b.x - a.x
@@ -165,10 +169,13 @@ export function forceTreeCircles(
 // forces (forceTreeRepel for cards, forceTreeCircles for a regime with
 // bubbles). Same math as d3's own manyBody — a constant push per
 // pair with a 1/d falloff, limited close, fading to nothing at
-// `distanceMax`. Alpha scaling matches d3.
+// `distanceMax`. Alpha scaling matches d3. A `carryOf` accessor lifts a
+// carried node's charge off its own tree: the full-strength push would
+// hold the kin behind while the drag carries the node away — the stiff
+// link carries them along instead.
 export function forceTreeCharge(
   rootOf,
-  { strength = -620, distanceMax = 1100, shareOf = () => 1 } = {},
+  { strength = -620, distanceMax = 1100, shareOf = () => 1, carryOf = () => false } = {},
 ) {
   let nodes = []
   let roots = []
@@ -178,7 +185,11 @@ export function forceTreeCharge(
       const a = nodes[i]
       for (let j = i + 1; j < nodes.length; j++) {
         const b = nodes[j]
-        const share = roots[i] === roots[j] ? 1 : (shareOf(a) + shareOf(b)) / 2
+        const sameTree = roots[i] === roots[j]
+        // a carried node's charge claims nothing from its own tree; its
+        // push on other trees stays — the target tree makes room
+        if (sameTree && (carryOf(a) || carryOf(b))) continue
+        const share = sameTree ? 1 : (shareOf(a) + shareOf(b)) / 2
         const w = strength * share * alpha
         if (!w) continue
         let dx = b.x - a.x

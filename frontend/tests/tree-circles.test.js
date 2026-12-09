@@ -84,4 +84,24 @@ describe('forceTreeCircles', () => {
     expect(carried[2].vx).toBe(0)
     expect(carried[1].vx).toBe(0) // the carried node answers to the hand
   })
+
+  it('holds no claim for a tree whose member is in transit', () => {
+    // while a drag carries a member, the tree's circle would chase the
+    // carried node into the target tree and shove the tree back — so the
+    // pair does not push at all, whichever tree carries
+    const carryA = [at('a', 0), at('a_x', 150), at('b', 200)]
+    run(carryA, {
+      bubbleOf: () => true,
+      carryOf: (d) => d.stem === 'a_x',
+    })
+    expect(carryA[0].vx).toBe(0)
+    expect(carryA[2].vx).toBe(0)
+    const carryB = [at('a', 0), at('b', 200), at('b_x', 100)]
+    run(carryB, {
+      bubbleOf: () => true,
+      carryOf: (d) => d.stem === 'b_x',
+    })
+    expect(carryB[0].vx).toBe(0)
+    expect(carryB[1].vx).toBe(0)
+  })
 })

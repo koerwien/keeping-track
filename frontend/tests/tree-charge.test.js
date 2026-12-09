@@ -67,6 +67,24 @@ describe('forceTreeCharge', () => {
     expect(nodes[1].vx).toBe(0)
   })
 
+  it('lifts a carried node\'s charge off its own tree, not off other trees', () => {
+    // the carried node's full-strength push would hold its kin behind the
+    // drag; its push on other trees stays — the target tree makes room
+    const carryOf = (d) => d.stem === 'a_x'
+    const carried = [at('a', 0), at('a_x', 300)]
+    const muted = forceTreeCharge(rootOf, { carryOf })
+    muted.initialize(carried)
+    muted(1)
+    expect(carried[0].vx).toBe(0)
+    expect(carried[1].vx).toBe(0)
+    const across = [at('a_x', 0), at('b', 100)]
+    const kept = forceTreeCharge(rootOf, { carryOf })
+    kept.initialize(across)
+    kept(1)
+    expect(across[0].vx).not.toBe(0)
+    expect(across[1].vx).not.toBe(0)
+  })
+
   it('parts coincident nodes instead of leaving them stuck', () => {
     const nodes = [at('a', 0), at('b', 0)]
     const force = forceTreeCharge(rootOf)

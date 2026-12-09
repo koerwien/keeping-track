@@ -1,9 +1,10 @@
 // Dragging a bubble towards another tree must not shove the dragged
-// node's whole tree away: the kin travel with the dragged card (the stiff
-// link), and the tree it belongs to holds its ground. The full simulation
-// runs here — build, settle, then the drag's pinned steps and frames —
-// with the same regime the bubble stop brings (the focus's kin as cards,
-// the rest of the forest as bubbles).
+// node's whole tree away, and a drag far past the other trees must carry
+// the tree along instead of stretching it: the kin travel with the
+// dragged card (the stiff link), and no force holds them behind. The full
+// simulation runs here — build, settle, then the drag's pinned steps and
+// frames — with the same regime the bubble stop brings (the focus's kin
+// as cards, the rest of the forest as bubbles).
 
 import { ref } from 'vue'
 import { describe, expect, it } from 'vitest'
@@ -74,50 +75,82 @@ function at(nodes, stem) {
   return nodes.find((n) => n.stem === stem)
 }
 
+// The drag: pin the bubble under the pointer (moveNodeDrag +
+// placeDraggedAt) and travel to `stop` in steps, real frames between
+// each. alphaTarget 0.6 is what the drag sets (useTreeDrag's
+// DRAG_ALPHA); manual ticks are the frames the running sim would take.
+// Returns where the kin stood before.
+function drag({ nodes, simulation, draggingStem, stop }) {
+  const dapt = at(nodes, 'Fokus_ai_dapt')
+  const parent = at(nodes, 'Fokus_ai')
+  const root = at(nodes, 'Fokus')
+  const before = {
+    parent: { x: parent.x, y: parent.y },
+    root: { x: root.x, y: root.y },
+    travel: stop.x - dapt.x,
+  }
+  const sim = simulation.getSim()
+  sim.alphaTarget(0.6)
+  draggingStem.value = dapt.stem
+  dapt.fx = dapt.x
+  dapt.fy = dapt.y
+  const start = { x: dapt.x, y: dapt.y }
+  const steps = 10
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps
+    dapt.fx = start.x + (stop.x - start.x) * t
+    dapt.fy = start.y + (stop.y - start.y) * t
+    dapt.x = dapt.fx
+    dapt.y = dapt.fy
+    for (let f = 0; f < 8; f++) sim.tick()
+  }
+  sim.alphaTarget(0).stop()
+  draggingStem.value = null
+  return { dapt, parent, root, before }
+}
+
 describe('dragging a bubble across trees', () => {
   it('keeps the dragged bubble\'s tree from sliding away', () => {
     const { nodes, simulation, draggingStem } = makeLayout()
-    const dapt = at(nodes, 'Fokus_ai_dapt')
-    const parent = at(nodes, 'Fokus_ai')
-    const root = at(nodes, 'Fokus')
     const target = at(nodes, 'mytest')
-
-    const parentBefore = { x: parent.x, y: parent.y }
-    const rootBefore = { x: root.x, y: root.y }
-
-    // the drag: pin the bubble under the pointer (moveNodeDrag +
-    // placeDraggedAt) and travel towards the mytest root in steps, real
-    // frames between each. alphaTarget 0.3 is what the drag sets; manual
-    // ticks are the frames the running sim would take.
-    const sim = simulation.getSim()
-    sim.alphaTarget(0.3)
-    draggingStem.value = dapt.stem
-    dapt.fx = dapt.x
-    dapt.fy = dapt.y
-    const start = { x: dapt.x, y: dapt.y }
-    const stop = { x: target.x - 60, y: target.y }
-    const steps = 10
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps
-      dapt.fx = start.x + (stop.x - start.x) * t
-      dapt.fy = start.y + (stop.y - start.y) * t
-      dapt.x = dapt.fx
-      dapt.y = dapt.fy
-      for (let f = 0; f < 8; f++) sim.tick()
-    }
-    sim.alphaTarget(0).stop()
-    draggingStem.value = null
+    const { dapt, parent, root, before } = drag({
+      nodes,
+      simulation,
+      draggingStem,
+      stop: { x: target.x - 60, y: target.y },
+    })
 
     // the whole fokus tree must not have fled the dragged bubble: the
     // parent card and the root stay where the drag found them (the stiff
     // link pulls kin *with* the card, the forces do not push them off)
-    expect(parent.x).toBeGreaterThanOrEqual(parentBefore.x - 30)
-    expect(root.x).toBeGreaterThanOrEqual(rootBefore.x - 30)
+    expect(parent.x).toBeGreaterThanOrEqual(before.parent.x - 30)
+    expect(root.x).toBeGreaterThanOrEqual(before.root.x - 30)
 
     // the link to the dragged bubble must not stretch apart: its rest
     // length is the two reserved circles touching
     const rest = linkDistance(BUBBLE_RADIUS, cardRadius)
     const stretched = Math.hypot(parent.x - dapt.x, parent.y - dapt.y)
     expect(stretched).toBeLessThan(rest * 1.6)
+  })
+
+  it('carries the tree along when the drag goes far past the other trees', () => {
+    const { nodes, simulation, draggingStem } = makeLayout()
+    const target = at(nodes, 'mytest')
+    const { dapt, parent, root, before } = drag({
+      nodes,
+      simulation,
+      draggingStem,
+      stop: { x: target.x + 200, y: target.y }, // well past the mytest tree
+    })
+
+    // the kin travel with the drag: the parent and the root move right
+    // with the bubble instead of staying behind while the links stretch
+    expect(parent.x - before.parent.x).toBeGreaterThan(before.travel * 0.4)
+    expect(root.x - before.root.x).toBeGreaterThan(before.travel * 0.25)
+
+    // and the links hold: the parent never lags far behind the bubble
+    const rest = linkDistance(BUBBLE_RADIUS, cardRadius)
+    const stretched = Math.hypot(parent.x - dapt.x, parent.y - dapt.y)
+    expect(stretched).toBeLessThan(rest * 2)
   })
 })

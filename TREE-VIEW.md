@@ -182,10 +182,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   count would leave it overpowered by a big tree's pair mass and drifting
   into its neighbours. **A carried node — the one a drag holds — is in
   transit**: it counts toward no tree's spread and receives no tree's
-  push, so dragging a bubble towards another tree neither inflates its
-  own tree's circle into the target nor shoves the tree away from it
-  (the tree holds its ground; the kin still follow the stiff link, and
-  the dropped node rejoins the layout). Kin stays in one tree, so no
+  push; its tree holds no circle claim while it is carried, and its
+  full-strength charge is lifted off its own tree (its push on other
+  trees stays — the target tree makes room). Dragging a bubble towards
+  or past another tree therefore neither inflates its own tree's circle
+  into the target, nor shoves the tree away from the carried node, nor
+  holds the kin behind: the tree travels with the drag and the trees can
+  swap positions, and the dropped node rejoins the layout. Kin stays in
+  one tree, so no
   cross-tree pair is
   ever both card and ball: exactly one mechanism fires on a pair. The
   cross-tree charge is pair-weighed in both regimes: same-tree pairs at
@@ -196,7 +200,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   their parent rather than staying put. Accepted cost.
 - **Dragging is placement, unless Ctrl/⌘ says otherwise.** A plain card
   drag can be pulled anywhere on the map: it follows the pointer and the
-  simulation warms so its neighbours make room. On release it rejoins
+  simulation warms hot (`alphaTarget` 0.6) so the link chain keeps up
+  with the pointer — the kin travel with the carried card instead of
+  trailing behind it while the links stretch. On release it rejoins
   the forces by default; the per-forest **`pin_dragged_nodes`**
   preference keeps it exactly where it was dropped, saving the spot in
   per-forest `pinned_positions`; saved spots are restored while the
