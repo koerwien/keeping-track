@@ -491,6 +491,20 @@ is reused unchanged:
   stop, a cleared selection) or the **`follow_layout` preference** (a
   settings toggle, default on) drops it. A walk that stayed put
   re-settles nothing and asks for no fit.
+- **Alt/⌘+←/→ walk the visit trail** — an app-global story, not the map's:
+  every visited node (any view or mode) is a stop on a per-forest trail in
+  settings.json, with a cursor on the current one. Back steps to the stop
+  before it, forward replays the tail; a new visit truncates the forward
+  tail. A stop is a stem or `null` — ⌂ records a home stop, so a reload
+  after ⌂ still lands on home and back can step out of it again. Dead
+  stems (deleted or renamed elsewhere) are pruned as the walk passes them,
+  never navigated to; a move or rename in the subtree follows every stop
+  (`_follow_last_position`). An input keeps its native alt/⌘-arrow word and
+  line jumps; the map's handler ignores modified keys, so no keypress is
+  acted on twice. The arithmetic is pure (`src/visitHistory.js`), the
+  per-forest state lives in `usePreferences` (`recordVisit`, `visitBack`,
+  `visitForward`, `liveVisit`), and the trail replaces the flat
+  `last_position` (migrated on first read).
 - **Tab walks the stars** — Tab selects the next pinned note, Shift+Tab
   the previous one, in the map's payload order and cyclic. It works from
   any state: with nothing selected it starts at the first star (Shift+Tab

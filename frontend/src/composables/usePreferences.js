@@ -1,14 +1,22 @@
 // The per-forest view preferences, the home mode (tree_view), the tree
-// map's focus strength, saved card placements (`pinned_positions`), and
-// its session state (the open box and camera). Each forest keeps its own
-// set in settings.json, so both an app start and a forest switch
-// re-hydrate from the same `/api/state` payload.
+// map's focus strength, saved card placements (`pinned_positions`), its
+// session state (the open box and camera), and the visit trail (every
+// visited node, any view or mode). Each forest keeps its own set in
+// settings.json, so both an app start and a forest switch re-hydrate from
+// the same `/api/state` payload.
 // `refresh` re-renders the current view after a toggle, whose payloads
 // change shape.
 import { ref } from 'vue'
 import { api } from '../api'
 import { loud } from '../loud'
 import { DEFAULT_EMPHASIS } from '../graph/proximity'
+import {
+  currentStop,
+  normalizeTrail,
+  pruneStop,
+  pushStop,
+  stepTrail,
+} from '../visitHistory'
 
 export function usePreferences({ refresh }) {
   // the server's defaults arrive with the first /api/state, so these only
@@ -27,6 +35,7 @@ export function usePreferences({ refresh }) {
   const mapTexture = ref('paper') // default on: the backend's default too
   const treeExpanded = ref(false)
   const treeCamera = ref(null)
+  const visitHistory = ref({ stems: [], cursor: 0 })
 
   // the server's preference name -> the ref it drives: hydration and the
   // toggle factory both walk this one table, so a new preference is a line
@@ -56,6 +65,7 @@ export function usePreferences({ refresh }) {
     const session = state.state ?? {}
     treeExpanded.value = !!session.tree_expanded
     treeCamera.value = session.camera ?? null
+    visitHistory.value = normalizeTrail(state.visit_history)
   }
 
   // one toggle per boolean: ask for the flip, then adopt the server's
@@ -116,6 +126,71 @@ export function usePreferences({ refresh }) {
     mapTexture.value = saved
   })
 
+  // --- the visit trail: every visited node, any view or mode ---
+  // Saves are serialized in visit order, and `flushVisitHistory` waits
+  // for them — a forest switch must not let an in-flight save land on
+  // the incoming forest. A failed save never blocks a later one or a
+  // switch.
+  let historySave = Promise.resolve()
+  const saveVisitHistory = loud(async () => {
+    const request = historySave
+      .catch(() => {})
+      .then(() => api.setVisitHistory(visitHistory.value))
+    historySave = request
+    await request
+  })
+  async function flushVisitHistory() {
+    await historySave.catch(() => {})
+  }
+
+  // a visit: the trail records it and the server remembers — on the
+  // usual events, like every other per-forest field. The same stop twice
+  // in a row is no visit: no record, no save.
+  function recordVisit(stem) {
+    const before = visitHistory.value
+    const after = pushStop(before, stem)
+    if (after === before) return
+    visitHistory.value = after
+    saveVisitHistory()
+  }
+
+  // the live check: a saved stop never outlives its note — opening a
+  // missing stem materializes it (the ghost rule), so a stop whose note
+  // was deleted or renamed elsewhere is dead, and a dead stop is pruned
+  // rather than navigated to
+  async function isLiveStop(stem) {
+    const data = await api.node(stem)
+    return !!data.exists
+  }
+
+  // one stop back or forward, skipping stops whose note is gone: a dead
+  // one is pruned and the walk continues past it
+  async function visitStep(direction) {
+    let stepped = stepTrail(visitHistory.value, direction)
+    while (stepped.moved && stepped.stem !== null && !(await isLiveStop(stepped.stem))) {
+      visitHistory.value = pruneStop(stepped.trail, stepped.stem)
+      saveVisitHistory()
+      stepped = stepTrail(visitHistory.value, direction)
+    }
+    if (!stepped.moved) return undefined
+    visitHistory.value = stepped.trail
+    saveVisitHistory()
+    return stepped.stem
+  }
+  const visitBack = () => visitStep(-1)
+  const visitForward = () => visitStep(1)
+
+  // the reopen position: the trail's current stop, pruned if its note is
+  // gone — a dead current stop is forgotten, and the caller goes home
+  async function liveVisit() {
+    const stem = currentStop(visitHistory.value)
+    if (stem === null) return null
+    if (await isLiveStop(stem)) return stem
+    visitHistory.value = pruneStop(visitHistory.value, stem)
+    saveVisitHistory()
+    return null
+  }
+
   return {
     hideArchived,
     captureTodo,
@@ -130,6 +205,12 @@ export function usePreferences({ refresh }) {
     mapTexture,
     treeExpanded,
     treeCamera,
+    visitHistory,
+    recordVisit,
+    visitBack,
+    visitForward,
+    flushVisitHistory,
+    liveVisit,
     applyState,
     toggles,
     setTreeView,

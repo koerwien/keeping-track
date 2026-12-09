@@ -12,6 +12,8 @@ vi.mock('../src/api', () => ({
     setPreference: vi.fn(async (key, active) => ({ active })),
     setTreeEmphasis: vi.fn(async (amount) => ({ amount })),
     setPinnedPositions: vi.fn(async (positions) => ({ positions })),
+    node: vi.fn(),
+    setVisitHistory: vi.fn(async () => ({})),
   },
 }))
 
@@ -208,5 +210,90 @@ describe('usePreferences tree_view and the map layout', () => {
     api.setPinnedPositions.mockRejectedValueOnce(new Error('nope'))
     await prefs.savePinnedPosition({ stem: 'a', x: 1, y: 2 }) // loud swallows
     expect(globalThis.alert).toHaveBeenCalledWith('nope')
+  })
+})
+
+describe('usePreferences visit trail', () => {
+  it('records a visit and saves it on the server', async () => {
+    const { prefs } = setUp()
+    prefs.recordVisit('Alpha')
+    await prefs.flushVisitHistory()
+    expect(api.setVisitHistory).toHaveBeenCalledWith({
+      stems: ['Alpha'],
+      cursor: 0,
+    })
+    expect(prefs.visitHistory.value).toEqual({ stems: ['Alpha'], cursor: 0 })
+  })
+
+  it('the same stop twice in a row is no visit: no record, no save', async () => {
+    const { prefs } = setUp()
+    prefs.recordVisit('Alpha')
+    await prefs.flushVisitHistory()
+    vi.mocked(api.setVisitHistory).mockClear()
+    prefs.recordVisit('Alpha') // deduped
+    await prefs.flushVisitHistory()
+    expect(api.setVisitHistory).not.toHaveBeenCalled()
+  })
+
+  it('hydrates the trail from one /api/state payload', () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha', 'Beta'], cursor: 1 } })
+    expect(prefs.visitHistory.value).toEqual({ stems: ['Alpha', 'Beta'], cursor: 1 })
+  })
+
+  it('a live current stop passes straight through', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha'], cursor: 0 } })
+    api.node.mockResolvedValueOnce({ exists: true })
+    expect(await prefs.liveVisit()).toBe('Alpha')
+  })
+
+  it('a dead current stop is pruned, not reopened', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha_ghost'], cursor: 0 } })
+    api.node.mockResolvedValueOnce({ exists: false })
+    expect(await prefs.liveVisit()).toBeNull()
+    // the dead stop is gone from the trail, and the prune is saved
+    expect(prefs.visitHistory.value).toEqual({ stems: [], cursor: 0 })
+    await prefs.flushVisitHistory()
+    expect(api.setVisitHistory).toHaveBeenCalledWith({ stems: [], cursor: 0 })
+  })
+
+  it('a home stop answers home without asking the server', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha', null], cursor: 1 } })
+    expect(await prefs.liveVisit()).toBeNull()
+    expect(api.node).not.toHaveBeenCalled()
+  })
+
+  it('back skips a dead stop and lands on the live one before it', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({
+      visit_history: { stems: ['Alpha', 'Beta_ghost', 'Gamma'], cursor: 2 },
+    })
+    api.node.mockImplementation(async (stem) => ({ stem, exists: !stem.includes('_ghost') }))
+    expect(await prefs.visitBack()).toBe('Alpha')
+    // the dead stop is pruned out of the trail
+    expect(prefs.visitHistory.value).toEqual({ stems: ['Alpha', 'Gamma'], cursor: 0 })
+  })
+
+  it('back answers nothing when there is nowhere to step', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha'], cursor: 0 } })
+    expect(await prefs.visitBack()).toBeUndefined()
+  })
+
+  it('back from a home stop lands on the node before it', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha', null], cursor: 1 } })
+    api.node.mockResolvedValueOnce({ exists: true })
+    expect(await prefs.visitBack()).toBe('Alpha')
+  })
+
+  it('back onto a home stop answers home without asking the server', async () => {
+    const { prefs } = setUp()
+    prefs.applyState({ visit_history: { stems: ['Alpha', null, 'Beta'], cursor: 2 } })
+    expect(await prefs.visitBack()).toBeNull()
+    expect(api.node).not.toHaveBeenCalled()
   })
 })

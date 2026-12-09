@@ -23,8 +23,6 @@ import FolderBrowser from './views/FolderBrowser.vue'
 import { useForestGraph } from './composables/useForestGraph'
 import { usePreferences } from './composables/usePreferences'
 import { useTreeMapActions } from './composables/useTreeMapActions'
-import { livePosition } from './position'
-
 const view = ref('home') // 'home' | 'node' | 'settings' | 'tree'
 // the one position: the classic node page's stem and the map's selected
 // card are the same stem — empty means home
@@ -60,6 +58,11 @@ const {
   mapTexture,
   treeExpanded: expanded,
   treeCamera,
+  recordVisit,
+  visitBack,
+  visitForward,
+  flushVisitHistory,
+  liveVisit,
   applyState,
   toggles,
   setTreeView,
@@ -136,7 +139,7 @@ function restoreSavedCamera() {
 // reinvented. `announce` is false on an app start: opening a fresh tab must
 // not reorganize the others.
 async function startForest(state, { announce }) {
-  const last = await livePosition(state.last_position)
+  const last = await liveVisit()
   if (treeView.value) {
     await goTree(last) // the validated position lands as the selection
     if (last && expanded.value) {
@@ -175,7 +178,7 @@ async function openStem(stem, announce = true) {
     setNode(data)
     selectedStem.value = stem
     view.value = 'node'
-    api.setState(stem).catch(() => {})
+    recordVisit(stem)
     if (announce) announceStem(stem) // every tab follows the navigation
   })
 }
@@ -190,7 +193,7 @@ async function goHome(announce = true) {
     node.value = null
     view.value = treeView.value ? 'tree' : 'home'
     await (treeView.value ? refreshForest() : refreshHome())
-    api.setState(null).catch(() => {})
+    recordVisit(null)
     if (announce) announceStem(null)
   })
 }
@@ -253,11 +256,11 @@ const collapseInTree = loud(async () => {
 })
 
 // the map's selection is the one position truth: a click-select in the
-// tree records it as last_position, so a reload lands on the same focus.
-// This watcher is the one home for the write — a collapse changes no
-// stem, so the selection stays recorded across it.
+// tree records it on the visit trail, so a reload lands on the same
+// focus. This watcher is the one home for the write — a collapse changes
+// no stem, so the selection stays recorded across it.
 watch(selectedStem, (stem) => {
-  if (view.value === 'tree') api.setState(stem).catch(() => {})
+  if (view.value === 'tree') recordVisit(stem)
 })
 
 // the node page's ↗ tree: flush, switch to the map, and open this node in
@@ -319,7 +322,27 @@ const reorderPinned = loud(async (ordered) => {
 })
 
 // --- keyboard controls: navigation when nothing is being typed ---
-// (the arrow keys are the node page's family panel — useFamilyPanel)
+// (the plain arrow keys are the node page's family panel — useFamilyPanel)
+
+// the visit trail's keys: back/forward lands the stop in the current
+// view — the map walks to it, classic opens its page, a home stop is ⌂.
+// The overlay pages keep their Escape return; the trail keys wait
+// underneath.
+async function goVisit(direction) {
+  if (view.value === 'settings' || view.value === 'info') return
+  const stem = direction < 0 ? await visitBack() : await visitForward()
+  if (stem === undefined) return
+  if (stem === null) {
+    await goHome()
+    return
+  }
+  if (view.value === 'tree') {
+    treeViewRef.value?.walkTo(stem)
+    return
+  }
+  await openStem(stem)
+}
+
 useKeyboard({
   view,
   node,
@@ -328,6 +351,8 @@ useKeyboard({
   pin: togglePin,
   toggleMode: toggleHomeMode,
   showOnMap,
+  visitBack: () => goVisit(-1),
+  visitForward: () => goVisit(1),
 })
 
 // --- the overlay pages' return path ---
@@ -421,6 +446,7 @@ async function leaveSettings() {
 // current entry is the new one.
 async function switchAndLeave(dir) {
   await flushTreeEmphasis() // a slider save must land on the forest being left
+  await flushVisitHistory() // a visit save must land on the forest being left
   await saveViewState()
   if (await switchToForest(dir)) await leaveSettings()
 }
@@ -522,7 +548,6 @@ async function refresh() {
       if (repointing.value > 0) return
       expanded.value = false // deleted elsewhere: the box closes
       node.value = null
-      api.setState(null).catch(() => {}) // and the position goes with it
       return
     }
     const data = await api.node(stem)
@@ -544,8 +569,8 @@ async function followStem(stem) {
     return
   }
   if (view.value === 'node' && node.value?.stem === stem) return
-  const target = await livePosition(stem)
-  if (target) await openStem(target)
+  const data = await api.node(stem)
+  if (data.exists) await openStem(stem)
 }
 const { connectWs, closeWs, announceStem } = useWebsocket(
   refresh,

@@ -50,8 +50,13 @@ class PreferenceBody(BaseModel):
     active: bool
 
 
+class VisitHistory(BaseModel):
+    stems: list[str | None] = []
+    cursor: int = 0
+
+
 class StateBody(BaseModel):
-    last_position: str | None = None
+    visit_history: VisitHistory | None = None
 
 
 class TreeEmphasisBody(BaseModel):
@@ -371,10 +376,13 @@ def create_app(
 
     @app.put("/api/state")
     async def put_state(body: StateBody):
-        lp = body.last_position
-        if lp is not None and not forest.valid_name(lp):
-            raise HTTPException(status_code=400, detail="invalid stem")
-        store.set_state(lp)
+        if body.visit_history is not None:
+            for stem in body.visit_history.stems:
+                if stem is not None and not forest.valid_name(stem):
+                    raise HTTPException(status_code=400, detail="invalid stem")
+            store.set_state(body.visit_history.model_dump())
+        # a PUT without a trail is a no-op — an older client's partial
+        # save must not wipe the trail
         return store.get_state()
 
     @app.put("/api/view-state")

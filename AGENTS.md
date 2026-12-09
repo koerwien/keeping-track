@@ -70,6 +70,9 @@ Single homes to extend rather than copy:
 - `NodeCard.vue` — the card, roots and subnodes alike.
 - `BrandLine.vue` — the header's brand cluster: the brand, the classic | tree switch, and the settings gear.
 - `focusOnOpen.js` — an editor's input focuses itself when it appears.
+- `visitHistory.js` — the visit trail's arithmetic: push, step, prune,
+  normalize (pure, tested); the per-forest trail state and its save live
+  in `usePreferences`.
 - `loud()` — failure alerts; `confirmDelete()` — delete confirms.
 - `tests/conftest.py` — the shared `store` fixture every store test
   builds on.

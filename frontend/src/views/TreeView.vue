@@ -604,7 +604,7 @@ function onNodeDoubleClick(n, event) {
 // --- the keyboard ---
 // The walk, the star rotation, Enter/Escape/Space — and its own window
 // listener, which ignores keys while the map is hidden.
-const { onEditorKeydown } = useTreeKeyboard({
+const { onEditorKeydown, walkTo } = useTreeKeyboard({
   visible: () => props.visible,
   expanded: () => props.expanded,
   nodes: simNodes,
@@ -678,6 +678,7 @@ onBeforeUnmount(() => {
 defineExpose({
   cameraState,
   restoreCamera: restore,
+  walkTo,
 })
 
 watch(

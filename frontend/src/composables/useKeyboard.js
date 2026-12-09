@@ -33,15 +33,39 @@ export function ownsKeys(target) {
 }
 
 // Escape maps by view: the overlay pages (settings, info) return, a node
-// goes up — regardless of the panel. The arrow keys are the family panel's
-// keys and live in NodePage, where the panel state is; this composable
-// must not handle them too — both window listeners fire on one keypress,
-// so a second handler would act on every key twice
-export function useKeyboard({ view, node, up, back, pin, toggleMode, showOnMap }) {
+// goes up — regardless of the panel. The plain arrow keys are the family
+// panel's keys and live in NodePage, where the panel state is; this
+// composable must not handle them too — both window listeners fire on
+// one keypress, so a second handler would act on every key twice. The
+// alt/⌘-arrows are the visit trail's, and the map's handler ignores
+// modified keys, so no keypress is acted on twice.
+export function useKeyboard({
+  view,
+  node,
+  up,
+  back,
+  pin,
+  toggleMode,
+  showOnMap,
+  visitBack,
+  visitForward,
+}) {
   function onKey(e) {
     // F1 types nothing, so it keeps working while an input or the prose
     // editor holds focus; `v` is a letter, so typing wins over it
     if (editableTarget(e) && e.key !== 'F1') return
+    // the visit trail's keys: alt/⌘-arrows walk it in any view — an
+    // editable keeps its native word and line jumps (the guard above)
+    if (e.key === 'ArrowLeft' && (e.altKey || e.metaKey)) {
+      e.preventDefault()
+      visitBack?.()
+      return
+    }
+    if (e.key === 'ArrowRight' && (e.altKey || e.metaKey)) {
+      e.preventDefault()
+      visitForward?.()
+      return
+    }
     // modified keys are not navigation
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Escape') {

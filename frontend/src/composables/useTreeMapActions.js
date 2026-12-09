@@ -78,7 +78,6 @@ export function useTreeMapActions({
       else {
         expanded.value = false // the box closes with the vanished stem
         node.value = null
-        api.setState(null).catch(() => {})
       }
     } finally {
       repointing.value -= 1
@@ -102,7 +101,6 @@ export function useTreeMapActions({
       if (selectedAfter) selectedStem.value = selectedAfter
       if (!boxAfter || dirty.value) return
       setNode(await api.node(boxAfter))
-      api.setState(boxAfter).catch(() => {})
     } finally {
       repointing.value -= 1
     }
@@ -123,10 +121,7 @@ export function useTreeMapActions({
     if (restoreStem) {
       try {
         setNode(await api.node(restoreStem))
-        api.setState(restoreStem).catch(() => {})
       } catch {}
-    } else {
-      api.setState(null).catch(() => {})
     }
     target.onDeleted?.() // tree selection follows to the parent
   })

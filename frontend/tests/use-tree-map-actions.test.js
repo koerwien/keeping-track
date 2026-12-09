@@ -15,7 +15,6 @@ vi.mock('../src/api', () => ({
     move: vi.fn(),
     rename: vi.fn(),
     remove: vi.fn(),
-    setState: vi.fn(),
   },
 }))
 
@@ -63,7 +62,6 @@ beforeEach(() => {
   api.move.mockImplementation(async () => ({ stem: 'Omega_Beta' }))
   api.rename.mockImplementation(async () => ({ stem: 'Alfa' }))
   api.remove.mockImplementation(async () => null)
-  api.setState.mockImplementation(async () => ({}))
   archiveDoneChildren.mockImplementation(async () => [])
   deleteArchivedChildren.mockImplementation(async () => 0)
   globalThis.alert = vi.fn()
@@ -114,7 +112,6 @@ describe('useTreeMapActions and the open box', () => {
     const { actions, node } = setUp({ node: { stem: 'Alpha' } })
     await actions.renameTreeNode({ stem: 'Alpha', name: 'Alfa' })
     expect(node.value.stem).toBe('Alfa')
-    expect(api.setState).toHaveBeenCalledWith('Alfa')
   })
 
   it('follows a descendant even when a further node is open', async () => {
@@ -127,7 +124,6 @@ describe('useTreeMapActions and the open box', () => {
     const { actions, node } = setUp({ node: { stem: 'Alpha', prose: 'edited' }, dirty: true })
     await actions.renameTreeNode({ stem: 'Alpha', name: 'Alfa' })
     expect(node.value.prose).toBe('edited') // not re-read from the server
-    expect(api.setState).not.toHaveBeenCalled()
   })
 
   it('leaves an unrelated open box alone across a rename', async () => {
@@ -140,14 +136,12 @@ describe('useTreeMapActions and the open box', () => {
     const { actions, node } = setUp({ node: { stem: 'Alpha' } })
     await actions.delTreeNode({ stem: 'Alpha', name: 'Alpha' })
     expect(node.value).toBeNull()
-    expect(api.setState).toHaveBeenCalledWith(null)
   })
 
   it('keeps an unrelated open box across a delete', async () => {
     const { actions, node } = setUp({ node: { stem: 'Omega' } })
     await actions.delTreeNode({ stem: 'Alpha', name: 'Alpha' })
     expect(node.value.stem).toBe('Omega')
-    expect(api.setState).toHaveBeenCalledWith('Omega')
   })
 
   it('does nothing when the delete is declined', async () => {

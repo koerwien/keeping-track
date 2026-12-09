@@ -7,6 +7,50 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**138. The trail survives the old tabs; dead follows reach rename**
+The browser verification emptied the trail on every action. Instrumenting
+the PUTs (page-side monkey-patch, then a server-side `set_state` stack
+trace) split the writers in two: the page's own saves were all correct,
+and the wipe came from **other open tabs running the previous bundle** —
+their `api.setState(null)` writes hit the new `/api/state`, whose
+`StateBody` defaults a missing `visit_history` to `None`, and
+`set_state(None)` cleared the trail. Two rules it earned:
+
+- **A partial write never destroys data.** The endpoint now treats a PUT
+  without a trail as a no-op (`0`-shaped saves from older clients change
+  nothing); `set_state` guards `None` too. `test_trail_less_put_is_a_no_op`
+  pins it.
+- **A deduped visit saves nothing.** `recordVisit` skipped no save when
+  `pushStop` deduped, so every action PUT the unchanged trail — the load
+  alone saved an empty one. The push is the test: the same stop twice in
+  a row is no record and no save.
+
+The rename also now follows the trail (`_follow_last_position` shared by
+move and rename) — a pre-existing gap: a renamed open box used to leave
+the saved position stale. Backend 273 passing (the 6 platform failures
+pre-date the feature), frontend 236; `tests/debug-visit.cjs` driven the
+whole way and removed when it verified.
+
+**137. The visit trail replaces last_position** (this session, ongoing)
+Every visited node — any view or mode — is a stop on a per-forest trail
+in settings.json: `visit_history: {stems, cursor}`, the cursor on the
+current stop. Alt/⌘+←/→ walk it back/forward from the app-global
+keyboard (`useKeyboard` — editables keep their native word and line
+jumps; the map's handler ignores modified keys, so no double-handling);
+the trail replaces the flat `last_position`, migrated on first read.
+⌂ records a home stop (`null`), chosen over leaving the trail alone: a
+reload after ⌂ still lands on home, and back can step out of it again.
+Homes: pure arithmetic in `src/visitHistory.js` (push, step, prune,
+normalize — 15 pins), the per-forest state + serialized saves in
+`usePreferences` (`recordVisit`, `visitBack`, `visitForward`, `liveVisit`,
+`flushVisitHistory`), dead-stop pruning on the live check (a stop whose
+note is gone is pruned as the walk passes, never navigated to), and
+`walkTo` exposed from the map so a trail step lands through the same
+home the arrow keys walk. The obsolete `src/position.js` is deleted —
+`liveVisit` is its one replacement. The write sites are the existing
+ones: the tree selection watcher (one home for the write) and `openStem`;
+`followStem` inlines the live check it used to borrow.
+
 **136. What the force-layout session taught**
 The session carried the map's settle from "some ticks and a hope" to one
 bounded cold-start pass and one gentle drain (`7b1a2da..65dc66a`, entries

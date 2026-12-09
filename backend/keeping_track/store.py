@@ -660,15 +660,28 @@ class Store(ForestState, ForestLocations):
         return new_stem
 
     def _follow_last_position(self, old_stem: str, new_stem: str) -> None:
-        """If the saved last position lived in the moved subtree, follow it —
-        a stale stem would materialize as a stray on the next open."""
-        last = self.get_state().get("last_position")
-        if last:
-            old_lineage = forest.parse(old_stem)
-            last_lineage = forest.parse(last)
-            if last_lineage[: len(old_lineage)] == old_lineage:
-                rest = last_lineage[len(old_lineage):]
-                self.set_state(forest.build(forest.parse(new_stem) + rest))
+        """If a saved stop lived in the moved subtree, follow it — a stale
+        stem would materialize as a stray on the next open. Every stop in
+        the trail is followed, not just the current one."""
+        history = self.get_state().get("visit_history") or {}
+        stems = history.get("stems") or []
+        if not stems:
+            return
+        old_lineage = forest.parse(old_stem)
+        followed = False
+        followed_stems = []
+        for last in stems:
+            if last:
+                lineage = forest.parse(last)
+                if lineage[: len(old_lineage)] == old_lineage:
+                    followed_stems.append(
+                        forest.build(forest.parse(new_stem) + lineage[len(old_lineage):])
+                    )
+                    followed = True
+                    continue
+            followed_stems.append(last)
+        if followed:
+            self.set_state({"stems": followed_stems, "cursor": history.get("cursor", 0)})
 
     def rename(self, stem: str, new_name: str) -> str:
         """Rename a node in place. Filenames carry the lineage, so a rename
@@ -695,6 +708,7 @@ class Store(ForestState, ForestLocations):
             status, prose = forest.split_content(self.read_raw(parent))
             prose = forest.replace_dash_line(prose, path[-1], final_name)
             self.write_raw(parent, forest.join_content(status, prose))
+        self._follow_last_position(stem, new_stem)
         return new_stem
 
     def _cascade_rename_files(self, old_stem: str, new_stem: str) -> None:

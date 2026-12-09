@@ -80,7 +80,15 @@ class ForestState:
             )
             last = state.pop("last_position", None)
             state["current"] = nodes_dir
-            state["forests"] = [{"nodes_dir": nodes_dir, "last_position": last}]
+            state["forests"] = [
+                {
+                    "nodes_dir": nodes_dir,
+                    "visit_history": {
+                        "stems": [last] if last else [],
+                        "cursor": 0,
+                    },
+                }
+            ]
             self._write_state(state)
         # one-time rename: a per-forest `pinned_stems` list is the starred
         # stems; read it forward so existing stars are not lost
@@ -94,6 +102,17 @@ class ForestState:
                     legacy = entry.pop("pinned_stems")
                     if "starred_stems" not in entry:
                         entry["starred_stems"] = legacy
+                    migrated = True
+                # one-time rename: a per-forest `last_position` becomes the
+                # visit trail — a stop list with a cursor on the current
+                # stop, seeded from the position it replaces
+                if "last_position" in entry:
+                    legacy = entry.pop("last_position")
+                    if "visit_history" not in entry:
+                        entry["visit_history"] = {
+                            "stems": [legacy] if legacy else [],
+                            "cursor": 0,
+                        }
                     migrated = True
             if migrated:
                 self._write_state(state)
@@ -126,18 +145,21 @@ class ForestState:
                 # keep the spelling the user picked: settings.json travels
                 # between WSL and Windows, where either spelling is useful
                 return forests, f
-        entry = {"nodes_dir": current, "last_position": None}
+        entry = {
+            "nodes_dir": current,
+            "visit_history": {"stems": [], "cursor": 0},
+        }
         return forests + [entry], entry
 
     def get_state(self) -> dict:
-        """The API's view: the current forest's path and last position,
+        """The API's view: the current forest's path and visit trail,
         plus the list of every forest ever chosen, and its per-forest
         preferences."""
         state = self._read_state()
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
         return {
-            "last_position": entry.get("last_position"),
+            "visit_history": self._visit_history(entry),
             "nodes_dir": current,
             "forests": forests,
             # the remote is a local setting: the forest's git repo holds the
@@ -163,16 +185,34 @@ class ForestState:
             },
         }
 
-    def set_state(self, last_position: str | None) -> None:
-        """Record the last position — for the CURRENT forest only. Every
-        forest in the list carries its own."""
+    def set_state(self, visit_history: dict) -> None:
+        """Record the visit trail — for the CURRENT forest only. Every
+        forest in the list carries its own. A trail-less write (an older
+        client's partial save) is a no-op, never a wipe."""
+        if visit_history is None:
+            return
         state = self._read_state()
         current = self._current(state)
         forests, entry = self._ensure_entry(state.get("forests", []), current)
-        entry["last_position"] = last_position
+        entry["visit_history"] = visit_history
         state["current"] = current
         state["forests"] = forests
         self._write_state(state)
+
+    def _visit_history(self, entry: dict) -> dict:
+        """The trail as stored: strings and home stops (None) only, the
+        cursor clamped to the list."""
+        history = entry.get("visit_history")
+        stems = history.get("stems") if isinstance(history, dict) else None
+        if not isinstance(stems, list):
+            stems = []
+        stems = [s if isinstance(s, str) else None for s in stems]
+        try:
+            cursor = int(history.get("cursor", 0)) if isinstance(history, dict) else 0
+        except (TypeError, ValueError):
+            cursor = 0
+        cursor = min(max(cursor, 0), max(len(stems) - 1, 0))
+        return {"stems": stems, "cursor": cursor}
 
     def set_tree_emphasis(self, amount: float) -> float:
         """Persist the tree map's focus strength for this forest. The

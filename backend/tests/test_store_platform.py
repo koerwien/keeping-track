@@ -31,19 +31,25 @@ def test_wsl_unc_entry_is_adopted_when_chosen(store):
             {
                 "current": str(store.nodes),
                 "forests": [
-                    {"nodes_dir": str(store.nodes), "last_position": None},
-                    {"nodes_dir": unc, "last_position": "saved-there"},
+                    {
+                        "nodes_dir": str(store.nodes),
+                        "visit_history": {"stems": [], "cursor": 0},
+                    },
+                    {
+                        "nodes_dir": unc,
+                        "visit_history": {"stems": ["saved-there"], "cursor": 0},
+                    },
                 ],
             }
         )
     )
     assert store.set_nodes_dir(unc) == str(target)
     state = store.get_state()
-    # the same folder, not a second entry — and its position came along
+    # the same folder, not a second entry — and its trail came along
     assert len(state["forests"]) == 2
     chosen = next(f for f in state["forests"] if f["nodes_dir"] == unc)
-    assert chosen["last_position"] == "saved-there"
-    assert state["last_position"] == "saved-there"
+    assert chosen["visit_history"] == {"stems": ["saved-there"], "cursor": 0}
+    assert state["visit_history"] == {"stems": ["saved-there"], "cursor": 0}
     # the spelling stays usable on both sides of the WSL boundary
     assert state["nodes_dir"] == unc
 

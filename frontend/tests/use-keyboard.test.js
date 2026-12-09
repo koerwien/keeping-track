@@ -99,6 +99,53 @@ describe('classic | tree hotkeys', () => {
   })
 })
 
+describe('the visit trail keys: alt/⌘-arrows', () => {
+  it.each([
+    ['ArrowLeft', 'altKey', 'visitBack'],
+    ['ArrowRight', 'altKey', 'visitForward'],
+    ['ArrowLeft', 'metaKey', 'visitBack'],
+    ['ArrowRight', 'metaKey', 'visitForward'],
+  ])('%s with %s calls %s', (key, modifier, action) => {
+    const calls = { visitBack: vi.fn(), visitForward: vi.fn() }
+    const { keyboard } = setup(calls)
+    const event = keydown(key, { [modifier]: true })
+
+    keyboard.onKey(event)
+
+    expect(calls[action]).toHaveBeenCalledTimes(1)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  it('an editable keeps its native alt/⌘-arrow word and line jumps', () => {
+    const calls = { visitBack: vi.fn(), visitForward: vi.fn() }
+    const { keyboard } = setup(calls)
+
+    keyboard.onKey(keydown('ArrowLeft', { altKey: true, target: { tagName: 'INPUT' } }))
+    keyboard.onKey(keydown('ArrowRight', { metaKey: true, target: { tagName: 'TEXTAREA' } }))
+
+    expect(calls.visitBack).not.toHaveBeenCalled()
+    expect(calls.visitForward).not.toHaveBeenCalled()
+  })
+
+  it('plain arrows are not the trail — the family panel keeps them', () => {
+    const visitBack = vi.fn()
+    const visitForward = vi.fn()
+    const { keyboard } = setup({ visitBack, visitForward })
+
+    keyboard.onKey(keydown('ArrowLeft'))
+    keyboard.onKey(keydown('ArrowRight'))
+
+    expect(visitBack).not.toHaveBeenCalled()
+    expect(visitForward).not.toHaveBeenCalled()
+  })
+
+  it('unhandled trail keys are a no-op, not a crash', () => {
+    const { keyboard } = setup() // no visitBack/visitForward passed
+
+    expect(() => keyboard.onKey(keydown('ArrowLeft', { altKey: true }))).not.toThrow()
+  })
+})
+
 describe('the guard chain keeps serving the older keys', () => {
   it('Escape goes up from a node', () => {
     const up = vi.fn()

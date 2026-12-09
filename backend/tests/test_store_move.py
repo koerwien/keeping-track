@@ -113,9 +113,27 @@ def test_move_follows_last_position(store):
     store.resolve("root_kid")
     store.resolve("root_kid_grand")
     store.capture(None, "other")
-    store.set_state("root_kid_grand")
+    store.set_state({"stems": ["root_kid_grand"], "cursor": 0})
     store.move("root_kid", "other")
-    assert store.get_state()["last_position"] == "other_kid_grand"
+    assert store.get_state()["visit_history"] == {
+        "stems": ["other_kid_grand"],
+        "cursor": 0,
+    }
+
+
+def test_move_follows_every_trail_stop_in_the_subtree(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.capture(None, "other")
+    store.set_state({"stems": ["root", "root_kid", None], "cursor": 2})
+    store.move("root", "other")
+    # every stop in the moved subtree follows — the moved node keeps its
+    # name under the new parent — home stops and the cursor ride along
+    assert store.get_state()["visit_history"] == {
+        "stems": ["other_root", "other_root_kid", None],
+        "cursor": 2,
+    }
 
 
 def test_move_a_ghost_under_another_parent(store):

@@ -200,5 +200,8 @@ export function useTreeKeyboard({
   onMounted(() => window.addEventListener('keydown', onKey))
   onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-  return { onEditorKeydown, onKey }
+  // the walk's move, named for callers outside the map's keys: the visit
+  // trail's back/forward lands a stop on the map through the same home
+  // the arrow keys walk through
+  return { onEditorKeydown, onKey, walkTo: moveTo }
 }

@@ -503,13 +503,27 @@ def test_browse_rejects_non_directories(client):
 
 def test_state_round_trip(client):
     state = client.get("/api/state").json()
-    assert state["last_position"] is None
+    assert state["visit_history"] == {"stems": [], "cursor": 0}
     assert state["nodes_dir"]
     assert state["forests"] == [
-        {"nodes_dir": state["nodes_dir"], "last_position": None}
+        {
+            "nodes_dir": state["nodes_dir"],
+            "visit_history": {"stems": [], "cursor": 0},
+        }
     ]
-    client.put("/api/state", json={"last_position": "abc"})
-    assert client.get("/api/state").json()["last_position"] == "abc"
+    trail = {"stems": ["abc", None], "cursor": 1}
+    client.put("/api/state", json={"visit_history": trail})
+    assert client.get("/api/state").json()["visit_history"] == trail
+
+
+def test_trail_less_put_is_a_no_op(client):
+    # an older client's partial save ({last_position: ...} shape) must not
+    # wipe the trail: a PUT without visit_history changes nothing
+    trail = {"stems": ["abc", None], "cursor": 1}
+    client.put("/api/state", json={"visit_history": trail})
+    client.put("/api/state", json={"last_position": None})
+    client.put("/api/state", json={})
+    assert client.get("/api/state").json()["visit_history"] == trail
 
 
 def test_promote_orphan_endpoint(client):
@@ -526,23 +540,51 @@ def test_promote_orphan_endpoint(client):
 
 def test_forests_list_tracks_every_choice(client):
     client.post("/api/nodes-dir", json={"dir": "forest-one"})
-    client.put("/api/state", json={"last_position": "stem-one"})
+    trail = {"stems": ["stem-one"], "cursor": 0}
+    client.put("/api/state", json={"visit_history": trail})
     client.post("/api/nodes-dir", json={"dir": "forest-two"})
     state = client.get("/api/state").json()
-    # the current forest is the last one chosen, fresh and positionless
+    # the current forest is the last one chosen, fresh and trail-less
     assert state["nodes_dir"].endswith("forest-two")
-    assert state["last_position"] is None
-    # ... while the first chosen forest keeps its own position
+    assert state["visit_history"] == {"stems": [], "cursor": 0}
+    # ... while the first chosen forest keeps its own trail
     first = next(f for f in state["forests"] if f["nodes_dir"].endswith("forest-one"))
-    assert first["last_position"] == "stem-one"
-    # switching back to it restores that position
+    assert first["visit_history"] == trail
+    # switching back to it restores that trail
     client.post("/api/nodes-dir", json={"dir": "forest-one"})
     state = client.get("/api/state").json()
-    assert state["last_position"] == "stem-one"
+    assert state["visit_history"] == trail
     # the list holds every forest exactly once
     ends = [f["nodes_dir"].rsplit("/", 1)[-1] for f in state["forests"]]
     assert ends.count("forest-one") == 1
     assert ends.count("forest-two") == 1
+
+
+def test_visit_history_migrates_last_position(tmp_path):
+    # a settings file from before the trail: its last_position becomes the
+    # trail's first stop, and the flat key is gone after the read
+    import json as jsonlib
+    from pathlib import Path
+
+    from keeping_track.store import Store
+
+    settings_path = tmp_path / "settings.json"
+    settings_path.write_text(
+        jsonlib.dumps(
+            {
+                "current": str(tmp_path / "nodes"),
+                "forests": [
+                    {"nodes_dir": str(tmp_path / "nodes"), "last_position": "old-stem"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    store = Store(tmp_path / "nodes", settings_file=settings_path)
+    assert store.get_state()["visit_history"] == {"stems": ["old-stem"], "cursor": 0}
+    raw = jsonlib.loads(settings_path.read_text(encoding="utf-8"))
+    assert "last_position" not in raw["forests"][0]
+    assert raw["forests"][0]["visit_history"] == {"stems": ["old-stem"], "cursor": 0}
 
 
 def test_open_dir_endpoint(client, monkeypatch):
@@ -690,8 +732,8 @@ def test_view_state_persists(client):
         "camera": {"x": 10.0, "y": -20.0, "k": 0.75},
     }
     assert client.get("/api/state").json()["state"] == r.json()["state"]
-    # it is app state: a last_position write does not clear it
-    client.put("/api/state", json={"last_position": None})
+    # it is app state: a visit-trail write does not clear it
+    client.put("/api/state", json={"visit_history": {"stems": [], "cursor": 0}})
     assert client.get("/api/state").json()["state"] == r.json()["state"]
     # a malformed camera arrives as no camera, never a broken map
     r = client.put(
@@ -712,8 +754,8 @@ def test_pinned_positions_persist(client):
     assert client.get("/api/state").json()["pinned_positions"] == {
         "root": {"x": 12.5, "y": -4.0}
     }
-    # it is app state: a last_position write does not clear it
-    client.put("/api/state", json={"last_position": None})
+    # it is app state: a visit-trail write does not clear it
+    client.put("/api/state", json={"visit_history": {"stems": [], "cursor": 0}})
     assert client.get("/api/state").json()["pinned_positions"] == {
         "root": {"x": 12.5, "y": -4.0}
     }
