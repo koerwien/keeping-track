@@ -20,6 +20,13 @@ const EDGE_PAN_SPEED = 14
 // while the links stretch.
 const DRAG_ALPHA = 0.6
 
+// The layout wakes only once the drag has travelled this far: below it
+// the pinned card follows the pointer while the map holds still, so
+// starting to drag does nothing to the whole layout. A grab also freezes
+// the card's own tree's separation and charge, which only matters once
+// the card is genuinely on its way somewhere.
+const DRAG_TRAVEL = 40
+
 export function useTreeDrag({
   surface,
   camera,
@@ -76,6 +83,7 @@ export function useTreeDrag({
       last: { x: event.clientX, y: event.clientY },
       startWorld: null,
       moved: false,
+      woke: false,
       base: null,
     }
   }
@@ -179,6 +187,7 @@ export function useTreeDrag({
     if (dx || dy) {
       pan(dx, dy)
       placeDraggedAt(point) // the card stays under the pointer as the map moves
+      wakeOnTravel() // the pan can carry the card past the travel threshold
       if (reparentActive.value) updateReparentTarget(point, true)
     }
     edgePanRaf = requestAnimationFrame(edgePanStep)
@@ -198,9 +207,9 @@ export function useTreeDrag({
     stopEdgePan()
   }
 
-  // The first movement past the slop promotes the press to a drag: pin the
-  // card under the pointer; a plain drag warms the sim so its neighbours
-  // make room, a re-parent drag freezes the layout instead.
+  // The first movement past the slop promotes the press to a drag: pin
+  // the card under the pointer. The layout stays frozen until the drag
+  // has travelled (wakeOnTravel); a re-parent drag freezes it instead.
   function moveNodeDrag(event) {
     const now = { x: event.clientX, y: event.clientY }
     if (!nodeDrag.moved) {
@@ -213,12 +222,24 @@ export function useTreeDrag({
       nodeDrag.card.setPointerCapture?.(event.pointerId)
       draggingStem.value = nodeDrag.node.stem
       stopCameraGlide() // the camera must not glide under the finger
-      getSim()?.alphaTarget(DRAG_ALPHA).restart()
       startEdgePan()
     }
     nodeDrag.last = now
     placeDraggedAt(now)
+    wakeOnTravel()
     updateReparentTarget(now, event.ctrlKey || event.metaKey)
+  }
+
+  // waking the layout: only a drag that has travelled far enough that its
+  // neighbours must make room — a small grab holds the map still. A
+  // re-parent drag keeps the map frozen, so a target cannot drift away.
+  function wakeOnTravel() {
+    if (!nodeDrag?.moved || nodeDrag.woke || reparentActive.value) return
+    const n = nodeDrag.node
+    const travel = Math.hypot(n.fx - nodeDrag.base.x, n.fy - nodeDrag.base.y)
+    if (travel < DRAG_TRAVEL) return
+    nodeDrag.woke = true
+    getSim()?.alphaTarget(DRAG_ALPHA).restart()
   }
 
   function endNodeDrag(event, cancelled = false) {

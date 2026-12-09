@@ -199,10 +199,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 - A rename that cascades changes stems; those branches respawn near
   their parent rather than staying put. Accepted cost.
 - **Dragging is placement, unless Ctrl/⌘ says otherwise.** A plain card
-  drag can be pulled anywhere on the map: it follows the pointer and the
-  simulation warms hot (`alphaTarget` 0.6) so the link chain keeps up
-  with the pointer — the kin travel with the carried card instead of
-  trailing behind it while the links stretch. On release it rejoins
+  drag can be pulled anywhere on the map: it follows the pointer, and
+  the layout wakes only once the drag has travelled (40 px) — below that
+  the map holds still, so starting to drag does nothing to the whole
+  layout. Once awake the simulation runs hot (`alphaTarget` 0.6) so the
+  link chain keeps up with the pointer — the kin travel with the carried
+  card instead of trailing behind it while the links stretch. On release
+  it rejoins
   the forces by default; the per-forest **`pin_dragged_nodes`**
   preference keeps it exactly where it was dropped, saving the spot in
   per-forest `pinned_positions`; saved spots are restored while the

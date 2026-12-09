@@ -7,10 +7,16 @@
 // as cards, the rest of the forest as bubbles).
 
 import { ref } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, beforeEach } from 'vitest'
 import { useTreeSimulation } from '../src/composables/useTreeSimulation'
+import { useTreeDrag } from '../src/composables/useTreeDrag'
 import { graphDistances, revealFor } from '../src/graph/proximity'
 import { collisionRadius, COLLAPSED_SIZE, linkDistance } from '../src/graph/layout'
+
+beforeEach(() => {
+  globalThis.requestAnimationFrame = () => 1
+  globalThis.cancelAnimationFrame = () => {}
+})
 
 // The regime's stops, mirrored from the view: the bubble stop (0.75) keeps
 // the selected node's kin as cards and everything else as bubbles.
@@ -110,6 +116,61 @@ function drag({ nodes, simulation, draggingStem, stop }) {
 }
 
 describe('dragging a bubble across trees', () => {
+  it('holds the whole layout still while a drag has barely travelled', () => {
+    const { nodes, simulation, draggingStem } = makeLayout()
+    // the gesture machine over the real simulation; restart is stubbed so
+    // the wake is observed without d3's background timer
+    const restarts = []
+    const sim = simulation.getSim()
+    const drag = useTreeDrag({
+      surface: ref(null),
+      camera: ref({ x: 0, y: 0, k: 1 }),
+      simNodes: nodes,
+      getSim: () => sim,
+      pan: () => {},
+      stopCameraGlide: () => {},
+      isRenaming: () => false,
+      isPinned: () => false,
+      reduceMotion: false,
+      onReparent: () => {},
+      onPlace: () => {},
+      onBackgroundClick: () => {},
+    })
+    const realRestart = sim.restart.bind(sim)
+    sim.restart = () => restarts.push(1)
+
+    const grabbed = at(nodes, 'Fokus_ai_dapt')
+    const before = nodes.map((n) => ({ stem: n.stem, x: n.x, y: n.y }))
+    const card = { dataset: { stem: grabbed.stem }, setPointerCapture: () => {} }
+    const press = {
+      button: 0,
+      pointerId: 1,
+      clientX: 0,
+      clientY: 0,
+      target: { closest: (sel) => (sel.includes('tree-bubble') ? card : null) },
+    }
+    drag.onPointerDown(press)
+    // a few pixels: past the click slop, well under the travel threshold
+    drag.onPointerMove({ pointerId: 1, clientX: 10, clientY: 0 })
+    expect(restarts).toEqual([]) // the layout never woke — no frames to take
+
+    // only the grabbed card moved; every other node stands exactly where
+    // it stood, so starting to drag does nothing to the whole layout
+    for (const n of nodes) {
+      if (n === grabbed) continue
+      const was = before.find((b) => b.stem === n.stem)
+      expect(n.x).toBe(was.x)
+      expect(n.y).toBe(was.y)
+    }
+
+    // travelling further wakes the layout: the neighbours make room
+    drag.onPointerMove({ pointerId: 1, clientX: 60, clientY: 0 })
+    expect(restarts.length).toBe(1)
+    realRestart()
+    draggingStem.value = null
+    sim.alphaTarget(0).stop()
+  })
+
   it('keeps the dragged bubble\'s tree from sliding away', () => {
     const { nodes, simulation, draggingStem } = makeLayout()
     const target = at(nodes, 'mytest')
