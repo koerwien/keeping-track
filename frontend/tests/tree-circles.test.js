@@ -68,4 +68,20 @@ describe('forceTreeCircles', () => {
     expect(a.vx !== 0 || a.vy !== 0).toBe(true)
     expect(Math.hypot(a.vx + b.vx, a.vy + b.vy)).toBeCloseTo(0)
   })
+
+  it('lifts a carried node out of its tree\'s spread', () => {
+    // with the bubble part of the spread, tree a reaches tree b and pushes;
+    // carried away, the bubble claims no space and the trees hold still
+    const nodes = [at('a', 0), at('a_x', 150), at('b', 200)]
+    run(nodes, { bubbleOf: (d) => d.stem === 'a_x' })
+    expect(nodes[0].vx).not.toBe(0)
+    const carried = [at('a', 0), at('a_x', 150), at('b', 200)]
+    run(carried, {
+      bubbleOf: (d) => d.stem === 'a_x',
+      carryOf: (d) => d.stem === 'a_x',
+    })
+    expect(carried[0].vx).toBe(0)
+    expect(carried[2].vx).toBe(0)
+    expect(carried[1].vx).toBe(0) // the carried node answers to the hand
+  })
 })

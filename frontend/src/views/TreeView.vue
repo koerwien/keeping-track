@@ -271,6 +271,10 @@ const simulation = useTreeSimulation({
   },
   onLayoutSettled: () => endFollow(),
   revealOf: revealOfStem,
+  // the bubble a drag carries is in transit (the forces read this per
+  // tick): its tree's circle neither chases it nor flees it while it
+  // travels between trees
+  draggedStem: () => draggingStem.value,
 })
 
 // the layout regime follows the committed emphasis and the selection: a

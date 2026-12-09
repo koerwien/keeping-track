@@ -179,8 +179,14 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   to its live spread — centroid plus farthest node — and two trees whose
   circles come closer than a 140 px margin push apart, every member
   sharing the push, so a small tree holds its own space. The per-node
-  count would leave it overpowered by a big tree's pair mass, drifting
-  into its neighbours. Kin stays in one tree, so no cross-tree pair is
+  count would leave it overpowered by a big tree's pair mass and drifting
+  into its neighbours. **A carried node — the one a drag holds — is in
+  transit**: it counts toward no tree's spread and receives no tree's
+  push, so dragging a bubble towards another tree neither inflates its
+  own tree's circle into the target nor shoves the tree away from it
+  (the tree holds its ground; the kin still follow the stiff link, and
+  the dropped node rejoins the layout). Kin stays in one tree, so no
+  cross-tree pair is
   ever both card and ball: exactly one mechanism fires on a pair. The
   cross-tree charge is pair-weighed in both regimes: same-tree pairs at
   full strength, cross-tree pairs by the endpoints' shares. The roots (a

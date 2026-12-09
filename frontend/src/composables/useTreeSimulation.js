@@ -44,6 +44,7 @@ export function useTreeSimulation({
   onFirstLayout,
   onLayoutSettled,
   revealOf,
+  draggedStem = () => null,
 }) {
   let sim = null
   // the nodes the simulation currently runs over: the whole forest at the
@@ -178,7 +179,12 @@ export function useTreeSimulation({
       .force('trees', forceTreeRepel(rootOf, { cardOf: (d) => revealOf(d.stem) === 'card' }))
       .force(
         'treeCircles',
-        forceTreeCircles(rootOf, { bubbleOf: (d) => revealOf(d.stem) === 'bubble' }),
+        forceTreeCircles(rootOf, {
+          bubbleOf: (d) => revealOf(d.stem) === 'bubble',
+          // the bubble a drag carries is in transit: its tree's circle
+          // neither chases it towards the target tree nor flees it
+          carryOf: (d) => draggedStem() === d.stem,
+        }),
       )
       .on('end', settled)
       .stop()

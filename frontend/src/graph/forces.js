@@ -60,9 +60,12 @@ export function forceTreeRepel(rootOf, { strength = 4, radius = 2000, cardOf = n
 // holds its own space instead of bunching against its neighbours. A
 // `bubbleOf` accessor gates the force to regimes that have them: whole-tree
 // circles would reshape the card layout the per-node repel already sizes.
+// A `carryOf` accessor lifts a carried node — the one a drag holds — out of
+// its tree's spread: the bubble is in transit, so its tree's circle neither
+// chases it towards the target tree nor shoves the tree away from it.
 export function forceTreeCircles(
   rootOf,
-  { strength = 0.4, margin = 140, bubbleOf = () => false } = {},
+  { strength = 0.4, margin = 140, bubbleOf = () => false, carryOf = () => false } = {},
 ) {
   let nodes = []
   let trees = new Map()
@@ -76,8 +79,13 @@ export function forceTreeCircles(
       t.n = 0
       t.r = 0
       t.bubbles = false
+      t.carried = 0
     }
     for (let i = 0; i < nodes.length; i++) {
+      if (carryOf(nodes[i])) {
+        memberships[i].carried += 1
+        continue
+      }
       const t = memberships[i]
       t.x += nodes[i].x
       t.y += nodes[i].y
@@ -85,11 +93,14 @@ export function forceTreeCircles(
       if (bubbleOf(nodes[i])) t.bubbles = true
     }
     for (const t of live) {
+      if (!t.n) continue // every member carried: the tree is in transit
       t.x /= t.n
       t.y /= t.n
     }
     for (let i = 0; i < nodes.length; i++) {
+      if (carryOf(nodes[i])) continue
       const t = memberships[i]
+      if (!t.n) continue
       const d = Math.hypot(nodes[i].x - t.x, nodes[i].y - t.y)
       if (d > t.r) t.r = d
     }
@@ -97,6 +108,7 @@ export function forceTreeCircles(
       const a = live[i]
       for (let j = i + 1; j < live.length; j++) {
         const b = live[j]
+        if (!a.n || !b.n) continue // a wholly carried tree holds no space
         if (!a.bubbles && !b.bubbles) continue
         let dx = b.x - a.x
         let dy = b.y - a.y
@@ -114,10 +126,12 @@ export function forceTreeCircles(
         const ux = dx / d
         const uy = dy / d
         for (const node of a.members) {
+          if (carryOf(node)) continue // a carried node answers to the hand
           node.vx -= ux * push
           node.vy -= uy * push
         }
         for (const node of b.members) {
+          if (carryOf(node)) continue
           node.vx += ux * push
           node.vy += uy * push
         }
