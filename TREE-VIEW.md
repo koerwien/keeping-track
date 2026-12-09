@@ -201,8 +201,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   regime whose signature — the reveals — did change still lands (animated
   at fixed heat), and a membership change without a signature change
   keeps the stock reheat. The landing advances several ticks per frame —
-  time-boxed, so a big re-formation's crowded intermediate states pass in
-  about a second instead of five.
+  time-boxed, and in two phases: fixed heat until the journey's budget is
+  spent, then the decay into the balance. **The decay is the
+  convergence** — the constant-heat phase jostles (the collision and the
+  link stalemate leave boxes overlapped, and more ticks never resolve
+  them), the weakening forces settle them cleanly apart — so a big
+  re-formation's crowded intermediate states pass in about a second
+  instead of five, and the settled layout has none.
   **Seeds spread big families.** A child seeds fanned around its parent,
   and the ring widens with the number of pending siblings — wide enough
   that the family's collision circles fit around the parent. A family
@@ -366,7 +371,10 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
 - **Labels are the legibility risk:** collision is sized to the rendered
   box, not the dot, so long names do not overlap. The depth band (above)
   is the guidance that keeps deep forests from hairballing; it still
-  leaves x to the simulation.
+  leaves x to the simulation. The band's vertical rhythm is at least one
+  collision diameter (220 px for collapsed cards) — tighter, and the
+  bands force adjacent levels' cards closer than their circles allow and
+  the equilibrium itself settles overlapped.
 
 ## 5. Pan and zoom
 

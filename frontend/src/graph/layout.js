@@ -13,8 +13,11 @@ const CHILD_RADIUS = 60 // a child starts about this far from its parent
 // min-height the card never goes under).
 export const COLLAPSED_SIZE = { w: 190, h: 48 }
 export const EXPANDED_SIZE = { w: 340, h: 270 }
-// one tree level's vertical distance in the map's depth bands
-export const DEPTH_GAP = 150
+// one tree level's vertical distance in the map's depth bands: at least
+// one collision diameter (2 x (max(190, 48) / 2 + 10) = 210), or the
+// bands force adjacent levels' cards closer than their circles allow and
+// the layout settles overlapped
+export const DEPTH_GAP = 220
 
 // FNV-1a, 32-bit: tiny, stable across platforms, no dependency
 export function hash(text) {
