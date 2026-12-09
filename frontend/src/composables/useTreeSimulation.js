@@ -5,6 +5,7 @@
 import { nextTick, reactive } from 'vue'
 import { forceCollide, forceLink, forceSimulation, forceX, forceY } from 'd3-force'
 import {
+  COLLAPSED_SIZE,
   DEPTH_GAP,
   ancestry,
   boxSize,
@@ -67,6 +68,7 @@ export function useTreeSimulation({
   onLayoutSettled,
   revealOf,
   draggedStem = () => null,
+  heightOf = () => COLLAPSED_SIZE.h,
 }) {
   let sim = null
   // the nodes the simulation currently runs over: the whole forest at the
@@ -95,16 +97,18 @@ export function useTreeSimulation({
   const collideRadius = (d) =>
     revealOf(d.stem) === 'bubble'
       ? BUBBLE_RADIUS
-      : collisionRadius(boxSize(d.stem, expandedStem.value)) + 10
+      : collisionRadius({ w: boxSize(d.stem, expandedStem.value).w, h: heightOf(d.stem) }) + 10
   // a cross-tree pair's charge share, by reveal: a ball pushes a fifth as
   // hard as a card, so the charge between trees goes soft in bubble mode
   const repelScale = (stem) => (revealOf(stem) === 'bubble' ? BUBBLE_REPEL_SHARE : 1)
   // a link's endpoint is a stem until its force resolves it to the node
   const endpointStem = (endpoint) => (typeof endpoint === 'object' ? endpoint.stem : endpoint)
   // one endpoint's reserved radius: a bubble's small circle, or the card's
-  // corner-reaching one
+  // corner-reaching one at its rendered height
   const endpointRadius = (stem) =>
-    revealOf(stem) === 'bubble' ? BUBBLE_RADIUS : collisionRadius(boxSize(stem, expandedStem.value))
+    revealOf(stem) === 'bubble'
+      ? BUBBLE_RADIUS
+      : collisionRadius({ w: boxSize(stem, expandedStem.value).w, h: heightOf(stem) })
   // the edge's rest length: the two endpoints' circles touching (layout.js)
   const linkGap = (l) =>
     linkDistance(endpointRadius(endpointStem(l.source)), endpointRadius(endpointStem(l.target)))
@@ -297,8 +301,9 @@ export function useTreeSimulation({
   // Rebuild the simulation for a payload: known stems keep their spots, a
   // newcomer spawns beside its parent, and the map nudges rather than
   // reshuffles. The first build ticks out the settle before paint; later
-  // payloads reheat gently. A content-only payload earns no rebuild at
-  // all — its fields still merge into the rendered nodes.
+  // payloads re-settle through the animated landing. A content-only
+  // payload earns no rebuild at all — its fields still merge into the
+  // rendered nodes.
   function build(payload, { animate = false } = {}) {
     const first = !nodes.length
     const known = new Map(nodes.map((n) => [n.stem, n]))
@@ -345,7 +350,11 @@ export function useTreeSimulation({
     sim = makeSim(simulated, regimeLinks(simulated))
 
     if (animate && !first) {
-      sim.alpha(0.4).restart()
+      // a later payload re-settles through the accelerated landing — the
+      // same home a regime re-form uses; the stock d3 decay crawled at one
+      // tick per frame and died short of the equilibrium, leaving the
+      // layout overlapped whenever a load-time refresh rebuilt the sim
+      land()
     } else {
       if (first) {
         // the cold start finishes the journey to the equilibrium before

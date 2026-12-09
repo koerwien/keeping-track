@@ -139,8 +139,8 @@ describe('boxes', () => {
   })
 
   it('reserves the farthest corner as the collision circle', () => {
-    expect(collisionRadius(COLLAPSED_SIZE)).toBe(Math.max(COLLAPSED_SIZE.w, COLLAPSED_SIZE.h) / 2)
-    expect(collisionRadius(EXPANDED_SIZE)).toBe(Math.max(EXPANDED_SIZE.w, EXPANDED_SIZE.h) / 2)
+    expect(collisionRadius(COLLAPSED_SIZE)).toBe(Math.hypot(COLLAPSED_SIZE.w, COLLAPSED_SIZE.h) / 2)
+    expect(collisionRadius(EXPANDED_SIZE)).toBe(Math.hypot(EXPANDED_SIZE.w, EXPANDED_SIZE.h) / 2)
   })
 
   it('rests an edge at the two endpoints\' circles, whatever their sizes', () => {

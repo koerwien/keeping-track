@@ -35,10 +35,11 @@ function unit(h) {
 }
 
 // The seed point for one stem. A root lands on a stable spot of its own;
-// a child lands fanned around its parent — the ring widens with the
-// family, so a big family seeds spread instead of stacked on one ring.
-// `siblings` is the number of pending children of the same parent.
-export function seedPosition(stem, parent = null, siblings = 1) {
+// a child lands fanned evenly around its parent — its index in the sorted
+// sibling order sets the angle (canonical, so payload order never
+// matters) and the ring widens with the family, so a big family seeds
+// spread instead of clustered or stacked.
+export function seedPosition(stem, parent = null, index = 0, siblings = 1) {
   const h = hash(stem)
   if (!parent) {
     return {
@@ -46,7 +47,9 @@ export function seedPosition(stem, parent = null, siblings = 1) {
       y: (unit(hash(`${stem}#y`)) * 2 - 1) * SPREAD,
     }
   }
-  const angle = unit(hash(`${stem}#angle`)) * Math.PI * 2
+  const angle =
+    (index / siblings) * Math.PI * 2 +
+    unit(hash(`${parent}#fan`)) * Math.PI * 2
   // the family's ring: wide enough that `siblings` cards — 190 px of
   // collision circle each — fit around the parent without stacking; a
   // lone child keeps the narrow hash-varied ring
@@ -72,11 +75,20 @@ export function mergePositions(previous, nodes) {
     if (previous?.has(node.stem)) next.set(node.stem, previous.get(node.stem))
   }
   const pending = nodes.filter((n) => !next.has(n.stem))
-  // the family sizes among the pending: a child's seed ring widens with
-  // the number of siblings it must not stack on
+  // the families among the pending: each child's index in the SORTED
+  // sibling order sets its fan angle — canonical, so payload order never
+  // matters — and the ring widens with the family size
   const families = new Map()
   for (const n of pending) {
-    if (n.parent) families.set(n.parent, (families.get(n.parent) ?? 0) + 1)
+    if (n.parent) {
+      if (!families.has(n.parent)) families.set(n.parent, [])
+      families.get(n.parent).push(n.stem)
+    }
+  }
+  const fanIndex = new Map()
+  for (const stems of families.values()) {
+    stems.sort()
+    stems.forEach((stem, i) => fanIndex.set(stem, i))
   }
   let placed = true
   while (pending.length && placed) {
@@ -89,7 +101,8 @@ export function mergePositions(previous, nodes) {
         seedPosition(
           n.stem,
           n.parent ? next.get(n.parent) : null,
-          families.get(n.parent) ?? 1,
+          fanIndex.get(n.stem) ?? 0,
+          families.get(n.parent)?.length ?? 1,
         ),
       )
       pending.splice(i, 1)
@@ -188,9 +201,10 @@ export function boxSize(stem, expandedStem) {
 }
 
 // d3-force collides circles, so a box's reserved circle must reach its
-// farthest corner — inert-looking, but every overlap bug starts here
+// farthest corner — the corner distance, not the longer side's half,
+// or tall cards (hints) graze their neighbours
 export function collisionRadius(size) {
-  return Math.max(size.w, size.h) / 2
+  return Math.hypot(size.w, size.h) / 2
 }
 
 // An edge's rest length: the two endpoints' reserved circles touching, so

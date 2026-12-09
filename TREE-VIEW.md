@@ -110,7 +110,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   48px floor, and the browser grows the box to hold the name, hint and
   chip, so the chip never spills and no card keeps dead space at the
   bottom. The fit measures the rendered cards' heights; the collision
-  and link circles stay width-dominated. An expanded node drops the hint
+  and link circles read those same heights (with the width) through
+  `heightOf` — width-dominated circles left tall cards' corners grazing
+  their neighbours. An expanded node drops the hint
   (the editor shows the prose itself).
 - **Ghosts included**: a declared child with no file appears with
   `ghost: true`, `status: null`, `hint: ""`, `n_children: 0`, and is expandable
@@ -199,8 +201,12 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   reveal, size or membership now returns before touching the sim; the
   settled forest stays exactly where the last real settle left it. A
   regime whose signature — the reveals — did change still lands (animated
-  at fixed heat), and a membership change without a signature change
-  keeps the stock reheat. The landing advances several ticks per frame —
+  at fixed heat), and a membership change re-settles through the same
+  landing: the load sequence refreshes the forest several times, and
+  each layout-changing rebuild used to reheat with the stock d3 decay,
+  which crawls at one tick per frame and dies short of the equilibrium —
+  the loaded layout froze mid-unpack, overlapped, in either mode. The
+  landing advances several ticks per frame —
   time-boxed, and in two phases: fixed heat until the journey's budget is
   spent, then the decay into the balance. **The decay is the
   convergence** — the constant-heat phase jostles (the collision and the
@@ -208,12 +214,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   them), the weakening forces settle them cleanly apart — so a big
   re-formation's crowded intermediate states pass in about a second
   instead of five, and the settled layout has none.
-  **Seeds spread big families.** A child seeds fanned around its parent,
-  and the ring widens with the number of pending siblings — wide enough
-  that the family's collision circles fit around the parent. A family
-  seeded stacked on one narrow ring left the first paint cramped, its
-  cards unpacking for seconds; the real forest's 300-tick cold start now
-  lands 5× closer to the equilibrium.
+  **Seeds spread big families.** A child seeds fanned around its parent —
+  its index in the sorted sibling order sets the angle (canonical, so
+  payload order never matters), and the ring widens with the family,
+  wide enough that the family's collision circles fit around the parent.
+  A family seeded stacked on one narrow ring left the first paint
+  cramped, its cards unpacking for seconds; the real forest's 300-tick
+  cold start now lands 5× closer to the equilibrium.
 - **Stiff links.** The link force runs at strength 0.9: when a card is
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets
@@ -442,10 +449,11 @@ is reused unchanged:
     expanded in tree mode; with nothing expanded it clears a selected
     collapsed node;
   - switching to classic or ↗ open flushes first.
-- Box size feeds collision (`radius = max(w, h) / 2`, over-reserving
-  but honest at this scale); edges get `distance = r₁ + r₂ + gap` so
-  they never hide under boxes. Reheat on expand/collapse or when
-  layout-relevant fields change; prose-only `hint` updates never reheat.
+- Box size feeds collision (`radius = hypot(w, h) / 2`, the
+  corner-reaching circle, at the card's rendered height via `heightOf`);
+  edges get `distance = r₁ + r₂ + gap` so they never hide under boxes.
+  Reheat on expand/collapse or when layout-relevant fields change;
+  prose-only `hint` updates never reheat.
 - If the expanded node is deleted or renamed in another view, the next
   payload collapses the box; a pending prose save still asks
   restore-or-discard, exactly as today.

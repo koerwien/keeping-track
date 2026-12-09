@@ -265,6 +265,7 @@ const simulation = useTreeSimulation({
   expandedStem,
   reduceMotion,
   visible: () => props.visible,
+  heightOf: (stem) => measured.get(stem) ?? COLLAPSED_SIZE.h,
   onFirstLayout: () => {
     measureBoxes()
     maybeFit()
