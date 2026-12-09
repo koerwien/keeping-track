@@ -32,9 +32,10 @@ function unit(h) {
 }
 
 // The seed point for one stem. A root lands on a stable spot of its own;
-// a child lands on a ring around its parent, fanned by its own name. The
-// force simulation takes it from there.
-export function seedPosition(stem, parent = null) {
+// a child lands fanned around its parent — the ring widens with the
+// family, so a big family seeds spread instead of stacked on one ring.
+// `siblings` is the number of pending children of the same parent.
+export function seedPosition(stem, parent = null, siblings = 1) {
   const h = hash(stem)
   if (!parent) {
     return {
@@ -43,7 +44,15 @@ export function seedPosition(stem, parent = null) {
     }
   }
   const angle = unit(hash(`${stem}#angle`)) * Math.PI * 2
-  const radius = CHILD_RADIUS * (0.8 + 0.4 * unit(hash(`${stem}#radius`)))
+  // the family's ring: wide enough that `siblings` cards — 190 px of
+  // collision circle each — fit around the parent without stacking; a
+  // lone child keeps the narrow hash-varied ring
+  const spread =
+    siblings > 1 ? 190 / (2 * Math.sin(Math.PI / siblings)) : 0
+  const radius = Math.max(
+    CHILD_RADIUS * (0.8 + 0.4 * unit(hash(`${stem}#radius`))),
+    spread,
+  )
   return {
     x: parent.x + Math.cos(angle) * radius,
     y: parent.y + Math.sin(angle) * radius,
@@ -60,13 +69,26 @@ export function mergePositions(previous, nodes) {
     if (previous?.has(node.stem)) next.set(node.stem, previous.get(node.stem))
   }
   const pending = nodes.filter((n) => !next.has(n.stem))
+  // the family sizes among the pending: a child's seed ring widens with
+  // the number of siblings it must not stack on
+  const families = new Map()
+  for (const n of pending) {
+    if (n.parent) families.set(n.parent, (families.get(n.parent) ?? 0) + 1)
+  }
   let placed = true
   while (pending.length && placed) {
     placed = false
     for (let i = pending.length - 1; i >= 0; i--) {
       const n = pending[i]
       if (n.parent && !next.has(n.parent)) continue // its parent comes first
-      next.set(n.stem, seedPosition(n.stem, n.parent ? next.get(n.parent) : null))
+      next.set(
+        n.stem,
+        seedPosition(
+          n.stem,
+          n.parent ? next.get(n.parent) : null,
+          families.get(n.parent) ?? 1,
+        ),
+      )
       pending.splice(i, 1)
       placed = true
     }

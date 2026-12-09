@@ -47,6 +47,21 @@ describe('seeding', () => {
     expect(d).toBeLessThanOrEqual(72)
   })
 
+  it('widens the seed ring with the family', () => {
+    // eight siblings stacked on one narrow ring would overlap their
+    // 190 px collision circles outright; the ring widens so the family
+    // seeds spread
+    const family = [{ stem: 'p', parent: null }]
+    for (let i = 0; i < 8; i++) family.push({ stem: `p_s${i}`, parent: 'p' })
+    const pos = seedForest(family)
+    const p = pos.get('p')
+    for (let i = 0; i < 8; i++) {
+      const d = Math.hypot(pos.get(`p_s${i}`).x - p.x, pos.get(`p_s${i}`).y - p.y)
+      // 190 / (2 * sin(pi / 8)) ≈ 248 px — the even-spacing chord
+      expect(d).toBeGreaterThanOrEqual(200)
+    }
+  })
+
   it('seeds a child whose parent is absent from the payload as its own', () => {
     const pos = seedForest([{ stem: 'lost_child', parent: 'lost' }])
     expect(pos.get('lost_child')).toEqual(seedPosition('lost_child'))

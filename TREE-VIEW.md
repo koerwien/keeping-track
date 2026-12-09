@@ -200,7 +200,15 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   settled forest stays exactly where the last real settle left it. A
   regime whose signature — the reveals — did change still lands (animated
   at fixed heat), and a membership change without a signature change
-  keeps the stock reheat.
+  keeps the stock reheat. The landing advances several ticks per frame —
+  time-boxed, so a big re-formation's crowded intermediate states pass in
+  about a second instead of five.
+  **Seeds spread big families.** A child seeds fanned around its parent,
+  and the ring widens with the number of pending siblings — wide enough
+  that the family's collision circles fit around the parent. A family
+  seeded stacked on one narrow ring left the first paint cramped, its
+  cards unpacking for seconds; the real forest's 300-tick cold start now
+  lands 5× closer to the equilibrium.
 - **Stiff links.** The link force runs at strength 0.9: when a card is
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets

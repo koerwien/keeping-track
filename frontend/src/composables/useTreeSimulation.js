@@ -29,6 +29,18 @@ const LINK_STRENGTH = 0.9
 // denser than full cards ever could.
 const BUBBLE_RADIUS = 20
 
+// The frame scheduler: requestAnimationFrame where it exists (the
+// browser), a timer elsewhere (the tests) — the landing animates either
+// way, and no environment has to stub globals.
+const scheduleFrame =
+  typeof requestAnimationFrame === 'function'
+    ? (fn) => requestAnimationFrame(fn)
+    : (fn) => setTimeout(fn, 16)
+const cancelFrame =
+  typeof cancelAnimationFrame === 'function'
+    ? (id) => cancelAnimationFrame(id)
+    : (id) => clearTimeout(id)
+
 // The heat the equilibrium is computed at: the hottest any consumer runs
 // (the drag's), so a sustained drag holds the settled layout still.
 const CONVERGE_ALPHA = 0.6
@@ -64,8 +76,10 @@ export function useTreeSimulation({
   // the sizes, link lengths and charge shares. A change means the
   // equilibrium moved and the re-settle must land at it.
   let lastRegime = null
-  // the re-formed regime's settle cutoff, while one is running
-  let regimeSettleStop = null
+  // the animated landing's loop: its rAF handle and the ticks it has
+  // spent of the journey's budget
+  let landRaf = null
+  let landTicks = 0
   // the two facts the layout needs from the parent chain — set with the
   // payload, read by the depth bands and the tree repulsion
   let depth = new Map()
@@ -130,27 +144,48 @@ export function useTreeSimulation({
     sim.stop()
   }
 
-  // A re-formed regime's settle: fixed heat until it lands, then decay. A
-  // stop crossing re-forms the forces, and the new equilibrium is a journey
-  // the stock decay dies short of — every later reheat kept converging the
-  // residue (the card-mode twitch). The journey animates, so nothing
-  // blocks the main thread.
+  // The animated landing's per-frame work budget: as many simulation
+  // ticks as fit, so the journey to the equilibrium finishes in a
+  // fraction of the wall-clock without starving the frame.
+  const LAND_MS_PER_FRAME = 12
+
+  // A re-formed regime's settle: fixed heat until the journey's budget is
+  // spent, then it stops at the equilibrium. The loop advances several
+  // ticks per frame — time-boxed, so crowded cards unpack in about a
+  // second instead of five without blocking the main thread. A drag holds
+  // the heat for its follow: the loop waits.
   function land() {
     if (!sim) return
-    sim.alpha(CONVERGE_ALPHA).alphaTarget(CONVERGE_ALPHA).restart()
-    let frames = 0
-    // namespaced, so the cutoff removes only its own listener
-    if (regimeSettleStop) sim.on('tick.regime', null)
-    regimeSettleStop = () => {
-      // a drag holds the heat for its follow; do not cut it short
+    stopLandLoop()
+    sim.stop()
+    sim.alpha(CONVERGE_ALPHA).alphaTarget(CONVERGE_ALPHA)
+    landTicks = 0
+    startLandLoop()
+  }
+
+  function startLandLoop() {
+    if (landRaf != null || !sim) return
+    const step = () => {
+      landRaf = scheduleFrame(step)
+      // a drag holds the heat for its follow; do not spend the budget
       if (draggedStem()) return
-      if (++frames >= CONVERGE_TICKS) {
+      const deadline = performance.now() + LAND_MS_PER_FRAME
+      while (landTicks < CONVERGE_TICKS && performance.now() < deadline) {
+        sim.tick()
+        landTicks++
+      }
+      if (landTicks >= CONVERGE_TICKS) {
         sim.alphaTarget(0)
-        sim.on('tick.regime', null)
-        regimeSettleStop = null
+        stopLandLoop()
+        settled()
       }
     }
-    sim.on('tick.regime', regimeSettleStop)
+    landRaf = scheduleFrame(step)
+  }
+
+  function stopLandLoop() {
+    if (landRaf != null) cancelFrame(landRaf)
+    landRaf = null
   }
 
   // settling a disturbed layout — an applied or released pin map: the
@@ -281,7 +316,8 @@ export function useTreeSimulation({
 
     sim?.stop()
     sim = null
-    regimeSettleStop = null
+    stopLandLoop()
+    landTicks = 0
     lastRegime = null
     if (!nodes.length) {
       simulated = []
@@ -375,12 +411,19 @@ export function useTreeSimulation({
   }
 
   function hide() {
+    stopLandLoop()
     sim?.stop()
   }
 
   // resume only a settle that was cut short by leaving, never a finished one
   function show() {
-    if (sim && sim.alpha() > sim.alphaMin()) sim.restart()
+    if (!sim) return
+    if (landTicks > 0 && landTicks < CONVERGE_TICKS) {
+      // a landing cut short by leaving resumes where it stopped
+      startLandLoop()
+      return
+    }
+    if (sim.alpha() > sim.alphaMin()) sim.restart()
   }
 
   function stop() {
