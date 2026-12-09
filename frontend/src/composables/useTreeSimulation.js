@@ -60,6 +60,12 @@ export function useTreeSimulation({
   // the nodes the simulation currently runs over: the whole forest at the
   // card stops, the focus's neighbourhood in kin-only mode
   let simulated = []
+  // what the forces last ran with: the reveal of every simulated node —
+  // the sizes, link lengths and charge shares. A change means the
+  // equilibrium moved and the re-settle must land at it.
+  let lastRegime = null
+  // the re-formed regime's settle cutoff, while one is running
+  let regimeSettleStop = null
   // the two facts the layout needs from the parent chain — set with the
   // payload, read by the depth bands and the tree repulsion
   let depth = new Map()
@@ -122,6 +128,28 @@ export function useTreeSimulation({
     for (let i = 0; i < CONVERGE_TICKS; i++) sim.tick()
     sim.alphaTarget(0)
     sim.stop()
+  }
+
+  // A re-formed regime's settle: fixed heat until it lands, then decay. A
+  // stop crossing re-forms the forces, and the new equilibrium is a journey
+  // the stock decay dies short of — every later reheat kept converging the
+  // residue (the card-mode twitch). The journey animates, so nothing
+  // blocks the main thread.
+  function settleRegime() {
+    if (!sim) return
+    sim.alpha(CONVERGE_ALPHA).alphaTarget(CONVERGE_ALPHA).restart()
+    let frames = 0
+    if (regimeSettleStop) sim.off('tick', regimeSettleStop)
+    regimeSettleStop = () => {
+      // a drag holds the heat for its follow; do not cut it short
+      if (draggedStem()) return
+      if (++frames >= CONVERGE_TICKS) {
+        sim.alphaTarget(0)
+        sim.off('tick', regimeSettleStop)
+        regimeSettleStop = null
+      }
+    }
+    sim.on('tick', regimeSettleStop)
   }
 
   // One reheat shape for a layout nudge: with no frames, tick out the
@@ -252,6 +280,8 @@ export function useTreeSimulation({
 
     sim?.stop()
     sim = null
+    regimeSettleStop = null
+    lastRegime = null
     if (!nodes.length) {
       simulated = []
       return true
@@ -312,6 +342,12 @@ export function useTreeSimulation({
     const changed =
       list.length !== simulated.length || list.some((n) => !simulated.includes(n))
     simulated = list
+    // the regime's signature: a change means the forces run with new
+    // sizes, link lengths or shares — the equilibrium moved, and the
+    // re-settle must land at it instead of dying short
+    const signature = simulated.map((n) => revealOf(n.stem)).join('|')
+    const reformed = signature !== lastRegime
+    lastRegime = signature
     applySizes()
     if (changed) {
       // the links go first: nodes() re-initializes every force, and the
@@ -323,6 +359,8 @@ export function useTreeSimulation({
       for (let i = 0; i < 120; i++) sim.tick()
       // the manual tick loop fires no sim end: report the settle by hand
       onLayoutSettled?.()
+    } else if (reformed) {
+      settleRegime()
     } else {
       sim.alpha(0.35).restart()
     }

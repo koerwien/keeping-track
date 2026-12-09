@@ -179,6 +179,15 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   until something genuinely perturbs it; what remains of the journey
   after the budget is a few px, where the stock settle left ~77. Later
   settles start near equilibrium, so their drift is their own size.
+  **A re-formed regime settles the same way, animated:** a stop crossing
+  re-forms the forces (bubbles become cards, charge shares change) and
+  the new equilibrium is a journey the decay dies short of — every later
+  keyboard navigation kept converging the residue (the card-mode twitch,
+  ~58 px a navigation). The re-settle therefore runs at fixed heat for
+  the same 300 ticks, then decays: the journey animates, nothing blocks
+  the main thread, and the navigations that follow hold still (sub-px).
+  A regime whose signature — the reveals — did not change keeps the
+  stock reheat.
 - **Stiff links.** The link force runs at strength 0.9: when a card is
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets
