@@ -176,7 +176,12 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   finishes the journey with a bounded convergence pass: 300 ticks at a
   fixed heat (0.6, the hottest any consumer runs), never a tolerance —
   the margin boundary's limit cycle keeps velocities above any small
-  epsilon, and the journey's last pixels are asymptotic. Equilibrium is
+  epsilon, and the journey's last pixels are asymptotic. **A visible
+  cold start ends in the drain**: the plateau the pass leaves is
+  overlapped, and with no selection nothing else would kick the drain
+  off — the regime watcher below only reconciles when a proximity
+  exists, so the build itself lands when it is animated. A hidden view
+  settles the same way, synchronously. Equilibrium is
   alpha-independent, so a reheat at any heat then holds the layout still
   until something genuinely perturbs it; what remains of the journey
   after the budget is a few px, where the stock settle left ~77. Later

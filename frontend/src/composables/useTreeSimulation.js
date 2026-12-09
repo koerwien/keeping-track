@@ -357,9 +357,12 @@ export function useTreeSimulation({
       land()
     } else {
       if (first) {
-        // the cold start finishes the journey to the equilibrium before
-        // paint; a hidden view settles the same way
         converge()
+        // a visible cold start finishes with the drain: the plateau
+        // converge leaves is overlapped, and with no selection nothing
+        // else kicks the drain off — the regime watcher only reconciles
+        // when a proximity exists. A hidden view settles the same way.
+        if (animate) land()
       } else {
         // a later payload re-settles with the stock decay: the layout is
         // already near equilibrium, so the drift is the change's own size
@@ -368,7 +371,8 @@ export function useTreeSimulation({
       // fit only once the cards are in the DOM: their content-sized heights
       // are the fit's input, and the first paint is where they exist
       nextTick(onFirstLayout)
-      settled()
+      // the landing reports the settle itself when it finishes
+      if (!(first && animate)) settled()
     }
     return true
   }
