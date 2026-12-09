@@ -51,6 +51,16 @@ const CONVERGE_ALPHA = 0.6
 // asymptotic: what remains after the budget only completes under
 // sustained heat, and is a few px where the stock settle left ~77.
 const CONVERGE_TICKS = 300
+// The animated landing's journey floor: the heat ramps from
+// CONVERGE_ALPHA down to this, then drains to rest. Constant heat at
+// CONVERGE_ALPHA jostles for the whole budget and then freezes — the
+// collision (position-direct) and the link (alpha-scaled) stalemate
+// until the decay, so the boxes separated last, on a still map. The
+// ramp keeps the journey's work up (a pure decay from CONVERGE_ALPHA
+// dies short: the full-forest card re-form landed overlapped) while the
+// falling heat calms the jostle and moves the phase boundary to low
+// energy, where it cannot be seen.
+const JOURNEY_FLOOR = 0.25
 
 // A cross-tree pair's charge share: a ball reserves a fifth of a card's
 // circle, so the charge between trees weighs by the endpoints' mean share.
@@ -154,19 +164,19 @@ export function useTreeSimulation({
   // fraction of the wall-clock without starving the frame.
   const LAND_MS_PER_FRAME = 12
 
-  // A re-formed regime's settle, in two phases: fixed heat until the
-  // journey's budget is spent, then the decay into the balance — the
-  // decay is the convergence. The constant-heat phase jostles (the
-  // collision and the link stalemate leave boxes overlapped); the
-  // weakening forces settle them cleanly apart. The loop advances
-  // several ticks per frame — time-boxed, so crowded cards unpack in
-  // about a second without blocking the main thread. A drag holds the
+  // A re-formed regime's settle, in two monotonic segments: the heat
+  // starts at CONVERGE_ALPHA and ramps down to the journey floor for the
+  // budget, then drains to rest. The energy falls continuously, so the
+  // jostle calms as the heat falls and the boxes separate during the
+  // motion — no constant-heat plateau, no freeze-then-separate. The loop
+  // advances several ticks per frame — time-boxed, so a settle finishes
+  // in a few seconds without blocking the main thread. A drag holds the
   // heat for its follow: the loop waits.
   function land() {
     if (!sim) return
     stopLandLoop()
     sim.stop()
-    sim.alpha(CONVERGE_ALPHA).alphaTarget(CONVERGE_ALPHA)
+    sim.alpha(CONVERGE_ALPHA).alphaTarget(JOURNEY_FLOOR)
     landTicks = 0
     landing = true
     startLandLoop()
@@ -176,17 +186,17 @@ export function useTreeSimulation({
     if (landRaf != null || !sim || !landing) return
     const step = () => {
       landRaf = scheduleFrame(step)
-      // a drag holds the heat for its follow; do not spend the budget
+      // a drag holds the heat for its follow; do not spend it
       if (draggedStem()) return
       const deadline = performance.now() + LAND_MS_PER_FRAME
       while (performance.now() < deadline) {
         if (landTicks < CONVERGE_TICKS) {
-          // the fixed-heat journey
+          // the journey: the heat ramps down to the floor
           sim.tick()
           landTicks++
           if (landTicks >= CONVERGE_TICKS) sim.alphaTarget(0)
         } else if (sim.alpha() > sim.alphaMin()) {
-          // the decay into the balance
+          // the drain to rest
           sim.tick()
         } else {
           landing = false

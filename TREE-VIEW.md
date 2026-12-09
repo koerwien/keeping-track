@@ -185,8 +185,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   re-forms the forces (bubbles become cards, charge shares change) and
   the new equilibrium is a journey the decay dies short of — every later
   keyboard navigation kept converging the residue (the card-mode twitch,
-  ~58 px a navigation). The re-settle therefore runs at fixed heat for
-  the same 300 ticks, then decays: the journey animates, nothing blocks
+  ~58 px a navigation). The re-settle therefore animates the same 300
+  ticks with the heat ramping down to a warm floor, then draining to
+  rest: the journey animates, nothing blocks
   the main thread, and the navigations that follow hold still (sub-px).
   **A restored pin map lands the same way**: the pins snap in after the
   cold start's convergence ran, so their equilibrium was never landed —
@@ -200,20 +201,25 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   keypress (the whole-forest twitch). A selection change that alters no
   reveal, size or membership now returns before touching the sim; the
   settled forest stays exactly where the last real settle left it. A
-  regime whose signature — the reveals — did change still lands (animated
-  at fixed heat), and a membership change re-settles through the same
+  regime whose signature — the reveals — did change still lands
+  (animated), and a membership change re-settles through the same
   landing: the load sequence refreshes the forest several times, and
   each layout-changing rebuild used to reheat with the stock d3 decay,
   which crawls at one tick per frame and dies short of the equilibrium —
   the loaded layout froze mid-unpack, overlapped, in either mode. The
-  landing advances several ticks per frame —
-  time-boxed, and in two phases: fixed heat until the journey's budget is
-  spent, then the decay into the balance. **The decay is the
-  convergence** — the constant-heat phase jostles (the collision and the
-  link stalemate leave boxes overlapped, and more ticks never resolve
-  them), the weakening forces settle them cleanly apart — so a big
-  re-formation's crowded intermediate states pass in about a second
-  instead of five, and the settled layout has none.
+  landing advances several ticks per frame — time-boxed, in two
+  monotonic segments: the heat ramps from 0.6 down to a warm floor
+  (0.25) over the journey's budget, then drains to rest. Constant heat
+  jostled for the whole budget and then froze — the collision works on
+  positions directly while the link works on alpha-scaled velocities, so
+  at constant heat the two stalemate and the boxes only separated once
+  the decay had drained the velocities: an oscillation phase, an abrupt
+  standstill, then a separation on a still map. The ramp calms the
+  jostle as the heat falls and moves the phase boundary to low energy,
+  where it cannot be seen — a pure decay from 0.6 was tried first and
+  dies short (the full-forest card re-form landed overlapped), so the
+  floor keeps the journey's work up while the shape stays smooth, and
+  the settled layout has none.
   **Seeds spread big families.** A child seeds fanned around its parent —
   its index in the sorted sibling order sets the angle (canonical, so
   payload order never matters), and the ring widens with the family,
