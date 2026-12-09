@@ -5,6 +5,207 @@ matters. The plan of record stays in `DESIGN.md`; this records how we
 got there. Maintained by the agent itself — new steps are added here as
 they land, without being asked.
 
+## 2026-12-09
+
+**136. What the force-layout session taught**
+The session carried the map's settle from "some ticks and a hope" to one
+bounded cold-start pass and one gentle drain (`7b1a2da..65dc66a`, entries
+128–135). The rules it earned, in the order they were paid for:
+
+Design:
+- **The starting state beats the journey.** The settle kept landing short
+  or overlapped while the landing itself was redesigned three times; what
+  actually fixed it was moving re-formed layouts' starts closer to
+  equilibrium — spread family seeds, depth bands one collision diameter
+  apart, corner-reaching circles at the rendered heights. When a settle
+  dies short, ask where it starts before adding heat.
+- **Hot phases don't separate.** d3's collide works on positions directly
+  and ignores alpha; the link, charge and x/y forces work on alpha-scaled
+  velocities. The boxes only come apart at low heat, where the link has
+  weakened enough for the collision to win — so hot ticks are jostle the
+  drain has to undo, not work. A settle that "needs" heat needs a better
+  start.
+- **A phase that has always been there isn't therefore necessary.** The
+  landing's hot phase survived three redesigns; the user's outsider
+  question ("the second phase looks perfect — does it not do the job on
+  its own?") killed it with one measurement. Test the simpler shape
+  before defending the complex one.
+- **One home for every settle path.** The load rebuild and the regime
+  re-form both land through `land()`; when they diverged (the rebuild
+  reheated with the stock decay), the load froze mid-unpack overlapped.
+- **Shape the journey; don't clamp the speed.** The session's opening
+  attempt capped node velocities and was reverted the same evening — the
+  clamp worked on the symptom, not the settle's shape.
+- **Fixed budgets, never tolerances.** The margin boundary's limit cycle
+  keeps velocities above any epsilon; only a fixed tick count terminates.
+
+Diagnosis:
+- **Measure the real app.** Synthetic vitest probes diverged from the
+  browser repeatedly (the map is always mounted behind `v-show`, buttons
+  own keys, ArrowRight no-ops on an only child). Headless Chromium
+  against :8321 is the ground truth; the unit tests pin the math.
+- **Instrument before theorizing.** Tick-cost integral math defended a
+  landing phase for a round; DBG logs on build/reconcile/land exposed the
+  real load sequence (five build calls, each killing the in-flight
+  landing) in minutes. Trust the measurement over the model.
+- **Measure what the user sees.** Circle-overlap counts with a wrong
+  bubble diameter (60 assumed, 40 actual) called legal bubbles
+  overlapped; card box intersections from real `offsetWidth`/
+  `offsetHeight` with a penetration threshold (touching ≤ 15 px vs deep)
+  match the eye.
+- **Drive real input.** Dispatching `change` on the slider committed
+  nothing — the commit lives in mouseup — and the silent DBG output
+  exposed it. A probe that drives no real events measures nothing.
+- **Probes have side effects.** The slider preference persists
+  server-side; probe drags moved the user's emphasis twice, and it was
+  restored via `PUT /api/tree-emphasis` both times.
+- **Check the artifact, not the error.** An npm error inside a chained
+  build command was transient; the served bundle was fine.
+
+Process: the user's eye is the spec. Every round was symptom →
+instrument → measure → fix → verify in the browser → user confirms, and
+the three biggest corrections (the dropped decay, the killed load
+landings, the unnecessary first phase) came from the user's
+observations, not from tests.
+
+**135. The two-phase settle becomes one drain** (`29dddb5`, `65dc66a`)
+The landing held fixed heat for a budget, then decayed — and the user saw
+the seams: oscillations, then a standstill, then the separation on an
+otherwise still map. The mechanics: at constant heat the collision
+(position-direct) and the link (alpha-scaled) stalemate, so everything
+jostles; when the decay starts the velocities damp ×0.6 per tick, so the
+jostle freezes within a few frames, while the collision, unscaled by
+alpha, keeps pushing overlapped pairs apart last.
+
+A pure monotonic decay from 0.6 was tried first and **died short** — the
+full-forest card re-form landed with 64 overlapping card pairs. Read then
+as "not enough total work", answered with the journey floor (`29dddb5`):
+the heat ramps 0.6 → 0.25 over the budget, then drains. Clean everywhere;
+the 10-child bubble select stopped by ~2.0s in two waves.
+
+The user's question — "why do we need a first phase at all? the second
+phase looks perfect" — killed it. The drain alone (start 0.25, decay to
+rest) measured clean in every scenario: fresh load at both stops, the
+all-cards re-form, and the bubble select stopping by ~0.9s with one
+smooth wave (36 → 10 → 3 → 1 → 0 px per 100 ms, no freeze). The ramp's
+hot phase was jostle, not work — and it had also been the reason the
+pure decay "failed": a decay started hot spends its ticks where the link
+still wins and its short low-heat tail cannot finish. The landing is now
+one segment — `LAND_ALPHA = 0.25`, decay to rest, time-boxed ticks per
+frame; the loop lost its tick budget and `landTicks` with it, and the
+journey is roughly half the ticks it was (`65dc66a`). That the gentle
+drain suffices is entries 131–134's doing: the re-formed starts are near
+equilibrium now. TREE-VIEW.md §4 records the drain and why.
+
+**134. The load path lands; circles size to the rendered box** (`82a2da5`)
+The user: at slider 0 still many overlaps, and selecting a node did heavy
+oscillation but eventually settled clean — so the landing worked, the
+load didn't. DBG logs on build/reconcile/land found it: the load sequence
+refreshes the forest about five times, and each layout-changing rebuild
+killed the in-flight landing and reheated with the stock d3 decay — one
+tick per frame, dying short — so the loaded layout froze mid-unpack,
+overlapped (16 intersecting card pairs at saved emphasis 0, worst
+134×48 px). A selecting node went through the proper landing, which is
+why it settled clean. Rebuilds now re-settle through the same `land()` a
+regime re-form uses, and the loaded layout measures zero intersecting
+pairs.
+
+Two more causes in the same measurement. Cards grow past their 48 px
+floor (hints), and collision reserved `max(w, h)/2` — a tall card's
+corners grazed its neighbours. `collisionRadius` is now the
+corner-reaching `hypot(w, h)/2`, and the simulation reads each card's
+rendered height through a `heightOf` hook the view fills from its
+measured boxes. And sibling seeds fanned by hash angle could put two
+siblings on one spot; they now fan by the index in the sorted sibling
+order — canonical, so payload order never matters.
+
+**133. The landing regains its decay; the depth bands get a collision diameter** (`1dad13d`)
+The user: terrible overlap at initial load, in bubble and card mode
+alike and when clearing a selection — the layout did not settle at its
+equilibrium but stopped much earlier. Two causes, both measured.
+
+First, the landing of entry 131 had dropped the old settle's second
+phase. At fixed heat the collision and the link stalemate: 600 ticks left
+17 overlapping card pairs, 900/1200/1800 left 15 — more ticks never
+resolved them (even three collide iterations per tick only reached 7).
+Adding the decay after the budget: 0. **The decay was the convergence** —
+the constant-heat phase jostles, the weakening forces settle the boxes
+cleanly apart. The landing regained it: fixed heat until the budget, then
+the decay to rest.
+
+Second, the depth bands: one tree level targeted 150 px of vertical
+distance while two collapsed cards' collision circles need 210 — the band
+force pulled adjacent levels' cards closer than their circles allow, so
+the equilibrium itself was overlapped. `DEPTH_GAP` is now 220, at least
+one collision diameter, and the settled layout measures zero deeply
+overlapping pairs (> 15 px penetration) at fresh load and in card mode.
+
+Lesson: when rewriting a settled mechanism, diff it against what it
+replaced phase by phase — the dropped phase was invisible in review and
+decisive in measurement.
+
+**132. Crowded cards unpack in a second; big families seed spread** (`f454770`)
+The landing loop advances several simulation ticks per frame —
+time-boxed, so the frame stays responsive — and a big re-formation's
+crowded intermediate states pass in about a second instead of five. A
+child seeds fanned around its parent, and the ring widens with the number
+of pending siblings (`190 / (2·sin(π/siblings))`, floored at the child
+radius): a family seeded on one narrow ring left the first paint cramped,
+its cards unpacking for seconds; the real forest's cold start now lands
+5× closer to the equilibrium. `graph-layout.test.js` pins eight siblings
+≥ 200 px out.
+
+**131. The animated landing and the no-restart reconcile** (`db30542`, `dbeab59`, `fe477f9`)
+A re-formed regime — a slider stop re-forms the forces (bubbles become
+cards, charge shares change) — now lands animated: its own rAF frame
+loop, time-boxed at 12 ms of ticks per frame, a 300-tick budget at fixed
+heat 0.6 (`db30542`). The old `alpha(0.35).restart()` crawled at one tick
+per frame and died short of the new equilibrium, so every later keyboard
+navigation kept converging the residue — the card-mode twitch, ~58 px a
+navigation. A restored pin map lands the same way (`dbeab59`). And the
+whole-forest twitch: the regime watcher runs on every selection change,
+and its reconcile fell through to a stock reheat at a card stop — each
+reheat re-energized the sim and the forest crept toward the balance a
+little more on every keypress. A reconcile that changes no force
+(membership unchanged and the reveal signature unchanged) now returns
+before touching the sim (`fe477f9`); the settled forest stays exactly
+where the last real settle left it. The user confirmed the twitch gone;
+`72531f7..fe477f9` pushed (8 commits). `tree-regime.test.js` pins the
+landing and the no-restart.
+
+**130. The equilibrium pass and the cold start's bound** (`c3f7742`, `3efae8f`)
+The settle now targets the forces' equilibrium rather than a tick count
+(`c3f7742`), and the equilibrium pass is bounded to the cold start
+(`3efae8f`): 300 ticks at fixed heat 0.6 — the hottest any consumer runs,
+so a sustained drag holds the settled layout still — never a tolerance,
+because the margin boundary's limit cycle keeps velocities above any
+small epsilon and the journey's last pixels are asymptotic. Equilibrium
+is alpha-independent, so a reheat at any heat then holds the layout still
+until something genuinely perturbs it; what remains after the budget is a
+few px, where the stock settle left ~77. Later settles start near
+equilibrium, so their drift is their own size.
+
+**129. Drag stability: a bubble carries its tree** (`7b1a2da`, `6b99dec`, `17c104f`)
+Three drag fixes opened the session. A dragged bubble now moves its own
+tree's spread with it instead of ploughing through it (`7b1a2da`); a card
+dragged across another tree carries that tree along instead of cutting
+between its cards (`6b99dec`); and the layout wakes only once a drag has
+actually travelled, so a click's slop no longer reheats the simulation
+and a plain selection leaves the settled forest still (`17c104f`).
+`tree-drag-stability.test.js` pins the carry distances.
+
+## 2026-12-08
+
+**128. The speed clamp, tried and reverted** (`25f52c4` → `72531f7`)
+The session's opening idea for taming map rearrangements: damp them with
+a speed clamp. It was reverted within the hour in favour of shaping the
+settle itself — the drag fixes that stuck carried the tree along instead
+(entry 129), and everything that worked afterwards shaped the journey
+(heat, budget) or the starting state (seeds, bands, circles), never the
+velocity. Recorded because the instinct was reasonable and the lever was
+wrong: a clamp treats the speed, not the shape of the settle that
+produces it.
+
 ## 2026-12-04
 
 **127. Quality becomes part of every plan**
