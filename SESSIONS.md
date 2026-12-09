@@ -7,6 +7,24 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**139. The selection ring paints over the border; the shadows go neutral**
+The user saw a light seam between a selected card's ring and its border —
+"sometimes", because it depends on the camera's fractional scale. The
+ring was a `0 0 0 2px` spread shadow starting at the border edge: two
+adjacent shapes of different colours (a root's grey 3px border under a
+blue ring), each antialiased at the shared edge, so the canvas bled
+through. Screenshots at 4× device scale showed it clearly; the first
+probe was unreliable (the card sat off-viewport, the click missed, the
+computed styles showed no `selected` class at all — check the class
+before trusting a shot). The fix: the tight ring is the border itself
+(3px → 4px, the user's suggestion) and an `outline` with a negative
+offset paints **over** the border edge — a spread shadow can only start
+at that edge, never overlap it, so the seam could not close. A root
+keeps its grey trunk edge inside the blue rim. The shadows went neutral
+black at the user's values: `0 4px 10px rgba(0, 0, 0, .3)` for cards and
+bubbles (`--shadow`), a bit more on the lift, and the selected card its
+own `0 6px 14px rgba(0, 0, 0, .4)`. 236 frontend tests green.
+
 **138. The trail survives the old tabs; dead follows reach rename**
 The browser verification emptied the trail on every action. Instrumenting
 the PUTs (page-side monkey-patch, then a server-side `set_state` stack

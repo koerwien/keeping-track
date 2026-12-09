@@ -11,8 +11,8 @@
   --line-strong: #e8d5bd;
   --accent: #e8734a;
   --ring: rgba(232, 115, 74, 0.26);
-  --shadow: 0 4px 14px rgba(74, 63, 53, 0.3);
-  --shadow-lift: 0 5px 18px rgba(74, 63, 53, 0.3);
+  --shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  --shadow-lift: 0 5px 12px rgba(0, 0, 0, 0.35);
   /* the one palette for status and kin colour: text, tint and mark.
      Danger is destructive/red, ok is done/confirm/green, warn is the
      sweep/archived yellow, star is a pinned note */

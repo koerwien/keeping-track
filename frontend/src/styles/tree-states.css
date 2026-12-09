@@ -49,14 +49,19 @@
 
 /* selection is independent of expansion: a wide ring in the node's own blue
    (the kin blue its border already wears), so the outline, the card and its
-   neighbourhood speak one colour — a tight line plus a soft halo */
+   neighbourhood speak one colour. The tight ring is the border itself —
+   thicker, so a root's grey trunk edge keeps a blue rim — and the outline
+   paints over the border edge with a negative offset: a spread shadow ring
+   would start at the border edge, and the two antialiased edges left a
+   light seam between ring and border at fractional camera scales. */
 .graph-node.selected {
   border-color: var(--kin-sibling);
-  border-width: 3px;
+  border-width: 4px;
+  outline: 2px solid var(--kin-sibling);
+  outline-offset: -1px;
   box-shadow:
-    0 0 0 2px var(--kin-sibling),
     0 0 0 9px rgba(91, 134, 201, 0.2),
-    var(--shadow-lift);
+    0 6px 14px rgba(0, 0, 0, 0.4);
 }
 
 /* a card being placed sits above everything, open box included */
