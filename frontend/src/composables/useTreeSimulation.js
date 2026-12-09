@@ -342,11 +342,18 @@ export function useTreeSimulation({
     const list = nodes.filter((n) => revealOf(n.stem) !== 'hidden')
     const changed =
       list.length !== simulated.length || list.some((n) => !simulated.includes(n))
-    simulated = list
     // the regime's signature: a change means the forces run with new
     // sizes, link lengths or shares — the equilibrium moved, and the
     // re-settle must land at it instead of dying short
-    const signature = simulated.map((n) => revealOf(n.stem)).join('|')
+    const signature = list.map((n) => revealOf(n.stem)).join('|')
+    if (!changed && signature === lastRegime) {
+      // a selection change that alters no reveal — a walk at a card stop —
+      // moves no force. Reheating here would re-energize the sim on every
+      // keypress and creep the whole forest toward the balance: the twitch.
+      // The settled forest stays exactly where it is.
+      return
+    }
+    simulated = list
     const reformed = signature !== lastRegime
     lastRegime = signature
     applySizes()

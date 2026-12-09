@@ -190,8 +190,17 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   cold start's convergence ran, so their equilibrium was never landed —
   the first keyboard navigation after load moved nodes ~110 px finishing
   it. Applying or releasing pins now settles through the same landing.
-  A regime whose signature — the reveals — did not change keeps the
-  stock reheat.
+  **A reconcile that changes no force restarts no simulation**: the regime
+  watcher runs on every selection change (the distances recompute), and
+  its reconcile used to fall through to a stock reheat on every keyboard
+  navigation at a card stop — each reheat re-energized the sim at alpha
+  0.35, and the forest crept toward the balance a little more on every
+  keypress (the whole-forest twitch). A selection change that alters no
+  reveal, size or membership now returns before touching the sim; the
+  settled forest stays exactly where the last real settle left it. A
+  regime whose signature — the reveals — did change still lands (animated
+  at fixed heat), and a membership change without a signature change
+  keeps the stock reheat.
 - **Stiff links.** The link force runs at strength 0.9: when a card is
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets

@@ -122,4 +122,38 @@ describe('a re-formed regime lands at its equilibrium', () => {
     expect(worst).toBeLessThan(15)
     realRestart()
   })
+
+  it('a walk at a card stop restarts no simulation', () => {
+    const { nodes, simulation, setRegime } = makeLayout()
+    const sim = simulation.getSim()
+    const realRestart = sim.restart.bind(sim)
+    sim.restart = () => {} // d3's background timer stays out of the test
+
+    setRegime(0, SELECTED)
+    simulation.reconcile()
+    for (let f = 0; f < 300; f++) sim.tick()
+    sim.alphaTarget(0).stop()
+    // decay the landing's heat fully: the sim truly stops, so any later
+    // movement is a restart the reconcile asked for
+    for (let f = 0; f < 400 && sim.alpha() > sim.alphaMin(); f++) sim.tick()
+    sim.stop()
+
+    // the selection moves, the reveals do not: nothing about the forces
+    // changed, so the reconcile must leave the sim stopped and the forest
+    // byte-identical — the reheat used to fire on every keypress and creep
+    // the whole forest toward the balance
+    let worst = 0
+    for (const sel of ['Fokus_ai', 'Fokus', 'Fokus_ai', 'Fokus']) {
+      setRegime(0, sel)
+      const before = nodes.map((n) => ({ x: n.x, y: n.y }))
+      simulation.reconcile()
+      // a reheat would have reset alpha to 0.35; a no-change reconcile
+      // leaves the sim stopped
+      expect(sim.alpha()).toBeLessThan(0.01)
+      for (let f = 0; f < 60; f++) sim.tick() // any restart would run here
+      worst = Math.max(worst, worstMove(nodes, before))
+    }
+    expect(worst).toBeLessThan(1)
+    realRestart()
+  })
 })
