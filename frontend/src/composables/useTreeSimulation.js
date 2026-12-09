@@ -45,22 +45,23 @@ const cancelFrame =
 // The heat the equilibrium is computed at: the hottest any consumer runs
 // (the drag's), so a sustained drag holds the settled layout still.
 const CONVERGE_ALPHA = 0.6
-// the convergence budget: a fixed number of ticks at fixed heat. A
+// The convergence budget: a fixed number of ticks at fixed heat. A
 // tolerance never terminates — the margin boundary's limit cycle keeps
 // velocities above any small epsilon — and the journey's last pixels are
 // asymptotic: what remains after the budget only completes under
 // sustained heat, and is a few px where the stock settle left ~77.
 const CONVERGE_TICKS = 300
-// The animated landing's journey floor: the heat ramps from
-// CONVERGE_ALPHA down to this, then drains to rest. Constant heat at
-// CONVERGE_ALPHA jostles for the whole budget and then freezes — the
-// collision (position-direct) and the link (alpha-scaled) stalemate
-// until the decay, so the boxes separated last, on a still map. The
-// ramp keeps the journey's work up (a pure decay from CONVERGE_ALPHA
-// dies short: the full-forest card re-form landed overlapped) while the
-// falling heat calms the jostle and moves the phase boundary to low
-// energy, where it cannot be seen.
-const JOURNEY_FLOOR = 0.25
+// The heat the animated landing starts at, decaying to rest from there.
+// Low on purpose: the boxes separate only at low heat, where the
+// collision (position-direct) finally beats the alpha-scaled link and
+// charge — a hotter start measured an overlapped end (decay from 0.6
+// left the full-forest card re-form with 64 overlapping pairs), because
+// its ticks run in the regime where the link still wins and its short
+// low-heat tail cannot finish. Every recent fix moved the re-formed
+// layouts' start closer to equilibrium (spread family seeds, depth
+// bands at a collision diameter, corner-reaching circles, the cold
+// start's converge), so this gentle journey suffices.
+const LAND_ALPHA = 0.25
 
 // A cross-tree pair's charge share: a ball reserves a fifth of a card's
 // circle, so the charge between trees weighs by the endpoints' mean share.
@@ -88,10 +89,8 @@ export function useTreeSimulation({
   // the sizes, link lengths and charge shares. A change means the
   // equilibrium moved and the re-settle must land at it.
   let lastRegime = null
-  // the animated landing's loop: its rAF handle, the ticks it has spent
-  // of the journey's budget, and whether one is in flight
+  // the animated landing's loop: its rAF handle and whether one is in flight
   let landRaf = null
-  let landTicks = 0
   let landing = false
   // the two facts the layout needs from the parent chain — set with the
   // payload, read by the depth bands and the tree repulsion
@@ -164,20 +163,18 @@ export function useTreeSimulation({
   // fraction of the wall-clock without starving the frame.
   const LAND_MS_PER_FRAME = 12
 
-  // A re-formed regime's settle, in two monotonic segments: the heat
-  // starts at CONVERGE_ALPHA and ramps down to the journey floor for the
-  // budget, then drains to rest. The energy falls continuously, so the
-  // jostle calms as the heat falls and the boxes separate during the
-  // motion — no constant-heat plateau, no freeze-then-separate. The loop
-  // advances several ticks per frame — time-boxed, so a settle finishes
-  // in a few seconds without blocking the main thread. A drag holds the
-  // heat for its follow: the loop waits.
+  // A re-formed regime's settle: one gentle decay — the heat starts at
+  // LAND_ALPHA and drains to rest. The boxes separate during the motion:
+  // the whole journey runs in the regime where the collision beats the
+  // link, so there is no hot phase to jostle and no boundary to freeze
+  // at. The loop advances several ticks per frame — time-boxed, so a
+  // settle finishes in about a second without blocking the main thread.
+  // A drag holds the heat for its follow: the loop waits.
   function land() {
     if (!sim) return
     stopLandLoop()
     sim.stop()
-    sim.alpha(CONVERGE_ALPHA).alphaTarget(JOURNEY_FLOOR)
-    landTicks = 0
+    sim.alpha(LAND_ALPHA).alphaTarget(0)
     landing = true
     startLandLoop()
   }
@@ -190,13 +187,7 @@ export function useTreeSimulation({
       if (draggedStem()) return
       const deadline = performance.now() + LAND_MS_PER_FRAME
       while (performance.now() < deadline) {
-        if (landTicks < CONVERGE_TICKS) {
-          // the journey: the heat ramps down to the floor
-          sim.tick()
-          landTicks++
-          if (landTicks >= CONVERGE_TICKS) sim.alphaTarget(0)
-        } else if (sim.alpha() > sim.alphaMin()) {
-          // the drain to rest
+        if (sim.alpha() > sim.alphaMin()) {
           sim.tick()
         } else {
           landing = false
@@ -345,7 +336,6 @@ export function useTreeSimulation({
     sim?.stop()
     sim = null
     stopLandLoop()
-    landTicks = 0
     landing = false
     lastRegime = null
     if (!nodes.length) {
