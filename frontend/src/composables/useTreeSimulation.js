@@ -29,6 +29,14 @@ const LINK_STRENGTH = 0.9
 // denser than full cards ever could.
 const BUBBLE_RADIUS = 20
 
+// The heat the equilibrium is computed at: the hottest any consumer runs
+// (the drag's), so a sustained drag holds the settled layout still.
+const CONVERGE_ALPHA = 0.6
+// the convergence pass stops once no node is faster than this
+const CONVERGE_EPSILON = 0.02
+// and never runs longer than this, however stubborn the forces are
+const CONVERGE_MAX_TICKS = 2000
+
 // A cross-tree pair's charge share: a ball reserves a fifth of a card's
 // circle, so the charge between trees weighs by the endpoints' mean share.
 // The within-tree charge stays at full strength whatever the reveal says.
@@ -100,13 +108,34 @@ export function useTreeSimulation({
     onLayoutSettled?.()
   }
 
+  // A settled layout must sit at the forces' equilibrium: the stock settle
+  // dies with alpha before the weak forces finish, so every later reheat
+  // kept drifting toward the true equilibrium — a sustained drag compressed
+  // the whole forest toward the middle and a regime re-form twitched it.
+  // This finishes the job: tick at a fixed heat until the forces balance.
+  // Equilibrium is alpha-independent, so a reheat at any heat then holds.
+  function converge() {
+    if (!sim) return
+    sim.alpha(CONVERGE_ALPHA).alphaTarget(CONVERGE_ALPHA)
+    for (let i = 0; i < CONVERGE_MAX_TICKS; i++) {
+      sim.tick()
+      let fastest = 0
+      for (const n of simulated) {
+        fastest = Math.max(fastest, Math.abs(n.vx), Math.abs(n.vy))
+      }
+      if (fastest < CONVERGE_EPSILON) break
+    }
+    sim.alphaTarget(0)
+    sim.stop()
+  }
+
   // One reheat shape for a layout nudge: with no frames, tick out the
   // settle by hand; otherwise warm the sim and let it re-settle. Same
   // contract the stop crossings use.
   function reheat(alpha = 0.35) {
     if (!sim) return
     if (reduceMotion || !visible()) {
-      for (let i = 0; i < 120; i++) sim.tick()
+      converge()
       onLayoutSettled?.()
     } else {
       sim.alpha(alpha).restart()
@@ -189,7 +218,10 @@ export function useTreeSimulation({
           carryOf: (d) => draggedStem() === d.stem,
         }),
       )
-      .on('end', settled)
+      .on('end', () => {
+        converge()
+        settled()
+      })
       .stop()
   }
 
@@ -242,10 +274,11 @@ export function useTreeSimulation({
     if (animate && !first) {
       sim.alpha(0.4).restart()
     } else {
-      // the first build ticks the settle out before paint; a hidden view
-      // settles the same way, so nothing animates behind classic. Run
-      // until the sim's own end, so a later resume finds it done.
-      for (let i = 0; i < 400 && sim.alpha() > sim.alphaMin(); i++) sim.tick()
+      // the first build converges the settle to equilibrium before paint;
+      // a hidden view settles the same way, so nothing animates behind
+      // classic. The layout is the forces' equilibrium, so a later reheat
+      // finds it where the forces left it.
+      converge()
       // fit only once the cards are in the DOM: their content-sized heights
       // are the fit's input, and the first paint is where they exist
       nextTick(onFirstLayout)
@@ -260,8 +293,8 @@ export function useTreeSimulation({
     applySizes()
     if (!sim) return
     if (reduceMotion || !visible()) {
-      for (let i = 0; i < 120; i++) sim.tick()
-      // the manual tick loop fires no sim end: report the settle by hand
+      converge()
+      // the manual settle fires no sim end: report it by hand
       onLayoutSettled?.()
     } else {
       sim.alpha(0.35).restart()
@@ -291,8 +324,8 @@ export function useTreeSimulation({
       sim.nodes(list)
     }
     if (reduceMotion || !visible()) {
-      for (let i = 0; i < 120; i++) sim.tick()
-      // the manual tick loop fires no sim end: report the settle by hand
+      converge()
+      // the manual settle fires no sim end: report it by hand
       onLayoutSettled?.()
     } else {
       sim.alpha(0.35).restart()

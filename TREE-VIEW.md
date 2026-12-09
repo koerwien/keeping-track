@@ -166,6 +166,15 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   Depth is a pure `graph/layout.js` helper, tested before it steers a
   pixel. A strong band still loses an occasional pair in a very wide,
   dense level; accepted, and a drag can always place a card by hand.
+- **Every settle ends at the forces' equilibrium.** The stock d3 settle
+  dies with alpha before the weak forces finish, so the layout sat short
+  of equilibrium and every later reheat kept drifting toward it — a
+  sustained drag compressed the whole forest toward the middle, a regime
+  re-form twitched it, a box resize nudged it. Each settle therefore
+  finishes with a convergence pass: tick at a fixed heat until no node is
+  faster than 0.02 px/frame, bounded at 2000 ticks. Equilibrium is
+  alpha-independent, so a reheat at any heat then holds the layout still
+  until something genuinely perturbs it.
 - **Stiff links.** The link force runs at strength 0.9: when a card is
   dragged, its parent and children travel with it instead of the edges
   stretching as the card slides out of its branch. `linkGap` still sets

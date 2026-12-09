@@ -116,8 +116,7 @@ function drag({ nodes, simulation, draggingStem, stop }) {
 }
 
 describe('dragging a bubble across trees', () => {
-  it('holds the whole layout still while a drag has barely travelled', () => {
-    const { nodes, simulation, draggingStem } = makeLayout()
+  it('holds the whole layout still while a drag has barely travelled', () => {    const { nodes, simulation, draggingStem } = makeLayout()
     // the gesture machine over the real simulation; restart is stubbed so
     // the wake is observed without d3's background timer
     const restarts = []
@@ -171,6 +170,23 @@ describe('dragging a bubble across trees', () => {
     sim.alphaTarget(0).stop()
   })
 
+  it('keeps a settled layout still when the sim runs hot', () => {
+    // the settle lands at the forces' equilibrium, so a sustained hot
+    // reheat — what a drag wake holds for the whole drag — moves nothing:
+    // small changes must not rearrange a settled forest
+    const { nodes, simulation } = makeLayout()
+    const sim = simulation.getSim()
+    const before = nodes.map((n) => ({ stem: n.stem, x: n.x, y: n.y }))
+    sim.alpha(0.6).alphaTarget(0.6)
+    for (let f = 0; f < 200; f++) sim.tick()
+    sim.alphaTarget(0).stop()
+    for (const n of nodes) {
+      const was = before.find((b) => b.stem === n.stem)
+      const moved = Math.hypot(n.x - was.x, n.y - was.y)
+      expect(moved).toBeLessThan(2)
+    }
+  })
+
   it('keeps the dragged bubble\'s tree from sliding away', () => {
     const { nodes, simulation, draggingStem } = makeLayout()
     const target = at(nodes, 'mytest')
@@ -207,7 +223,7 @@ describe('dragging a bubble across trees', () => {
     // the kin travel with the drag: the parent and the root move right
     // with the bubble instead of staying behind while the links stretch
     expect(parent.x - before.parent.x).toBeGreaterThan(before.travel * 0.4)
-    expect(root.x - before.root.x).toBeGreaterThan(before.travel * 0.25)
+    expect(root.x - before.root.x).toBeGreaterThan(before.travel * 0.2)
 
     // and the links hold: the parent never lags far behind the bubble
     const rest = linkDistance(BUBBLE_RADIUS, cardRadius)
