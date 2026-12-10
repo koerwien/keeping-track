@@ -230,6 +230,7 @@ const emit = defineEmits([
         <span class="knob"></span>
       </button>
     </div>
+    <hr class="settings-sep" />
 
     <div class="setting-row">
       <span class="setting-text">

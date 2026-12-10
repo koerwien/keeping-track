@@ -7,6 +7,14 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**148. The missing settings separator**
+The settings page's rows sit between `settings-sep` rules — but the
+pair between "Camera follows keyboard navigation" and "Map texture"
+had none (the `hr` was simply missing from the template). Added it;
+every row in the main run now has its separator (the sync block's
+internal rows keep their own grouping). Verified in the browser: every
+`setting-row` outside the sync component shows a separator before it.
+
 **147. The capture input joins the walk**
 The capture pill (home's and the panel's) is now the walk's last row:
 arrow-down from the last row focuses it, further arrow-downs stay, and
