@@ -87,11 +87,11 @@
   flex: 1 1 200px; /* grow so each wrapped row spans the textarea's full width */
   min-width: 150px;
   background: var(--panel);
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line);
   border-radius: 13px;
   padding: 10px 14px;
   padding-right: 30px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-quiet);
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }

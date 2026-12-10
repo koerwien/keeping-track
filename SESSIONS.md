@@ -7,6 +7,17 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**143. The prose and the cards join the quiet chrome**
+The prose box and the cards sat on the strong chrome (`--shadow`,
+1.5px borders) while the controls had gone subtle. The two chrome
+homes took the same `--shadow-quiet` + 1px adjustments — `.prose`
+(node.css) and `.cards li` (home.css). The cards' home is one home for
+roots and subnodes alike (NodeCard renders both), so the home root
+cards go subtle with the family panel's children cards. Hover and
+focus stay as they were (the lift to `--shadow-lift`, border-strong,
+the focus outline). Verified computed styles in the browser: root
+card, prose, children card — all 1px + quiet shadow.
+
 **142. The classic controls go subtler**
 The buttons and radio controls sat on the cards' strong chrome — the
 cards' `--shadow` (0 4px 10px) and 1.5px borders. They now sit on a
