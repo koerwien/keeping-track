@@ -66,6 +66,13 @@
   overflow: hidden;
   background: var(--panel);
   box-shadow: var(--shadow-quiet);
+  transition: box-shadow 0.12s ease;
+}
+
+/* the same hover lift the buttons get: hovering the control (any
+   segment) raises the shadow; the per-segment tint stays */
+.segmented:hover {
+  box-shadow: var(--shadow-lift);
 }
 
 .seg {

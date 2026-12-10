@@ -7,6 +7,14 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**144. The segmented controls get the buttons' hover lift**
+The segmented controls only tinted the hovered segment; the buttons
+lifted to `--shadow-lift`. The `.segmented` chrome home now lifts to
+the same `--shadow-lift` on hover (any segment), with the buttons'
+0.12s box-shadow transition; the per-segment tint stays. Verified
+computed shadows in the browser — mode switch and status switch both
+hover to 0 5px 12px rgba(0,0,0,.35).
+
 **143. The prose and the cards join the quiet chrome**
 The prose box and the cards sat on the strong chrome (`--shadow`,
 1.5px borders) while the controls had gone subtle. The two chrome
