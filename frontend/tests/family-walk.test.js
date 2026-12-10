@@ -3,7 +3,7 @@
 // row, the edges of the grid, and the first key press.
 
 import { describe, expect, it } from 'vitest'
-import { groupCards, horizontalStep, verticalStep } from '../src/familyWalk'
+import { groupCards, horizontalStep, lastRowEntry, verticalStep } from '../src/familyWalk'
 
 // three rows: [0 1 2] / [3 4] / [5]
 const ROWS = [[0, 1, 2], [3, 4], [5]]
@@ -71,6 +71,22 @@ describe('verticalStep', () => {
   it('with no cards at all: down stays, up leaves', () => {
     expect(verticalStep([], -1, 1)).toBeNull()
     expect(verticalStep([], -1, -1)).toBe('up')
+  })
+})
+
+describe('lastRowEntry', () => {
+  it('returns the walked card when it sits on the last row', () => {
+    expect(lastRowEntry(ROWS, 5)).toBe(5)
+  })
+
+  it('falls back to the last row\'s first card', () => {
+    expect(lastRowEntry(ROWS, 1)).toBe(5)
+    expect(lastRowEntry(ROWS, -1)).toBe(5)
+    expect(lastRowEntry(ROWS, 99)).toBe(5)
+  })
+
+  it('is null with no rows', () => {
+    expect(lastRowEntry([], 0)).toBeNull()
   })
 })
 

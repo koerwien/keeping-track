@@ -7,6 +7,18 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**147. The capture input joins the walk**
+The capture pill (home's and the panel's) is now the walk's last row:
+arrow-down from the last row focuses it, further arrow-downs stay, and
+arrow-up returns to the walked card when it still sits on the last row
+— else the row's first card. The re-entry point is pure arithmetic in
+`familyWalk.js` (`lastRowEntry`, its one home, pinned by three new
+tests); the input-focus branches are per-surface DOM (useHomeWalk,
+useFamilyPanel). Only the plain arrows walk — modified arrows keep
+their native input behavior, and every other key keeps typing (the
+editable guard). Enter in the input still submits. Verified in the
+browser on both surfaces.
+
 **146. The home view gets the keyboard walk**
 Home had no keyboard navigation. The pinned and root cards are now one
 set with the panel's walk: a new `useHomeWalk.js` composable (the home

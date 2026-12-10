@@ -3,7 +3,7 @@
 // arithmetic is familyWalk.js; this file is the state and the DOM.
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { editableTarget } from './useKeyboard'
-import { groupCards, horizontalStep, verticalStep } from '../familyWalk'
+import { groupCards, horizontalStep, lastRowEntry, verticalStep } from '../familyWalk'
 
 // `root` is the template ref of the home view's element; `open` navigates to
 // a stem. The first arrow press enters at the first card (pinned first, then
@@ -32,11 +32,39 @@ export function useHomeWalk({ root, open }) {
     const rows = groupCards(cards.map((card, index) => ({ index, top: card.offsetTop })))
     // the walk starts from the focused card, not from the last selection
     const step = verticalStep(rows, cards.indexOf(document.activeElement), dir)
-    // 'up' past the first row stays: home has no panel to leave
-    if (step && step !== 'up') select(step.index)
+    if (step === 'up') return // 'up' past the first row stays: home has no panel
+    if (step) select(step.index)
+    else if (dir > 0) captureInput()?.focus() // down from the last row: the capture
+  }
+
+  // the capture input joins the walk as the row below the cards
+  function captureInput() {
+    return root.value?.querySelector('.capture input') ?? null
+  }
+
+  // back to the cards from the input: the walked card when it still sits on
+  // the last row, else the row's first
+  function selectLastRow() {
+    const cards = cardList()
+    if (!cards.length) return
+    const rows = groupCards(cards.map((card, index) => ({ index, top: card.offsetTop })))
+    const entry = lastRowEntry(rows, selected.value)
+    if (entry !== null) select(entry)
   }
 
   function onHomeKey(e) {
+    // the capture input's arrows walk: up returns to the cards, down stays —
+    // a single-line input types nothing with the plain arrows, so they are
+    // safe to take; every other key (and any modified arrow) keeps typing
+    if (
+      document.activeElement === captureInput() &&
+      !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
+      (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+    ) {
+      e.preventDefault()
+      if (e.key === 'ArrowUp') selectLastRow()
+      return
+    }
     if (editableTarget(e)) return
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
