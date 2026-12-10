@@ -114,12 +114,13 @@ a.btn {
   padding: 4px 10px;
 }
 
-/* the bare symbol controls: the ⋯ dots and the pin's star float in the
-   header without the card chrome — just the symbol over a mild hover
-   tint. The star's pinned tone comes from .pin.active (home.css); the
-   settings gear keeps its chrome, only these two go bare */
+/* the bare controls: the ⋯ dots, the pin's star and the ⋯ menu's items
+   float without the card chrome — just the symbol over a mild hover tint.
+   The star's pinned tone comes from .pin.active (home.css); the settings
+   gear keeps its chrome, only these go bare */
 .btn.dots,
-.btn.gear.pin {
+.btn.gear.pin,
+.menu .btn {
   border: none;
   background: none;
   box-shadow: none;
@@ -128,7 +129,8 @@ a.btn {
 }
 
 .btn.dots:hover,
-.btn.gear.pin:hover {
+.btn.gear.pin:hover,
+.menu .btn:hover {
   transform: none;
   box-shadow: none;
   border-color: transparent;
@@ -136,7 +138,8 @@ a.btn {
 }
 
 .btn.dots:active,
-.btn.gear.pin:active {
+.btn.gear.pin:active,
+.menu .btn:active {
   transform: none;
   box-shadow: none;
   background: var(--line-strong);

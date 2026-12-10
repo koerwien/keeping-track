@@ -7,6 +7,15 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**140. The ⋯ menu's items go bare**
+The node page's ⋯ menu carried card chrome on every item — boundary,
+shadow, border — from the shared `.btn`. The items now join the bare
+controls home (`controls.css`: the ⋯ dots and the pin's star): no
+chrome, just the mild hover tint (`--line`, no lift), the danger item
+keeping its red text. The menu panel keeps its own boundary and shadow —
+the user asked for the items only. Verified with computed styles (all
+four items transparent, 0px, no shadow) and the hover tint read back.
+
 **139. The selection ring paints over the border; the shadows go neutral**
 The user saw a light seam between a selected card's ring and its border —
 "sometimes", because it depends on the camera's fractional scale. The
