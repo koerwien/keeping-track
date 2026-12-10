@@ -7,6 +7,16 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**145. The capture inputs join the uniform chrome**
+The capture pills (the home's capture and the family panel's
+new-child input — one chrome home, `.capture input`) still sat on the
+strong shadow and 1.5px border, with no hover. They took the same
+treatment as everything else: `--shadow-quiet` + 1px at rest, and the
+buttons'/cards' hover lift — `--shadow-lift`, border-strong,
+translateY(-1px) — with the transform added to the transition. The
+focus outline stays. Verified computed styles in the browser: both
+inputs rest at 1px + quiet shadow and hover to the lift.
+
 **144. The segmented controls get the buttons' hover lift**
 The segmented controls only tinted the hovered segment; the buttons
 lifted to `--shadow-lift`. The `.segmented` chrome home now lifts to
