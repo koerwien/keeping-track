@@ -73,6 +73,17 @@
   white-space: nowrap;
 }
 
+/* the dots take the strip's free space: the row fills between the caret
+   and the label whatever the child count, so a wide strip reads as the
+   children's status ribbon. A child count too wide for the strip clips
+   rather than pushing the label out */
+.family-strip .kids {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-evenly;
+  overflow: hidden;
+}
+
 /* the revealed family: cards + capture, expanding under the strip */
 .family {
   display: grid;

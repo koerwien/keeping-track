@@ -277,8 +277,8 @@ function onProseDrop(event) {
             <template v-if="node.children.length">
               <span class="kids">
                 <span
-                  v-for="(c, i) in node.children.slice(0, 5)"
-                  :key="i"
+                  v-for="c in node.children"
+                  :key="c.stem"
                   class="dot"
                   :class="c.status || 'plain'"
                 ></span>

@@ -7,6 +7,17 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**141. The strip's dots become a ribbon**
+The collapsed child panel strip packed its dots at the left — capped at
+5 (`node.children.slice(0, 5)`) — and left ~500px of the 714px strip
+empty. The dots now show every child and distribute across the strip's
+free space (`space-evenly` in a `flex: 1` span): the strip reads as the
+children's status ribbon whatever the count. A child count too wide for
+the strip clips rather than pushing the label out. Verified at 7 and 4
+children in the browser; the probe lesson repeated itself — the app
+opens the trail's current stop, so `.cards > li` matches the family
+panel's cards, not home (clear the trail via the API to load on home).
+
 **140. The ⋯ menu's items go bare**
 The node page's ⋯ menu carried card chrome on every item — boundary,
 shadow, border — from the shared `.btn`. The items now join the bare
