@@ -61,16 +61,16 @@
 
 .segmented {
   display: inline-flex;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line);
   border-radius: 13px;
   overflow: hidden;
   background: var(--panel);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-quiet);
 }
 
 .seg {
   border: none;
-  border-right: 1.5px solid var(--line);
+  border-right: 1px solid var(--line);
   background: none;
   font: inherit;
   font-size: 13px;

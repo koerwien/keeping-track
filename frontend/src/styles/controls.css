@@ -3,7 +3,7 @@
    less-used actions, with the links inside it. */
 
 .btn {
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line);
   background: var(--panel);
   border-radius: 12px;
   padding: 5px 12px;
@@ -12,7 +12,7 @@
   font-weight: 700;
   color: var(--ink);
   cursor: pointer;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-quiet);
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
 
@@ -30,7 +30,7 @@ a.btn {
 
 .btn:active {
   transform: translateY(0);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-quiet);
 }
 
 .btn.danger {

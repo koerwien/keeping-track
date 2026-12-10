@@ -7,6 +7,18 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**142. The classic controls go subtler**
+The buttons and radio controls sat on the cards' strong chrome — the
+cards' `--shadow` (0 4px 10px) and 1.5px borders. They now sit on a
+quieter `--shadow-quiet` token (0 1px 2px rgba(0,0,0,.3)) with 1px
+borders: the new value got one home in base.css next to `--shadow`
+(two sheets read it), and the two chrome homes took it — `.btn`
+(controls.css: home, up, info, gear, back) and `.segmented` (node.css:
+the classic-tree switch and the status switch). Hover effects stayed
+as they were (`--shadow-lift`, border-strong). The ⋯ menu panel keeps
+its chrome; the family-strip keeps its 1.5px. Verified computed styles
+in the browser on home and the node page.
+
 **141. The strip's count label rides the right edge**
 The collapsed child panel strip packed everything at the left — capped
 at 5 dots — and left ~500px of the 714px strip empty. The first fix
