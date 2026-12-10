@@ -1,8 +1,10 @@
 <script setup>
 // home: the roots, the orphans, and the capture input — a view, not a file
+import { ref } from 'vue'
 import NodeCard from '../NodeCard.vue'
 import BrandLine from '../components/BrandLine.vue'
 import { usePinnedReorder } from '../composables/usePinnedReorder'
+import { useHomeWalk } from '../composables/useHomeWalk'
 
 const props = defineProps({
   roots: { type: Array, required: true },
@@ -35,10 +37,14 @@ const pinnedReorder = usePinnedReorder(
   () => props.pinned,
   (ordered) => emit('reorder-pinned', ordered),
 )
+
+// the keyboard walk over the cards: pinned and roots as one set
+const root = ref(null)
+useHomeWalk({ root, open: (stem) => emit('open', stem) })
 </script>
 
 <template>
-  <div>
+  <div ref="root">
     <header class="top">
       <BrandLine
         mode="classic"

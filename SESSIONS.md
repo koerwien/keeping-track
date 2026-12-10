@@ -7,6 +7,20 @@ they land, without being asked.
 
 ## 2026-12-09
 
+**146. The home view gets the keyboard walk**
+Home had no keyboard navigation. The pinned and root cards are now one
+set with the panel's walk: a new `useHomeWalk.js` composable (the home
+counterpart of the panel's walk in `useFamilyPanel.js`) — the state
+and the DOM, reusing the `familyWalk.js` arithmetic (its one home; its
+header comment now names both consumers). The card list is the home's
+`.cards > li` in DOM order — pinned first, then roots; the first arrow
+press enters at the first card, the horizontal wrap crosses the
+section boundary, up/down cross it both ways, and both edges stay put
+(home has no panel to leave). Enter opens the walked card. The
+selection visual is the shared `.cards li:focus` chrome — no CSS
+entered. `HomeView.vue` stays thin (a root template ref + the wiring).
+Verified in the browser: the full walk across sections and Enter.
+
 **145. The capture inputs join the uniform chrome**
 The capture pills (the home's capture and the family panel's
 new-child input — one chrome home, `.capture input`) still sat on the

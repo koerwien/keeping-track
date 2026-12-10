@@ -1,7 +1,8 @@
-// Which card a key press selects in the node page's family panel. The panel
-// is a wrapping grid, so "down" means the card below in the same column and
-// "up" past the first row leaves the list — or the panel. The DOM lives in
-// useFamilyPanel; this is only the arithmetic, so it can be pinned by tests.
+// Which card a key press selects: the node page's family panel and the home
+// view's card walk (pinned and roots as one set). Both are wrapping grids, so
+// "down" means the card below in the same column and "up" past the first row
+// leaves the list — or the panel. The DOM lives in useFamilyPanel and
+// useHomeWalk; this is only the arithmetic, so it can be pinned by tests.
 //
 // Cards are `{ index, top }` where `top` is the card's offsetTop: cards whose
 // tops are within 2px are one visual row.
