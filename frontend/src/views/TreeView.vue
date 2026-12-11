@@ -369,6 +369,32 @@ function bubbleStyle(n) {
   }
 }
 
+// the drag's classes are the same for bubbles and cards — which node is
+// carried, and what the pointer capture says about the target under it.
+// The dragged element carries the cursor (the capture retargets hover),
+// so the valid/blocked states land on it, not only on the target.
+function dragClasses(n) {
+  const carried = draggingStem.value === n.stem
+  return {
+    dragging: carried,
+    reparenting: carried && reparentActive.value,
+    'reparent-ok':
+      carried &&
+      reparentActive.value &&
+      reparentTargetStem.value !== null &&
+      reparentTargetValid.value,
+    'reparent-blocked':
+      carried &&
+      reparentActive.value &&
+      reparentTargetStem.value !== null &&
+      !reparentTargetValid.value,
+    'reparent-target':
+      reparentTargetStem.value === n.stem && reparentTargetValid.value,
+    'reparent-invalid':
+      reparentTargetStem.value === n.stem && !reparentTargetValid.value,
+  }
+}
+
 // a ball is the node's stand-in: a click selects it, and the regime
 // re-forms around it — the ball becomes its card. The same guard as a
 // card's click: a drag's tail is not a selection.
@@ -804,14 +830,7 @@ watch(
             ghost: n.ghost,
             root: !n.parent,
             pinned: n.pinned,
-            dragging: draggingStem === n.stem,
-            'reparent-blocked':
-              draggingStem === n.stem &&
-              reparentActive &&
-              reparentTargetStem !== null &&
-              !reparentTargetValid,
-            'reparent-target': reparentTargetStem === n.stem && reparentTargetValid,
-            'reparent-invalid': reparentTargetStem === n.stem && !reparentTargetValid,
+            ...dragClasses(n),
           }"
           :style="bubbleStyle(n)"
           :data-stem="n.stem"
@@ -833,15 +852,7 @@ watch(
             pinned: n.pinned,
             expanded: expandedStem === n.stem,
             selected: selectedStem === n.stem,
-            dragging: draggingStem === n.stem,
-            reparenting: draggingStem === n.stem && reparentActive,
-            'reparent-blocked':
-              draggingStem === n.stem &&
-              reparentActive &&
-              reparentTargetStem !== null &&
-              !reparentTargetValid,
-            'reparent-target': reparentTargetStem === n.stem && reparentTargetValid,
-            'reparent-invalid': reparentTargetStem === n.stem && !reparentTargetValid,
+            ...dragClasses(n),
             'kin-parent': n.stem === parentStem,
             'kin-child': childStems.has(n.stem),
             'kin-sibling': siblingStems.has(n.stem),

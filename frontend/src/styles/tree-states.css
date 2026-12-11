@@ -64,8 +64,9 @@
     0 6px 14px rgba(0, 0, 0, 0.4);
 }
 
-/* a card being placed sits above everything, open box included */
-.graph-node.dragging {
+/* a card or bubble being placed sits above everything, open box included */
+.graph-node.dragging,
+.tree-bubble.dragging {
   z-index: 3;
   cursor: grabbing;
   border-color: var(--line-strong);
@@ -103,12 +104,23 @@
 }
 
 /* Ctrl/⌘ turns a placement drag into a re-parent drag: the dragged card
-   changes cursor and wears a dashed ring, and the card under the pointer
-   lights up green when it can receive the node (red when it cannot) */
-.graph-node.dragging.reparenting {
-  cursor: copy;
+   wears a dashed ring and turns translucent, so a bubble under it stays
+   visible, and the card under the pointer lights up green when it can
+   receive the node (red when it cannot). The pointer capture puts every
+   event — and the cursor — on the dragged element, so the target's own
+   cursor rules never show: the dragged element carries the state instead,
+   grabbing while no target is under the pointer, copy over a valid one,
+   not-allowed over a blocked one. */
+.graph-node.dragging.reparenting,
+.tree-bubble.dragging.reparenting {
   outline: 2px dashed var(--ring);
   outline-offset: 3px;
+  opacity: 0.6;
+}
+
+.graph-node.dragging.reparent-ok,
+.tree-bubble.dragging.reparent-ok {
+  cursor: copy;
 }
 
 .graph-node.dragging.reparent-blocked,
