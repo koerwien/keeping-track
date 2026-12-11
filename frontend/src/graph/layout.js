@@ -66,15 +66,20 @@ export function seedPosition(stem, parent = null, index = 0, siblings = 1) {
 }
 
 // Positions for a payload: known stems keep the position they had, so a
-// watcher refresh nudges rather than reshuffles; newcomers spawn next to
-// their parent, seeded first when the parent is new too. Order never
-// matters, and stems the payload no longer holds are dropped.
+// watcher refresh nudges rather than reshuffles; a rename keeps its
+// place — a newcomer that re-occupies a vanished stem's slot (same
+// parent, same line index) inherits its spot, so an edited dash line
+// never respawns its node across the map; the remaining newcomers spawn
+// next to their parent, seeded first when the parent is new too. Order
+// never matters for the seeds, and stems the payload no longer holds are
+// dropped.
 export function mergePositions(previous, nodes) {
   const next = new Map()
   for (const node of nodes) {
     if (previous?.has(node.stem)) next.set(node.stem, previous.get(node.stem))
   }
   const pending = nodes.filter((n) => !next.has(n.stem))
+  const carried = renameSpots(previous, nodes, next)
   // the families among the pending: each child's index in the SORTED
   // sibling order sets its fan angle — canonical, so payload order never
   // matters — and the ring widens with the family size
@@ -98,12 +103,13 @@ export function mergePositions(previous, nodes) {
       if (n.parent && !next.has(n.parent)) continue // its parent comes first
       next.set(
         n.stem,
-        seedPosition(
-          n.stem,
-          n.parent ? next.get(n.parent) : null,
-          fanIndex.get(n.stem) ?? 0,
-          families.get(n.parent)?.length ?? 1,
-        ),
+        carried.get(n.stem) ??
+          seedPosition(
+            n.stem,
+            n.parent ? next.get(n.parent) : null,
+            fanIndex.get(n.stem) ?? 0,
+            families.get(n.parent)?.length ?? 1,
+          ),
       )
       pending.splice(i, 1)
       placed = true
@@ -111,8 +117,62 @@ export function mergePositions(previous, nodes) {
   }
   // a payload whose parent is missing (never in practice: a visible child
   // has a visible parent) still gets a place instead of vanishing
-  for (const n of pending) next.set(n.stem, seedPosition(n.stem))
+  for (const n of pending) next.set(n.stem, carried.get(n.stem) ?? seedPosition(n.stem))
   return next
+}
+
+// The spots a rename inherits. A rename cascades through filenames, so the
+// renamed node and its whole subtree arrive as new stems; each keeps its
+// place by re-occupying the vanished stem's slot — same parent (or the
+// same carried parent, down a cascaded rename), same line index among its
+// children. `previous` iterates in the old payload order (build splices
+// payload order in), `nodes` in the new one; both orders are the dash
+// lines', which a rename leaves alone. Returns a map from newcomer stems
+// to the {x, y} they inherit.
+function renameSpots(previous, nodes, next) {
+  const carried = new Map()
+  if (!previous) return carried
+  // sibling lists in line order, keyed by parent stem (null = the roots)
+  const oldByParent = new Map()
+  for (const [stem, node] of previous) {
+    const parent = node.parent ?? null
+    if (!oldByParent.has(parent)) oldByParent.set(parent, [])
+    oldByParent.get(parent).push(stem)
+  }
+  const newByParent = new Map()
+  for (const n of nodes) {
+    const parent = n.parent ?? null
+    if (!newByParent.has(parent)) newByParent.set(parent, [])
+    newByParent.get(parent).push(n.stem)
+  }
+  // walk the new forest from the roots: a known stem corresponds to
+  // itself; a newcomer corresponds to the vanished old stem at its slot
+  // index, and its descendants then correspond under it
+  const oldStemOf = new Map() // new stem → old stem
+  const queue = [null]
+  while (queue.length) {
+    const parent = queue.shift()
+    const oldParent = parent === null ? null : oldStemOf.get(parent)
+    if (parent !== null && oldParent === undefined) continue // no slot: it seeds
+    const oldSibs = oldByParent.get(oldParent) ?? []
+    const newSibs = newByParent.get(parent) ?? []
+    for (let i = 0; i < newSibs.length; i++) {
+      const stem = newSibs[i]
+      if (next.has(stem)) {
+        oldStemOf.set(stem, stem)
+        queue.push(stem)
+        continue
+      }
+      const old = oldSibs[i]
+      if (old === undefined || next.has(old)) continue // an insertion, not a rename
+      oldStemOf.set(stem, old)
+      queue.push(stem)
+      const spot = previous.get(old)
+      if (Number.isFinite(spot?.x) && Number.isFinite(spot?.y))
+        carried.set(stem, { x: spot.x, y: spot.y })
+    }
+  }
+  return carried
 }
 
 export function seedForest(nodes) {
@@ -193,6 +253,27 @@ export function sameLayout(next, current) {
   return next.every((n) => {
     const old = byStem.get(n.stem)
     return !!old && LAYOUT_FIELDS.every((field) => old[field] === n[field])
+  })
+}
+
+// Same spots in, same spots out: the multiset of x/y, order and stems
+// irrelevant. A refresh that changed stems but no position — a rename
+// whose place carried — moved nothing, so the rebuilt sim has nothing to
+// settle: the layout sits at the converge plateau, and a fresh sim's
+// ticks would only twitch the whole map toward the true equilibrium.
+export function sameSpots(next, current) {
+  if (next.length !== current.length) return false
+  const counts = new Map()
+  for (const n of current) {
+    const key = `${n.x},${n.y}`
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return next.every((n) => {
+    const key = `${n.x},${n.y}`
+    const left = counts.get(key) ?? 0
+    if (left <= 0) return false
+    counts.set(key, left - 1)
+    return true
   })
 }
 

@@ -13,6 +13,7 @@ import {
   linkDistance,
   mergePositions,
   sameLayout,
+  sameSpots,
 } from '../graph/layout'
 import { forceTreeCircles, forceTreeCharge, forceTreeRepel } from '../graph/forces'
 
@@ -324,6 +325,11 @@ export function useTreeSimulation({
       const seed = seeded.get(n.stem)
       return reactive({ ...n, x: seed.x, y: seed.y, vx: 0, vy: 0 })
     })
+    // a rename's carried place changes stems but no spot: the sim is still
+    // rebuilt (the links and the simulated list must answer the new stems),
+    // but the settle is redundant — the layout sits at the converge plateau,
+    // and a fresh sim's ticks would twitch the whole map for nothing
+    const settledAlready = !first && layoutChanged && sameSpots(next, nodes)
     nodes.splice(0, nodes.length, ...next)
 
     // rendering fields like `hint` can update without moving anything
@@ -349,7 +355,15 @@ export function useTreeSimulation({
     simulated = nodes.filter((n) => revealOf(n.stem) !== 'hidden')
     sim = makeSim(simulated, regimeLinks(simulated))
 
-    if (animate && !first) {
+    if (settledAlready) {
+      // nothing moved: the fresh sim stops where the old one settled, and
+      // the regime is already in force — the proximity watcher's reconcile
+      // that follows must not read the reset signature as a re-form and
+      // land() the whole map for nothing
+      sim.stop()
+      lastRegime = regimeSignature(simulated)
+      settled()
+    } else if (animate && !first) {
       // a later payload re-settles through the accelerated landing — the
       // same home a regime re-form uses; the stock d3 decay crawled at one
       // tick per frame and died short of the equilibrium, leaving the
@@ -400,15 +414,16 @@ export function useTreeSimulation({
   // relayout it causes is the price the reveal pays. A regime whose
   // membership did not change only re-applies the sizes: d3 re-initializes
   // a force when its accessor is set.
+  // the regime's signature: the reveals of the simulated nodes, joined —
+  // a change means the forces run with new sizes, link lengths or shares
+  const regimeSignature = (list) => list.map((n) => revealOf(n.stem)).join('|')
+
   function reconcile() {
     if (!sim) return
     const list = nodes.filter((n) => revealOf(n.stem) !== 'hidden')
     const changed =
       list.length !== simulated.length || list.some((n) => !simulated.includes(n))
-    // the regime's signature: a change means the forces run with new
-    // sizes, link lengths or shares — the equilibrium moved, and the
-    // re-settle must land at it instead of dying short
-    const signature = list.map((n) => revealOf(n.stem)).join('|')
+    const signature = regimeSignature(list)
     if (!changed && signature === lastRegime) {
       // a selection change that alters no reveal — a walk at a card stop —
       // moves no force. Reheating here would re-energize the sim on every

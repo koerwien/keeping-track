@@ -266,8 +266,13 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   full strength, cross-tree pairs by the endpoints' shares. The roots (a
   pure `ancestry` walk, tested) are what tell every force whose tree is
   whose.
-- A rename that cascades changes stems; those branches respawn near
-  their parent rather than staying put. Accepted cost.
+- A rename that cascades changes stems; the renamed node keeps its
+  place: a newcomer that re-occupies a vanished stem's slot (same
+  parent, same line index) inherits its spot, and the whole cascaded
+  subtree follows (`mergePositions`'s `renameSpots`, tested). When the
+  refresh moved no node at all (`sameSpots`), the rebuilt sim stops
+  where the old one settled instead of re-running the forces — the
+  plateau drift would twitch the whole map for nothing.
 - **Dragging is placement, unless Ctrl/⌘ says otherwise.** A plain card
   drag can be pulled anywhere on the map: it follows the pointer, and
   the layout wakes only once the drag has travelled (40 px) — below that

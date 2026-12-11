@@ -43,23 +43,28 @@ export function useProseSave(node) {
       }
       await api.resolve(stem)
     } else if (plan.deletions.length) {
-      // the removed nodes' stems are known from the last server read
-      const byName = new Map(node.value.children.map((c) => [c.name, c.stem]))
+      // the removed nodes' stems are known from the last server read; a
+      // ghost keeps no file, so its line is just the scratch — deleting
+      // one needs no confirm (the server's delete is a no-op on it)
+      const children = new Map(node.value.children.map((c) => [c.name, c]))
+      const deletions = plan.deletions.filter(
+        (name) => children.get(name)?.exists !== false
+      )
       const sizes = await Promise.all(
-        plan.deletions.map((n) =>
-          byName.has(n) ? api.size(byName.get(n)).then((r) => r.size) : 1
+        deletions.map((n) =>
+          children.has(n) ? api.size(children.get(n).stem).then((r) => r.size) : 1
         )
       )
       const total = sizes.reduce((a, b) => a + b, 0)
       const withSubtrees =
-        total > plan.deletions.length
+        total > deletions.length
           ? ` Together with their subtrees that is ${total} nodes.`
           : ''
       const msg =
-        `You removed the subnode line(s): ${plan.deletions.join(', ')}.` +
+        `You removed the subnode line(s): ${deletions.join(', ')}.` +
         withSubtrees + '\n\n' +
         'Those nodes and their whole subtrees will be deleted permanently. Proceed?'
-      if (!confirm(msg)) {
+      if (deletions.length && !confirm(msg)) {
         if (node.value?.stem === stem) node.value.prose = lastSavedProse // put the lines back
         dirty.value = false
         return

@@ -293,7 +293,8 @@ Consequences, accepted:
 - **Removing a dash line in the textarea asks the same confirm**
   before the save lands, then deletes that node's whole subtree —
   the lines are the truth, and the UI gates the destructive part.
-  Cancelling puts the lines back.
+  A **ghost's** line is just the scratch (there is no file), so it
+  vanishes without a confirm. Cancelling puts the lines back.
 - The ✕ at the end of each subnode row deletes that child directly —
   same subtree delete, same confirm, without opening it. The parent
   is the node you're on, so pending prose edits save first.

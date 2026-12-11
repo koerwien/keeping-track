@@ -97,6 +97,50 @@ describe('mergePositions', () => {
     const after = mergePositions(before, [{ stem: 'a', parent: null }])
     expect([...after.keys()]).toEqual(['a'])
   })
+
+  it('carries a rename: a newcomer in a vanished stem\'s slot inherits its spot', () => {
+    const before = new Map([
+      ['a', { x: 100, y: 40, parent: null }],
+      ['a_child', { x: 130, y: 90, parent: 'a' }],
+    ])
+    const after = mergePositions(before, [
+      { stem: 'a', parent: null },
+      { stem: 'a_kid', parent: 'a' },
+    ])
+    expect(after.get('a_kid')).toEqual({ x: 130, y: 90 })
+  })
+
+  it('carries a cascaded rename: the whole subtree keeps its place', () => {
+    const before = new Map([
+      ['a', { x: 100, y: 40, parent: null }],
+      ['a_x', { x: 130, y: 90, parent: 'a' }],
+      ['a_x_y', { x: 150, y: 120, parent: 'a_x' }],
+    ])
+    const after = mergePositions(before, [
+      { stem: 'a2', parent: null },
+      { stem: 'a2_x', parent: 'a2' },
+      { stem: 'a2_x_y', parent: 'a2_x' },
+    ])
+    expect(after.get('a2')).toEqual({ x: 100, y: 40 })
+    expect(after.get('a2_x')).toEqual({ x: 130, y: 90 })
+    expect(after.get('a2_x_y')).toEqual({ x: 150, y: 120 })
+  })
+
+  it('does not carry a plain insertion: a shifted slot seeds as before', () => {
+    const before = new Map([
+      ['a', { x: 100, y: 40, parent: null }],
+      ['a_child', { x: 130, y: 90, parent: 'a' }],
+    ])
+    const after = mergePositions(before, [
+      { stem: 'a', parent: null },
+      { stem: 'a_new', parent: 'a' },
+      { stem: 'a_child', parent: 'a' },
+    ])
+    // index 0's old sibling is 'a_child' — still in the payload, so the
+    // newcomer is an insertion, not a rename, and seeds next to its parent
+    expect(Math.hypot(after.get('a_new').x - 100, after.get('a_new').y - 40)).toBeLessThan(160)
+    expect(after.get('a_child')).toBe(before.get('a_child'))
+  })
 })
 
 describe('ancestry', () => {
