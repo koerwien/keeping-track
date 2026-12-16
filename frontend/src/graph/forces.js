@@ -65,7 +65,7 @@ export function forceTreeRepel(rootOf, { strength = 4, radius = 2000, cardOf = n
 // chases it towards the target tree nor shoves the tree away from it.
 export function forceTreeCircles(
   rootOf,
-  { strength = 0.4, margin = 140, bubbleOf = () => false, carryOf = () => false } = {},
+  { strength = 0.1, margin = 140, bubbleOf = () => false, carryOf = () => false } = {},
 ) {
   let nodes = []
   let trees = new Map()
