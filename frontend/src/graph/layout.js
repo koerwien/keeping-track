@@ -153,7 +153,6 @@ function renameSpots(previous, nodes, next) {
   while (queue.length) {
     const parent = queue.shift()
     const oldParent = parent === null ? null : oldStemOf.get(parent)
-    if (parent !== null && oldParent === undefined) continue // no slot: it seeds
     const oldSibs = oldByParent.get(oldParent) ?? []
     const newSibs = newByParent.get(parent) ?? []
     for (let i = 0; i < newSibs.length; i++) {
@@ -168,8 +167,7 @@ function renameSpots(previous, nodes, next) {
       oldStemOf.set(stem, old)
       queue.push(stem)
       const spot = previous.get(old)
-      if (Number.isFinite(spot?.x) && Number.isFinite(spot?.y))
-        carried.set(stem, { x: spot.x, y: spot.y })
+      carried.set(stem, { x: spot.x, y: spot.y })
     }
   }
   return carried
