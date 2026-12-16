@@ -17,7 +17,7 @@ import { groupCards, horizontalStep, lastRowEntry, verticalStep } from '../famil
 // yank it away mid-sentence. Click-granted card focus (a chip rotate) does not
 // count: a click inside the panel is not typing. With the preference on, none
 // of that applies: it starts open, never collapses.
-export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWrap, openNode, up, onRotate, onRotateBack, onDel, onAdd }) {
+export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWrap, openNode, up, onRotate, onRotateBack, onDel, onAdd, onDelNode, onAddNode }) {
   const familyOpen = ref(alwaysOpen.value)
   // the ↑ button: a deliberate close first — only a closed panel navigates
   // (Escape navigates regardless). The close wins over the hover: after it,
@@ -178,6 +178,21 @@ export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWra
     }
     if (editableTarget(e)) return
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    // Backspace / +: the selected child's ✕ and +, the same confirm and
+    // popup as the buttons; with no child selected — the prose is out of
+    // focus and the walk has nothing — they act on the displayed node
+    if (e.key === 'Backspace' || e.key === '+') {
+      e.preventDefault()
+      const stem = selectedCard(cardList())?.dataset.stem
+      if (stem) {
+        if (e.key === 'Backspace') onDel?.(stem)
+        else onAdd?.(stem)
+      } else {
+        if (e.key === 'Backspace') onDelNode?.()
+        else onAddNode?.()
+      }
+      return
+    }
     if (!familyOpen.value) {
       // the panel is closed: ArrowDown opens it with the first card already
       // selected, ArrowUp navigates
@@ -205,16 +220,6 @@ export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWra
       if (!stem) return
       if (e.shiftKey) onRotateBack?.(stem)
       else onRotate?.(stem)
-      return
-    }
-    // Backspace / +: the selected child's ✕ and +, the same confirm and
-    // popup as the buttons
-    if (e.key === 'Backspace' || e.key === '+') {
-      e.preventDefault()
-      const stem = selectedCard(cards)?.dataset.stem
-      if (!stem) return
-      if (e.key === 'Backspace') onDel?.(stem)
-      else onAdd?.(stem)
       return
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {

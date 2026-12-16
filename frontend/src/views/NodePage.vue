@@ -94,6 +94,10 @@ const {
     const child = findChild(stem)
     if (child) emit('add-child-to', { stem: child.stem, name: child.name })
   },
+  // no child selected: the displayed node itself — its own clean delete
+  // and the popup naming a new child of it
+  onDelNode: () => emit('del'),
+  onAddNode: () => emit('add-child-to', { stem: props.node.stem, name: props.node.name }),
 })
 
 function findChild(stem) {

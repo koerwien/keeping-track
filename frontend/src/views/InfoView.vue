@@ -50,8 +50,8 @@ const emit = defineEmits(['leave'])
       <li><kbd>↑</kbd><span>up to the parent; inside the panel, walk upward and close it from the top row</span></li>
       <li><kbd>←</kbd> <kbd>→</kbd><span>walk the child cards</span></li>
       <li><kbd>s</kbd> <kbd>⇧s</kbd><span>rotate the selected child's status, like the chip's left / right click</span></li>
-      <li><kbd>⌫</kbd><span>delete the selected child, like its ✕ — the confirm says what goes</span></li>
-      <li><kbd>+</kbd><span>name a new child of the selected child in a popup</span></li>
+      <li><kbd>⌫</kbd><span>delete the selected child, like its ✕ — with no child selected, the displayed node (each with its confirm)</span></li>
+      <li><kbd>+</kbd><span>name a new child of the selected child — or of the displayed node — in a popup</span></li>
       <li><kbd>⏎</kbd><span>open the selected child</span></li>
     </ul>
 
