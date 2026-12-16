@@ -302,15 +302,27 @@ editors.push(addChild, addRoot, rename)
 // the map's plus key: the card's + button — expand the node, then open
 // its add-child input once the box is up. Opening the input during the
 // expansion would be cancelled by the expandedStem watch, so the open
-// waits for the box; the input focuses itself when it appears.
-let pendingAddChild = null
+// waits for the box; the input focuses itself when it appears. The flag
+// remembers that the plus key opened a collapsed card, so the card
+// returns to where it was once the child lands (a card the + button
+// opened was already open and stays open).
+let plusExpandedStem = null
 function requestAddChild(stem) {
   if (expandedStem.value === stem) {
+    plusExpandedStem = null
     addChild.open(stem)
     return
   }
-  pendingAddChild = stem
+  plusExpandedStem = stem
   emit('expand', stem)
+}
+
+// the add-child commit: the plus journey ends with the card collapsed
+// again, the same home the plus key expanded it from
+function onTreeAddChild(payload) {
+  const collapse = plusExpandedStem === payload.parent
+  plusExpandedStem = null
+  emit('add-child', { ...payload, onDone: collapse ? () => emit('collapse') : undefined })
 }
 
 // the title click is a click, not the tail of a placement drag; a click on
@@ -334,8 +346,9 @@ watch(expandedStem, (stem) => {
   addChild.cancel()
   rename.cancel()
   // a plus request the box never honoured — a failed expansion, or the
-  // box opened elsewhere — is dropped with the box change
-  if (pendingAddChild && pendingAddChild !== stem) pendingAddChild = null
+  // box opened elsewhere — is dropped with the box change; a collapse
+  // ends the plus journey too
+  if (plusExpandedStem && plusExpandedStem !== stem) plusExpandedStem = null
 }, { immediate: true })
 
 function submitAddRoot() {
@@ -574,8 +587,7 @@ watch(expandedStem, (stem, previous) => {
   simulation.boxResized()
   if (entering) {
     focusExpanded()
-    if (pendingAddChild === stem) {
-      pendingAddChild = null
+    if (plusExpandedStem === stem) {
       nextTick(() => addChild.open(stem))
     } else {
       nextTick(focusProse) // straight into editing
@@ -901,7 +913,7 @@ watch(
           @prose-input="emit('prose-input')"
           @prose-blur="emit('prose-blur')"
           @open-page="emit('open-page', $event)"
-          @add-child="emit('add-child', $event)"
+          @add-child="onTreeAddChild"
           @rename="emit('rename', $event)"
           @toggle-pin="emit('toggle-pin')"
           @del="onTreeDelete"

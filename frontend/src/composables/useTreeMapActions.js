@@ -27,14 +27,17 @@ export function useTreeMapActions({
   // overlapping actions cannot clear the guard too early.
   const repointing = ref(0)
 
-  // the expanded card's one-line input; child, then re-read the parent
-  const addChild = loud(async ({ parent, name }) => {
+  // the expanded card's one-line input; child, then re-read the parent.
+  // An optional onDone runs once the child has landed — the view's plus
+  // key uses it to return a card it expanded to where it was
+  const addChild = loud(async ({ parent, name, onDone }) => {
     const title = name.trim()
     if (!title) return
     await flushSave() // pending prose first; capture appends to the parent
     await api.capture(parent, title, null) // existing sanctioned write
     await refreshForest()
     if (node.value?.stem === parent) setNode(await api.node(parent))
+    await onDone?.()
   })
 
   const addRoot = loud(async (name) => {

@@ -223,4 +223,24 @@ describe('useTreeMapActions adding nodes', () => {
     await actions.addRoot('  ')
     expect(api.capture).not.toHaveBeenCalled()
   })
+
+  it('runs onDone once the child has landed', async () => {
+    // the view's plus key returns a card it expanded to where it was —
+    // the callback must wait for the capture, not fire optimistically
+    const order = []
+    api.capture.mockImplementation(async () => {
+      order.push('capture')
+      return {}
+    })
+    const { actions } = setUp({ node: { stem: 'Alpha' } })
+    await actions.addChild({ parent: 'Alpha', name: 'Kid', onDone: () => order.push('onDone') })
+    expect(order).toEqual(['capture', 'onDone'])
+  })
+
+  it('skips onDone when a blank name writes nothing', async () => {
+    const onDone = vi.fn()
+    const { actions } = setUp({ node: { stem: 'Alpha' } })
+    await actions.addChild({ parent: 'Alpha', name: '  ', onDone })
+    expect(onDone).not.toHaveBeenCalled()
+  })
 })
