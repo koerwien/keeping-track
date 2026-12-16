@@ -481,6 +481,7 @@ const {
   node,
   expanded,
   selectedStem,
+  forestNodes,
   setNode,
   refreshForest,
   flushSave,

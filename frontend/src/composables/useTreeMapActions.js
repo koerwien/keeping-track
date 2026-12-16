@@ -13,6 +13,7 @@ export function useTreeMapActions({
   node,
   expanded,
   selectedStem,
+  forestNodes,
   setNode,
   refreshForest,
   flushSave,
@@ -62,6 +63,13 @@ export function useTreeMapActions({
   // place) so its prose never lags the dash-line rewrite.
   const reparentNode = loud(async ({ stem, parent }) => {
     await flushSave()
+    // a ghost's move to the root level has no prose to hold its dash line —
+    // the move endpoint refuses it — so a band drop materializes the ghost
+    // first, the ghost rule as everywhere, and the move renames the file
+    // to the root stem
+    if (forestNodes.value.some((n) => n.stem === stem && n.ghost)) {
+      await api.resolve(stem)
+    }
     const expandedBefore = node.value?.stem ?? null
     repointing.value += 1
     try {

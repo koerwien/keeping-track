@@ -503,13 +503,18 @@ function onPinPosition(n) {
 
 // The background pans, a card is placed by dragging it, and Ctrl/⌘ makes
 // that a re-parent drag. The gesture machine — the click slop, the frozen
-// layout, the edge pan, the two click latches — is useTreeDrag.
+// layout, the edge pan, the two click latches — is useTreeDrag. The root
+// drop band joins it: a release over the band re-parents the dragged card
+// to the root level (parent null — the same move endpoint a root drop of
+// the classic prose uses).
+const rootBand = ref(null)
 const {
   panning,
   draggingStem,
   reparentActive,
   reparentTargetStem,
   reparentTargetValid,
+  reparentRootArmed,
   consumedByGesture,
   onPointerDown,
   onPointerMove,
@@ -526,6 +531,7 @@ const {
   isRenaming: (stem) => rename.isOpen(stem),
   isPinned: (node) => props.pinDraggedNodes || node.stem === expandedStem.value,
   reduceMotion,
+  rootDropBand: () => rootBand.value,
   onReparent: (payload) => emit('reparent', payload),
   onPlace: onPinPosition,
   onBackgroundClick: (target) => {
@@ -617,6 +623,12 @@ watch(
   },
   { flush: 'post' },
 )
+
+// the root drop band: only during a ⌘-drag of a child — a root is already
+// one. The gesture machine arms it from the pointer's position; a release
+// over it re-parents the dragged card to the root level.
+const draggedNode = computed(() => simNodes.find((n) => n.stem === draggingStem.value) ?? null)
+const rootBandVisible = computed(() => reparentActive.value && !!draggedNode.value?.parent)
 
 function onNodeClick(n, event) {
   // a drag ends in a click event, and the click that blurs an open rename
@@ -917,6 +929,15 @@ watch(
         <button class="btn" title="zoom in" @click.stop="zoomBy(1.25)">+</button>
         <button class="btn" title="zoom out" @click.stop="zoomBy(0.8)">−</button>
         <button class="btn" title="100 %, at the forest's centre" @click.stop="resetView">1:1</button>
+      </div>
+
+      <div
+        v-if="rootBandVisible"
+        ref="rootBand"
+        class="root-drop-band"
+        :class="{ armed: reparentRootArmed }"
+      >
+        release here to make “{{ draggedNode.name }}” a root
       </div>
 
       <p v-if="!simNodes.length" class="tree-empty">

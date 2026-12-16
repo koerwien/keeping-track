@@ -15,6 +15,7 @@ vi.mock('../src/api', () => ({
     move: vi.fn(),
     rename: vi.fn(),
     remove: vi.fn(),
+    resolve: vi.fn(),
   },
 }))
 
@@ -42,6 +43,7 @@ function setUp(overrides = {}) {
     node,
     expanded: ref(false),
     selectedStem: ref(null),
+    forestNodes: ref(overrides.forestNodes ?? []),
     setNode: vi.fn((data) => {
       node.value = data
     }),
@@ -62,9 +64,37 @@ beforeEach(() => {
   api.move.mockImplementation(async () => ({ stem: 'Omega_Beta' }))
   api.rename.mockImplementation(async () => ({ stem: 'Alfa' }))
   api.remove.mockImplementation(async () => null)
+  api.resolve.mockImplementation(async () => ({}))
   archiveDoneChildren.mockImplementation(async () => [])
   deleteArchivedChildren.mockImplementation(async () => 0)
   globalThis.alert = vi.fn()
+})
+
+describe('useTreeMapActions reparenting a ghost', () => {
+  it('a ghost re-parented to the root level materializes before the move', async () => {
+    // a root level has no prose to hold the ghost's dash line, so the
+    // move endpoint refuses it — the band drop resolves the ghost first
+    const { actions } = setUp({
+      forestNodes: [
+        { stem: 'Omega_ghost', ghost: true },
+        { stem: 'Omega', ghost: false },
+      ],
+    })
+
+    await actions.reparentNode({ stem: 'Omega_ghost', parent: null })
+
+    expect(api.resolve).toHaveBeenCalledWith('Omega_ghost')
+    expect(api.move).toHaveBeenCalledWith('Omega_ghost', null)
+  })
+
+  it('a real node re-parents without a resolve', async () => {
+    const { actions } = setUp({ forestNodes: [{ stem: 'Omega', ghost: false }] })
+
+    await actions.reparentNode({ stem: 'Omega', parent: null })
+
+    expect(api.resolve).not.toHaveBeenCalled()
+    expect(api.move).toHaveBeenCalledWith('Omega', null)
+  })
 })
 
 describe('useTreeMapActions repointing', () => {

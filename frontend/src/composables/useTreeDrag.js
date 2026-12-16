@@ -37,6 +37,7 @@ export function useTreeDrag({
   isRenaming,
   isPinned,
   reduceMotion,
+  rootDropBand,
   onReparent,
   onPlace,
   onBackgroundClick,
@@ -48,6 +49,9 @@ export function useTreeDrag({
   const reparentActive = ref(false)
   const reparentTargetStem = ref(null)
   const reparentTargetValid = ref(false)
+  // the root drop band is armed: the pointer is over it, so a release
+  // moves the dragged card to the root level (parent null)
+  const reparentRootArmed = ref(false)
 
   let panDrag = null // the background pan
   let nodeDrag = null // a card pulled across the map
@@ -112,6 +116,20 @@ export function useTreeDrag({
     return null
   }
 
+  // is the pointer over the root drop band? The band is screen space, the
+  // same coordinates the pointer events report
+  function overRootBand(point) {
+    const band = rootDropBand?.()
+    if (!band) return false
+    const rect = band.getBoundingClientRect()
+    return (
+      point.x >= rect.left &&
+      point.x <= rect.right &&
+      point.y >= rect.top &&
+      point.y <= rect.bottom
+    )
+  }
+
   function setReparentTarget(target, active) {
     const wasActive = reparentActive.value
     reparentActive.value = active
@@ -127,6 +145,14 @@ export function useTreeDrag({
       setReparentTarget(null, false)
       return
     }
+    // the band wins over any card under it: the pointer there means root
+    // level, so no card target and no card highlight
+    if (overRootBand(point)) {
+      reparentRootArmed.value = true
+      setReparentTarget(null, true)
+      return
+    }
+    reparentRootArmed.value = false
     setReparentTarget(reparentTargetAt(point), true)
   }
 
@@ -134,6 +160,7 @@ export function useTreeDrag({
     reparentActive.value = false
     reparentTargetStem.value = null
     reparentTargetValid.value = false
+    reparentRootArmed.value = false
   }
 
   // re-parent mode freezes the map: only the dragged card moves, so a
@@ -245,11 +272,14 @@ export function useTreeDrag({
   function endNodeDrag(event, cancelled = false) {
     const { node, moved } = nodeDrag
     const modifier = !!event && (event.ctrlKey || event.metaKey)
+    const overBand =
+      !cancelled && moved && modifier && overRootBand({ x: event.clientX, y: event.clientY })
     const target =
-      !cancelled && moved && modifier
+      !cancelled && moved && modifier && !overBand
         ? reparentTargetAt({ x: event.clientX, y: event.clientY })
         : null
-    const didReparent = !!target && canReparent(simNodes, node.stem, target.stem)
+    const didReparent =
+      overBand || (!!target && canReparent(simNodes, node.stem, target.stem))
     const wasReparenting = reparentActive.value
     const sim = getSim()
 
@@ -273,7 +303,7 @@ export function useTreeDrag({
           sim.stop()
         }
       }
-      onReparent({ stem: node.stem, parent: target.stem })
+      onReparent({ stem: node.stem, parent: overBand ? null : target.stem })
       return
     }
 
@@ -383,6 +413,7 @@ export function useTreeDrag({
     reparentActive,
     reparentTargetStem,
     reparentTargetValid,
+    reparentRootArmed,
     consumedByGesture,
     onPointerDown,
     onPointerMove,
