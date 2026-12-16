@@ -90,14 +90,14 @@ def test_dash_line_helpers_match_ignoring_case():
     assert forest.replace_dash_line(prose, "BETA", "gamma") == "- Alpha\n- gamma\n"
 
 
-@pytest.mark.parametrize("name", ["keep track", "a_b", "a__b", "x", "nodes?", "menu: x"])
+@pytest.mark.parametrize(
+    "name", ["keep track", "a_b", "a__b", "x", "nodes?", "menu: x", "a/b", "work\\notes"]
+)
 def test_valid_names(name):
     assert forest.valid_name(name)
 
 
-@pytest.mark.parametrize(
-    "name", ["", "a/b", "a\\b", "/", "\\", "a\0b", "a\tb", "a\x1fb", "a\x7fb"]
-)
+@pytest.mark.parametrize("name", ["", "a\0b", "a\tb", "a\x1fb", "a\x7fb"])
 def test_invalid_names(name):
     assert not forest.valid_name(name)
 

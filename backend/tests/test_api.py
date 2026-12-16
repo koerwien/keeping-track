@@ -626,10 +626,14 @@ def test_remove_forest_endpoint(client):
 
 def test_invalid_inputs_rejected(client):
     assert client.post(
-        "/api/capture", json={"parent": None, "name": "a/b"}
+        "/api/capture", json={"parent": None, "name": ".."}
     ).status_code == 400
+    assert client.post(
+        "/api/capture", json={"parent": None, "name": "a/b"}
+    ).status_code == 200  # a slashed name is one node: the filename encodes it
     assert client.patch("/api/node/x", json={"status": "later"}).status_code == 400
-    # a slash can never reach the stem: the router rejects %2F before the handler
+    # a literal slash can never reach the stem: the router rejects %2F
+    # before the handler
     assert client.get("/api/node/a%2Fb").status_code == 404
 
 
@@ -764,7 +768,7 @@ def test_pinned_positions_persist(client):
         "/api/pinned-positions",
         json={
             "positions": {
-                "../x": {"x": 1, "y": 2},
+                "..": {"x": 1, "y": 2},
                 "ok": {"x": "NaN", "y": 2},
             }
         },

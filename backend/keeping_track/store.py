@@ -44,7 +44,7 @@ class Store(ForestState, ForestLocations):
 
     def _path(self, stem: str) -> Path:
         stem = forest.canonical_stem(stem)
-        if not forest.valid_name(stem) or stem in (".", ".."):
+        if not forest.valid_name(stem):
             raise ValueError(f"invalid stem: {stem!r}")
         name = f"{stem}.txt"
         # the filesystem caps the filename at 255 units; escaping doubles

@@ -31,8 +31,8 @@ def test_malformed_placements_are_dropped(store):
     saved = store.set_pinned_positions(
         {
             "ok": {"x": 1, "y": 2},
-            "../x": {"x": 1, "y": 2},  # not a legal stem
-            "back\\slash": {"x": 1, "y": 2},
+            "..": {"x": 1, "y": 2},  # the parent dot name: not a legal stem
+            "a\0b": {"x": 1, "y": 2},  # not a legal stem
             "": {"x": 1, "y": 2},
             "noshape": "nope",
             "noshownumber": {"x": "left", "y": 2},

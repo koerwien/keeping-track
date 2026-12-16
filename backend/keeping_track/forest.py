@@ -14,13 +14,15 @@ STATUS_VOCABULARY = ("todo", "doing", "done", "archived")
 
 STATUS_RE = re.compile(r"^status: (\S+)$")
 
-# NTFS cannot store these in a filename; it substitutes the private-use
-# character U+F000 + the original codepoint (':' → U+F03A, '?' → U+F03F).
-# Stems use that same spelling on every platform, so a file created under
-# Linux is still the same node when Windows opens the forest.
-WINDOWS_ILLEGAL = '<>:"|?*'
+# A filename cannot contain the path separators / and \, and NTFS cannot
+# store these either: it substitutes the private-use character U+F000 +
+# the original codepoint (':' → U+F03A, '?' → U+F03F). Stems use that
+# same spelling on every platform, so a file created under Linux is still
+# the same node when Windows opens the forest — and what the user types
+# is what the app shows.
+ILLEGAL = '<>:"|?*/\\'
 _PUA_BASE = 0xF000
-_ENCODED = {char: chr(_PUA_BASE + ord(char)) for char in WINDOWS_ILLEGAL}
+_ENCODED = {char: chr(_PUA_BASE + ord(char)) for char in ILLEGAL}
 _DECODED = {encoded: char for char, encoded in _ENCODED.items()}
 
 
@@ -116,17 +118,12 @@ CONTROLS = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def valid_name(name: str) -> bool:
-    """A legal node name: non-empty, no path separators (names live in
-    filenames, so / and \\ are out), and no control characters — NUL is
-    illegal on every filesystem and the rest don't belong in a name.
-    Windows-illegal characters are fine: build() encodes them into the
+    """A legal node name: non-empty, not the current/parent dot names, and
+    no control characters — NUL is illegal on every filesystem and the
+    rest don't belong in a name. Path separators and the other
+    filename-illegal characters are fine: build() encodes them into the
     filename, so what you type is what you see."""
-    return (
-        bool(name)
-        and not CONTROLS.search(name)
-        and "/" not in name
-        and "\\" not in name
-    )
+    return bool(name) and name not in (".", "..") and not CONTROLS.search(name)
 
 
 # --- the file contract: one optional line ---

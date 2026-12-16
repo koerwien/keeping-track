@@ -81,6 +81,25 @@ def test_windows_illegal_characters_stay_one_node(store):
     assert store.orphans() == []
 
 
+def test_path_separators_stay_one_node(store):
+    # a name with a slash is one node: the filename stores the private-use
+    # spelling, and what the user typed is what the app shows
+    parent, _ = store.capture(None, "Fokus")
+    child, _ = store.capture(parent, "work/notes")
+    store.resolve(child)
+
+    stem = forest.build(["Fokus", "work/notes"])
+    assert child == stem
+    assert (store.nodes / f"{stem}.txt").exists()
+    assert store.read_node(child)["name"] == "work/notes"
+    assert store.orphans() == []
+
+    # a rename into a slashed spelling works the same way
+    renamed = store.rename(child, "work/notes 2")
+    assert forest.build(["Fokus", "work/notes 2"]) == renamed
+    assert store.read_node(renamed)["name"] == "work/notes 2"
+
+
 def test_names_are_case_insensitive_on_any_filesystem(store):
     stem, created = store.capture(None, "Foo")
     assert created
@@ -184,6 +203,6 @@ def test_wsl_directory_listing_normalizes_to_windows_stems(store, monkeypatch):
 
 def test_invalid_stem_rejected(store):
     with pytest.raises(ValueError):
-        store.exists("a/b")
-    with pytest.raises(ValueError):
         store.exists("..")
+    # a slashed spelling is a legal stem now: the file just doesn't exist
+    assert store.exists("a/b") is False
