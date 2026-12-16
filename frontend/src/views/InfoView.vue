@@ -33,6 +33,15 @@ const emit = defineEmits(['leave'])
 
     <hr class="settings-sep" />
 
+    <h2 class="settings-title">home</h2>
+    <ul class="hotkeys">
+      <li><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd><span>walk the cards; <kbd>⏎</kbd> opens the selected card</span></li>
+      <li><kbd>⌫</kbd><span>the walked card's ✕ — a pinned card unpins, a root is deleted (with its confirm)</span></li>
+      <li><kbd>+</kbd><span>name a new child of the walked card in a popup</span></li>
+    </ul>
+
+    <hr class="settings-sep" />
+
     <h2 class="settings-title">the node page</h2>
     <ul class="hotkeys">
       <li><kbd>p</kbd><span>pin or unpin the open note</span></li>
@@ -41,6 +50,8 @@ const emit = defineEmits(['leave'])
       <li><kbd>↑</kbd><span>up to the parent; inside the panel, walk upward and close it from the top row</span></li>
       <li><kbd>←</kbd> <kbd>→</kbd><span>walk the child cards</span></li>
       <li><kbd>s</kbd> <kbd>⇧s</kbd><span>rotate the selected child's status, like the chip's left / right click</span></li>
+      <li><kbd>⌫</kbd><span>delete the selected child, like its ✕ — the confirm says what goes</span></li>
+      <li><kbd>+</kbd><span>name a new child of the selected child in a popup</span></li>
       <li><kbd>⏎</kbd><span>open the selected child</span></li>
     </ul>
 
@@ -54,6 +65,8 @@ const emit = defineEmits(['leave'])
       <li><kbd>tab</kbd> <kbd>⇧tab</kbd><span>walk the pinned notes in map order, cyclic, always landing collapsed</span></li>
       <li><kbd>space</kbd><span>fit the selection's kin; again to fit the whole forest</span></li>
       <li><kbd>s</kbd> <kbd>⇧s</kbd><span>rotate the selected card's status, like the chip's left / right click</span></li>
+      <li><kbd>⌫</kbd><span>delete the selected card, like its ✕ — the confirm says what goes</span></li>
+      <li><kbd>+</kbd><span>expand the selected card and open its add-child input</span></li>
       <li><kbd>a</kbd><span>toggle hiding archived nodes</span></li>
     </ul>
     <p class="info-note">

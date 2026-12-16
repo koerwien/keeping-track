@@ -82,6 +82,91 @@ describe('the walk hook', () => {
   })
 })
 
+describe('delete and add-child hotkeys', () => {
+  it('backspace deletes the selected card', () => {
+    const onDelete = vi.fn()
+    const { keyboard } = setup({
+      onDelete,
+      selectedStem: { value: 'a' },
+      nodes: [{ stem: 'a', parent: null }],
+    })
+    const event = keydown('Backspace')
+
+    keyboard.onKey(event)
+
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ stem: 'a' }))
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  it('backspace falls back to the expanded box', () => {
+    const onDelete = vi.fn()
+    const { keyboard } = setup({
+      onDelete,
+      expandedStem: { value: 'a' },
+      nodes: [{ stem: 'a', parent: null }],
+    })
+
+    keyboard.onKey(keydown('Backspace'))
+
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ stem: 'a' }))
+  })
+
+  it('backspace does nothing with nothing selected', () => {
+    const onDelete = vi.fn()
+    const { keyboard } = setup({ onDelete })
+
+    keyboard.onKey(keydown('Backspace'))
+
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('plus expands the current card and asks for its add-child input', () => {
+    const onAddChild = vi.fn()
+    const { keyboard } = setup({
+      onAddChild,
+      selectedStem: { value: 'a' },
+      nodes: [{ stem: 'a', parent: null }],
+    })
+    const event = keydown('+')
+
+    keyboard.onKey(event)
+
+    expect(onAddChild).toHaveBeenCalledWith('a')
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  it('plus does nothing with nothing to act on', () => {
+    const onAddChild = vi.fn()
+    const { keyboard } = setup({ onAddChild, nodes: [] })
+
+    keyboard.onKey(keydown('+'))
+
+    expect(onAddChild).not.toHaveBeenCalled()
+  })
+
+  it('neither hotkey intercepts typing or card buttons', () => {
+    const onDelete = vi.fn()
+    const onAddChild = vi.fn()
+    const { keyboard } = setup({ onDelete, onAddChild })
+    const owned = { closest: () => ({}) }
+
+    keyboard.onKey(keydown('Backspace', { target: owned }))
+    keyboard.onKey(keydown('+', { target: owned }))
+
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(onAddChild).not.toHaveBeenCalled()
+  })
+
+  it.each(['ctrlKey', 'metaKey', 'altKey', 'isComposing'])('ignores Backspace with %s', (modifier) => {
+    const onDelete = vi.fn()
+    const { keyboard } = setup({ onDelete, selectedStem: { value: 'a' }, nodes: [{ stem: 'a', parent: null }] })
+
+    keyboard.onKey(keydown('Backspace', { [modifier]: true }))
+
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+})
+
 describe('tree hide-archived hotkey', () => {
   it.each(['a', 'A'])('toggles on %s', (key) => {
     const { keyboard, onToggleHideArchived } = setup()

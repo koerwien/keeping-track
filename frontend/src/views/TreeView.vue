@@ -299,6 +299,20 @@ const addRoot = useLineEditor({ siblings: () => editors })
 const rename = useLineEditor({ siblings: () => editors })
 editors.push(addChild, addRoot, rename)
 
+// the map's plus key: the card's + button — expand the node, then open
+// its add-child input once the box is up. Opening the input during the
+// expansion would be cancelled by the expandedStem watch, so the open
+// waits for the box; the input focuses itself when it appears.
+let pendingAddChild = null
+function requestAddChild(stem) {
+  if (expandedStem.value === stem) {
+    addChild.open(stem)
+    return
+  }
+  pendingAddChild = stem
+  emit('expand', stem)
+}
+
 // the title click is a click, not the tail of a placement drag; a click on
 // the expanded title renames, a collapsed title shares the node's click flow
 function onNodeTitleClick(n, event) {
@@ -316,9 +330,12 @@ function onNodeTitleClick(n, event) {
 // collapsing (or switching nodes) closes an open add-child or rename
 // input; that the box is always the selected node's box is App's
 // invariant — the selection and the box are one stem there
-watch(expandedStem, () => {
+watch(expandedStem, (stem) => {
   addChild.cancel()
   rename.cancel()
+  // a plus request the box never honoured — a failed expansion, or the
+  // box opened elsewhere — is dropped with the box change
+  if (pendingAddChild && pendingAddChild !== stem) pendingAddChild = null
 }, { immediate: true })
 
 function submitAddRoot() {
@@ -551,7 +568,12 @@ watch(expandedStem, (stem, previous) => {
   simulation.boxResized()
   if (entering) {
     focusExpanded()
-    nextTick(focusProse) // straight into editing
+    if (pendingAddChild === stem) {
+      pendingAddChild = null
+      nextTick(() => addChild.open(stem))
+    } else {
+      nextTick(focusProse) // straight into editing
+    }
   }
 })
 
@@ -648,6 +670,8 @@ const { onEditorKeydown, walkTo } = useTreeKeyboard({
   onRotate: (node) => onTreeRotate(node),
   onRotateBack: (node) => emit('rotate-back', node),
   onToggleHideArchived: () => emit('toggle-hide-archived'),
+  onDelete: onTreeDelete,
+  onAddChild: requestAddChild,
   onWalk: (moved) => {
     // a walk whose regime follows re-settles the layout around the new
     // selection, and the camera follows the converging fit instead of

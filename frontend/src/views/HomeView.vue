@@ -31,6 +31,7 @@ const emit = defineEmits([
   'go-info',
   'reorder-pinned',
   'toggle-mode',
+  'add-child-to',
 ])
 
 const pinnedReorder = usePinnedReorder(
@@ -38,9 +39,30 @@ const pinnedReorder = usePinnedReorder(
   (ordered) => emit('reorder-pinned', ordered),
 )
 
-// the keyboard walk over the cards: pinned and roots as one set
+// the keyboard walk over the cards: pinned and roots as one set.
+// Backspace and + act on the walked card like its ✕ and + would — a
+// pinned card's ✕ unpins (nothing is deleted), a roots card's deletes
 const root = ref(null)
-useHomeWalk({ root, open: (stem) => emit('open', stem) })
+useHomeWalk({
+  root,
+  open: (stem) => emit('open', stem),
+  del: (index) => {
+    const item = homeItem(index)
+    if (!item) return
+    if (index < props.pinned.length) emit('unpin', item)
+    else emit('del-root', item)
+  },
+  add: (index) => {
+    const item = homeItem(index)
+    if (item) emit('add-child-to', { stem: item.stem, name: item.name })
+  },
+})
+
+// the walked card's item: pinned cards first (DOM order), then roots
+function homeItem(index) {
+  if (index < props.pinned.length) return props.pinned[index] ?? null
+  return props.roots[index - props.pinned.length] ?? null
+}
 </script>
 
 <template>

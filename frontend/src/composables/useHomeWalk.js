@@ -9,7 +9,7 @@ import { groupCards, horizontalStep, lastRowEntry, verticalStep } from '../famil
 // a stem. The first arrow press enters at the first card (pinned first, then
 // roots — DOM order); up past the first row stays put, the walk has nowhere
 // to leave on home.
-export function useHomeWalk({ root, open }) {
+export function useHomeWalk({ root, open, del, add }) {
   const selected = ref(-1) // the walked card's index, -1 = none
 
   // the home's cards in DOM order: the walk's home — pinned first, then
@@ -78,6 +78,14 @@ export function useHomeWalk({ root, open }) {
       e.preventDefault()
       const next = horizontalStep(selected.value, cards.length, e.key === 'ArrowRight' ? 1 : -1)
       if (next !== null) select(next)
+      return
+    }
+    // Backspace and +: the walked card's ✕ and +, like the family panel's
+    if (e.key === 'Backspace' || e.key === '+') {
+      if (selected.value < 0) return
+      e.preventDefault()
+      if (e.key === 'Backspace') del?.(selected.value)
+      else add?.(selected.value)
       return
     }
     if (e.key === 'Enter' && selected.value >= 0) {

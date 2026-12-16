@@ -50,6 +50,8 @@ export function useTreeKeyboard({
   onRotate,
   onRotateBack,
   onToggleHideArchived,
+  onDelete,
+  onAddChild,
   onWalk,
 }) {
   function currentStem() {
@@ -149,6 +151,26 @@ export function useTreeKeyboard({
       event.preventDefault()
       if (event.shiftKey) onRotateBack?.(node)
       else onRotate?.(node)
+      return
+    }
+
+    // Backspace: the selected card's ✕ — the same confirm as the button
+    if (key === 'Backspace') {
+      const stem = selectedStem.value ?? expandedStem.value
+      const node = stem && nodes.find((n) => n.stem === stem)
+      if (!node) return
+      event.preventDefault()
+      onDelete?.(node)
+      return
+    }
+
+    // +: the card's + button — expand the selection and open its
+    // add-child input
+    if (key === '+') {
+      const stem = currentStem()
+      if (!stem) return
+      event.preventDefault()
+      onAddChild?.(stem)
       return
     }
 

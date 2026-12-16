@@ -515,6 +515,18 @@ const submitCapture = loud(async (status) => {
   else await refreshHome()
 })
 
+// the classic + hotkey: a popup names the new child of the selected card
+// (the prompt says which node gains it), then the sanctioned capture
+// write — the view it came from refreshes (home or the node page)
+const addChildPrompted = loud(async ({ stem, name }) => {
+  const child = prompt(`New child for “${name}”`)
+  if (!child || !child.trim()) return
+  await flushSave() // the refresh below never clobbers unsaved prose
+  await api.capture(stem, child.trim(), null)
+  if (view.value === 'node') setNode(await api.node(node.value.stem))
+  else await refreshHome()
+})
+
 // --- websocket push: external edits re-render the view ---
 async function refresh() {
   if (view.value === 'node' && node.value) {
@@ -616,6 +628,7 @@ onBeforeUnmount(() => {
       @unpin="unpin"
       @reorder-pinned="reorderPinned"
       @submit-capture="submitCapture"
+      @add-child-to="addChildPrompted"
       @go-settings="goSettings"
       @go-info="goInfo"
       @toggle-mode="toggleHomeMode"
@@ -696,6 +709,7 @@ onBeforeUnmount(() => {
       @dragover="dragOver = $event"
       @drop="onDrop"
       @submit-capture="submitCapture"
+      @add-child-to="addChildPrompted"
     />
 
     <TreeView

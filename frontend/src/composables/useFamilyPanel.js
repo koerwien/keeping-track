@@ -17,7 +17,7 @@ import { groupCards, horizontalStep, lastRowEntry, verticalStep } from '../famil
 // yank it away mid-sentence. Click-granted card focus (a chip rotate) does not
 // count: a click inside the panel is not typing. With the preference on, none
 // of that applies: it starts open, never collapses.
-export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWrap, openNode, up, onRotate, onRotateBack }) {
+export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWrap, openNode, up, onRotate, onRotateBack, onDel, onAdd }) {
   const familyOpen = ref(alwaysOpen.value)
   // the ↑ button: a deliberate close first — only a closed panel navigates
   // (Escape navigates regardless). The close wins over the hover: after it,
@@ -205,6 +205,16 @@ export function useFamilyPanel({ node, hideArchived, alwaysOpen, panel, proseWra
       if (!stem) return
       if (e.shiftKey) onRotateBack?.(stem)
       else onRotate?.(stem)
+      return
+    }
+    // Backspace / +: the selected child's ✕ and +, the same confirm and
+    // popup as the buttons
+    if (e.key === 'Backspace' || e.key === '+') {
+      e.preventDefault()
+      const stem = selectedCard(cards)?.dataset.stem
+      if (!stem) return
+      if (e.key === 'Backspace') onDel?.(stem)
+      else onAdd?.(stem)
       return
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {

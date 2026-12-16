@@ -42,6 +42,7 @@ const emit = defineEmits([
   'submit-capture',
   'archive-done',
   'delete-archived',
+  'add-child-to',
 ])
 
 // the status row's bulk buttons: the counts drive both the visibility
@@ -83,6 +84,15 @@ const {
   onRotateBack: (stem) => {
     const child = findChild(stem)
     if (child) emit('rotate-back', child)
+  },
+  // the selected child's ✕ and +, the same actions as its card buttons
+  onDel: (stem) => {
+    const child = findChild(stem)
+    if (child) emit('del-child', child)
+  },
+  onAdd: (stem) => {
+    const child = findChild(stem)
+    if (child) emit('add-child-to', { stem: child.stem, name: child.name })
   },
 })
 
