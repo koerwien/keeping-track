@@ -436,10 +436,15 @@ export function useTreeSimulation({
     lastRegime = signature
     applySizes()
     if (changed) {
-      // the links go first: nodes() re-initializes every force, and the
-      // link force re-resolves its edges against the new node list
-      sim.force('link').links(regimeLinks(list))
+      // the node list goes first: nodes() re-initializes every force, so
+      // the link force's id map holds the new stems — links() then
+      // resolves the newly revealed edges (their endpoints may still be
+      // raw stems the old regime never resolved) against it. The links
+      // first, and d3 resolves them against the OLD list and throws
+      // "node not found" on any stem the regime had hidden — the sim
+      // then ticks broken edges and the layout dies.
       sim.nodes(list)
+      sim.force('link').links(regimeLinks(list))
     }
     if (reduceMotion || !visible()) {
       for (let i = 0; i < 120; i++) sim.tick()

@@ -37,12 +37,12 @@ const payload = [
   node('mytest_x', 'mytest'),
 ]
 
-function makeLayout() {
+function makeLayout({ emphasis: emphasis0 = 0.75, selected: selected0 = SELECTED, reduceMotion = false } = {}) {
   const nodes = []
   const links = ref([])
   // the regime the view derives: emphasis + selection → reveals
-  let emphasis = 0.75
-  let selected = SELECTED
+  let emphasis = emphasis0
+  let selected = selected0
   const kinOf = (sel) => {
     const kin = new Set([sel])
     for (const n of payload) {
@@ -58,7 +58,7 @@ function makeLayout() {
     nodes,
     links,
     expandedStem: ref(null),
-    reduceMotion: false,
+    reduceMotion,
     visible: () => true,
     onFirstLayout: () => {},
     onLayoutSettled: () => {},
@@ -93,6 +93,41 @@ function worstMove(nodes, before) {
     ...nodes.map((n, i) => Math.hypot(n.x - before[i].x, n.y - before[i].y)),
   )
 }
+
+describe('a walk that grows the regime', () => {
+  // the second-tab bug: at a fresh build under kin-only emphasis, d3
+  // resolves only the regime's edges — the hidden nodes' links keep their
+  // raw stems. The first walk reveals new nodes, and reconcile handed the
+  // link force its new links BEFORE its new node list, so d3 resolved the
+  // still-string endpoints against the old list and threw
+  // "node not found" — the sim then ticked broken edges every frame
+  // ("Cannot create property 'vx' on string") and the layout died frozen
+  // and scattered.
+  it('resolves the newly revealed links instead of breaking the sim', () => {
+    // kin-only from the start, synchronous settles (reduceMotion)
+    const { simulation, setRegime } = makeLayout({ emphasis: 1, selected: SELECTED, reduceMotion: true })
+    const sim = simulation.getSim()
+
+    // the walk: the selection moves to a node the regime had hidden —
+    // the regime gains membership, and its link is a raw stem
+    setRegime(1, 'mytest')
+    simulation.reconcile() // used to throw "node not found: mytest"
+
+    // the link force resolved every edge against the NEW node list
+    const links = sim.force('link').links()
+    expect(links.length).toBeGreaterThan(0)
+    for (const l of links) {
+      expect(typeof l.source).toBe('object')
+      expect(typeof l.target).toBe('object')
+    }
+
+    // and the sim ticks without breaking — no "Cannot create property
+    // 'vx'" on a string endpoint
+    expect(() => {
+      for (let f = 0; f < 20; f++) sim.tick()
+    }).not.toThrow()
+  })
+})
 
 describe('a re-formed regime lands at its equilibrium', () => {
   it('keyboard navigation after a stop crossing holds still', () => {
