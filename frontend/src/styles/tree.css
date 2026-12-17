@@ -102,7 +102,12 @@
   padding: 12px 18px;
   border-bottom: 2px dashed var(--line);
   background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(6px);
+  /* deliberately no backdrop-filter here: it would make the header the
+     bulk popup's backdrop root, and the popup — hanging below the header
+     over the map — would blur an empty backdrop. The header sits over the
+     plain page gradient, so its own blur was a no-op anyway */
+  position: relative;
+  z-index: 1;
 }
 
 /* the one-line header cannot hold the brand and every control side by

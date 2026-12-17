@@ -272,7 +272,8 @@ never a pane beside the work.
   direct child is done): every done child becomes archived in one click
   — direct children only, no cascade down the tree. To its right,
   **delete archived** (only when a direct child is archived) deletes
-  them all, each with its subtree, behind one confirm.
+  them all, each with its subtree, behind one confirm. Both buttons
+  show a hover popup listing the titles they would act on.
 
 ### 3.3 Delete — the clean two-file delete
 

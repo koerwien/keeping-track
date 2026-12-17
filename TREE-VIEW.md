@@ -562,8 +562,8 @@ is reused unchanged:
 | ← / → | move selection to previous / next sibling, cyclic, ordered by horizontal position |
 | any arrow onto an off-screen card | glide the map until it shows: centred when wholly off screen, nudged clear when merely clipped; a visible target leaves the camera alone |
 | focus slider (header) | five regimes: the kin alone → the kin with the rest of the forest as bubbles → the recede curve at full → half → none; crossing a stop re-settles the layout |
-| archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any |
-| delete archived (header) | delete the selected node's archived children, each with its whole subtree, after a confirm; shown when it has any |
+| archive done (header) | turn the selected node's done children into archived — direct children only, no cascade; shown when it has any; hover lists their titles |
+| delete archived (header) | delete the selected node's archived children, each with its whole subtree, after a confirm; shown when it has any; hover lists their titles |
 | focus selected (lower right) | fit the selected node, parent, children and siblings; disabled without a selection |
 | + / − / fit / reset | camera controls |
 
@@ -578,6 +578,9 @@ is reused unchanged:
 - `bulkStatus.js` — the two bulk status operations on a node's direct
   children (archive done, delete archived with its confirm), shared by
   the classic status row and the map's header.
+- `components/BulkTitles.vue` — the two buttons' hover popup: the titles
+  the action would act on (the payload's `done_names` /
+  `archived_names`), shared by the status row and the header.
 - `graph/layout.js` — deterministic seeding, position merging, `ancestry`
   (depth bands + tree roots), box sizing, and the payload comparison that
   skips a no-op rebuild (pure).

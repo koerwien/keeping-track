@@ -144,3 +144,60 @@ a.btn {
   box-shadow: none;
   background: var(--line-strong);
 }
+
+/* the bulk actions' hover popup: the titles the action would act on,
+   one per button (shared by the node page's status row and the map
+   header's copy of it — BulkTitles.vue) */
+.bulk-wrap {
+  position: relative;
+  /* the popup hangs below the row over the prose box and the map: both
+     are positioned and later in the DOM, so without a stacking level of
+     its own they paint over the popup and it reads solid */
+  z-index: 1;
+}
+
+.bulk-titles {
+  position: absolute;
+  top: 100%;
+  /* anchored at the buttons' right edge: the pair is right-aligned in
+     both views, so the popup grows leftward and never runs off the
+     screen — no container ever earns a horizontal scrollbar */
+  right: 0;
+  margin-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+  max-width: 280px;
+  /* everything shows, nothing scrolls: very long titles clip to an
+     ellipsis, and the popup grows as tall as it needs — a quick view
+     item never earns a scrollbar */
+  overflow: hidden;
+  padding: 7px 11px;
+  /* clear glass: a whisper of frost, so lines and texture read crisply
+     through it, and the shadow and border still define the box — the
+     ⋯ menu (`.menu`) stays solid */
+  background: rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(2px);
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 20;
+}
+
+.bulk-titles-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bulk-wrap:hover .bulk-titles {
+  opacity: 1;
+  pointer-events: auto;
+}

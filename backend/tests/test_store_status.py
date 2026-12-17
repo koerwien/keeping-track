@@ -80,6 +80,10 @@ def test_hide_archived_filters_children_dots_and_counts(store):
     # the archived child is gone from the cards, but the count survives
     assert [c["name"] for c in node["children"]] == ["todo kid"]
     assert node["n_archived"] == 1
+    # the hover popups' titles survive too: a hidden archived child is
+    # still deletable, and its title belongs in the popup
+    assert node["archived_names"] == ["archived kid"]
+    assert node["done_names"] == []
     # archived grandchildren are gone from the bullets and the counts
     kid = node["children"][0]
     assert kid["statuses"] == ["done"]

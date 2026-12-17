@@ -4,6 +4,7 @@
 import { ref, computed, watch, toRef } from 'vue'
 import NodeCard from '../NodeCard.vue'
 import BrandLine from '../components/BrandLine.vue'
+import BulkTitles from '../components/BulkTitles.vue'
 import { useFamilyPanel } from '../composables/useFamilyPanel'
 import { STATUS_ORDER } from '../status'
 
@@ -45,9 +46,11 @@ const emit = defineEmits([
   'add-child-to',
 ])
 
-// the status row's bulk buttons: the counts drive both the visibility
-// and the parenthesis — archived counted preference-blind (n_archived)
-const doneCount = computed(() => props.node.children.filter((c) => c.status === 'done').length)
+// the status row's bulk buttons: the payload's preference-blind name
+// lists drive the visibility, the parenthesis and the hover popups
+const doneNames = computed(() => props.node.done_names ?? [])
+const archivedNames = computed(() => props.node.archived_names ?? [])
+const doneCount = computed(() => doneNames.value.length)
 const archivedCount = computed(() => props.node.n_archived)
 
 // the merge dissolves the node into its parent — an empty note has
@@ -230,22 +233,24 @@ function onProseDrop(event) {
         </button>
       </div>
       <div class="row-actions">
-        <button
-          v-if="doneCount"
-          class="archive-done"
-          title="turn every done child into archived — direct children only, no cascade down the tree"
-          @click="emit('archive-done')"
-        >
-          archive done ({{ doneCount }})
-        </button>
-        <button
-          v-if="archivedCount"
-          class="delete-archived"
-          title="delete every archived child — each one's whole subtree goes with it"
-          @click="emit('delete-archived')"
-        >
-          delete archived ({{ archivedCount }})
-        </button>
+        <span v-if="doneCount" class="bulk-wrap">
+          <button
+            class="archive-done"
+            @click="emit('archive-done')"
+          >
+            archive done ({{ doneCount }})
+          </button>
+          <BulkTitles :titles="doneNames" />
+        </span>
+        <span v-if="archivedCount" class="bulk-wrap">
+          <button
+            class="delete-archived"
+            @click="emit('delete-archived')"
+          >
+            delete archived ({{ archivedCount }})
+          </button>
+          <BulkTitles :titles="archivedNames" />
+        </span>
       </div>
     </div>
 

@@ -137,24 +137,25 @@ class Store(ForestState, ForestLocations):
 
     def _child_summary(
         self, stem: str, prose: str, hide: bool
-    ) -> tuple[list["ChildRow"], int, int]:
+    ) -> tuple[list["ChildRow"], int, int, list[str], list[str]]:
         """The one read of a node's direct children: the rows the view
         shows (archived dropped when the preference hides them), plus the
-        preference-blind done/archived counts the bulk actions read — a
-        hidden archived child is still deletable from the map."""
+        preference-blind done/archived counts and title lists the bulk
+        actions read — a hidden archived child is still deletable from
+        the map, and its title still belongs in the hover popup."""
         rows = self._child_rows(stem, prose)
-        n_done = sum(1 for row in rows if row[3] == "done")
-        n_archived = sum(1 for row in rows if row[3] == "archived")
+        done = [row[0] for row in rows if row[3] == "done"]
+        archived = [row[0] for row in rows if row[3] == "archived"]
         if hide:
             rows = [row for row in rows if row[3] != "archived"]
-        return rows, n_done, n_archived
+        return rows, len(done), len(archived), done, archived
 
     def _card(self, row: "ChildRow", hide: bool) -> dict:
         """The one card shape for any materialized node, child or pinned —
         built from a `_child_rows` entry, so its child count and its dots
         always describe the same deduped children."""
         name, cstem, craw, cstatus, cprose = row
-        kids, _, _ = self._child_summary(cstem, cprose, hide)
+        kids, _, _, _, _ = self._child_summary(cstem, cprose, hide)
         return {
             "name": name,
             "stem": cstem,
@@ -180,13 +181,14 @@ class Store(ForestState, ForestLocations):
         raw = self.read_raw(stem)
         status, prose = forest.split_content(raw)
         path = forest.parse(stem)
+        # the full rows (hide=False): the view drops hidden archived below
+        rows, _, n_archived, done_names, archived_names = self._child_summary(
+            stem, prose, False
+        )
         children = []
-        n_archived = 0
-        for row in self._child_rows(stem, prose):
-            if row[3] == "archived":
-                n_archived += 1
-                if hide:
-                    continue  # the view preference: hidden from bullets and cards
+        for row in rows:
+            if row[3] == "archived" and hide:
+                continue  # the view preference: hidden from bullets and cards
             children.append(self._card(row, hide))
         return {
             "stem": stem,
@@ -205,6 +207,10 @@ class Store(ForestState, ForestLocations):
             # the true archived count, filter or not — the delete-archived
             # button's signal
             "n_archived": n_archived,
+            # the bulk buttons' hover popups: the titles archive done /
+            # delete archived would act on, preference-blind like the counts
+            "done_names": done_names,
+            "archived_names": archived_names,
         }
 
     @staticmethod
@@ -826,7 +832,7 @@ class Store(ForestState, ForestLocations):
                 continue
             seen.add(key)
             status, prose = forest.split_content(path.read_text(encoding="utf-8"))
-            kids, _, _ = self._child_summary(stem, prose, hide)
+            kids, _, _, _, _ = self._child_summary(stem, prose, hide)
             out.append({
                 "stem": stem,
                 "name": forest.parse(stem)[0],
@@ -858,7 +864,9 @@ class Store(ForestState, ForestLocations):
 
         def visit(stem: str, name: str, parent: str | None, raw: str | None) -> None:
             status, prose = forest.split_content(raw)
-            rows, n_done, n_archived = self._child_summary(stem, prose, hide)
+            rows, n_done, n_archived, done_names, archived_names = self._child_summary(
+                stem, prose, hide
+            )
             kids = [(row[0], row[1], row[2]) for row in rows]
             nodes.append({
                 "stem": stem,
@@ -874,6 +882,10 @@ class Store(ForestState, ForestLocations):
                 # just the visible): the header's bulk actions act on those
                 "n_done": n_done,
                 "n_archived": n_archived,
+                # the bulk buttons' hover popups: the titles the actions
+                # would act on, preference-blind like the counts
+                "done_names": done_names,
+                "archived_names": archived_names,
                 # the map's yellow star; orthogonal to status
                 "pinned": self._pinned_key(stem) in pinned,
             })

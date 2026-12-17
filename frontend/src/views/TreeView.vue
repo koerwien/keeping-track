@@ -15,6 +15,7 @@ import {
 import { useLineEditor } from '../composables/useLineEditor'
 import GraphNode from '../components/GraphNode.vue'
 import BrandLine from '../components/BrandLine.vue'
+import BulkTitles from '../components/BulkTitles.vue'
 import { focusOnOpen } from '../focusOnOpen'
 import { useTreeCamera } from '../composables/useTreeCamera'
 import { useTreeDrag } from '../composables/useTreeDrag'
@@ -828,18 +829,20 @@ watch(
         <!-- the classic status row's bulk actions, aimed at the selected
              card: shown only when that node actually has such children -->
         <span v-if="selectedNode && (selectedNode.n_done || selectedNode.n_archived)" class="node-bulk" @mousedown.prevent>
-          <button
-            v-if="selectedNode.n_done"
-            class="archive-done"
-            :title="`archive the done children of “${selectedNode.name}” — direct children only, no cascade down the tree`"
-            @click.stop="emit('archive-done', selectedNode.stem)"
-          >archive done ({{ selectedNode.n_done }})</button>
-          <button
-            v-if="selectedNode.n_archived"
-            class="delete-archived"
-            :title="`delete the archived children of “${selectedNode.name}” — each one's whole subtree goes with it`"
-            @click.stop="emit('delete-archived', selectedNode.stem)"
-          >delete archived ({{ selectedNode.n_archived }})</button>
+          <span v-if="selectedNode.n_done" class="bulk-wrap">
+            <button
+              class="archive-done"
+              @click.stop="emit('archive-done', selectedNode.stem)"
+            >archive done ({{ selectedNode.n_done }})</button>
+            <BulkTitles :titles="selectedNode.done_names ?? []" />
+          </span>
+          <span v-if="selectedNode.n_archived" class="bulk-wrap">
+            <button
+              class="delete-archived"
+              @click.stop="emit('delete-archived', selectedNode.stem)"
+            >delete archived ({{ selectedNode.n_archived }})</button>
+            <BulkTitles :titles="selectedNode.archived_names ?? []" />
+          </span>
         </span>
       </BrandLine>
     </header>

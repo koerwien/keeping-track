@@ -65,6 +65,9 @@ def test_forest_payload_hides_archived_by_preference(store):
     # the header's bulk signals count the hidden child all the same
     assert root["n_archived"] == 1
     assert root["n_done"] == 0
+    # the hover popups' titles stay preference-blind too
+    assert root["archived_names"] == ["put away"]
+    assert root["done_names"] == []
 
     store.set_preference("hide_archived", False)
     payload = store.forest_payload()
@@ -85,9 +88,13 @@ def test_forest_payload_counts_done_and_archived_children(store):
     root = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root")
     assert root["n_done"] == 2
     assert root["n_archived"] == 1
+    assert root["done_names"] == ["a", "b"]
+    assert root["archived_names"] == ["c"]
     # a childless card offers neither action
     child = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root_deep")
     assert (child["n_done"], child["n_archived"]) == (0, 0)
+    assert child["done_names"] == []
+    assert child["archived_names"] == []
     # grandchildren are not the node's business: counts are direct only
     store.capture("root_deep", "leaf", "done")
     root = next(n for n in store.forest_payload()["nodes"] if n["stem"] == "root")
