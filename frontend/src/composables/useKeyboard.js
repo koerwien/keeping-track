@@ -46,6 +46,7 @@ export function useKeyboard({
   back,
   pin,
   toggleMode,
+  home,
   showOnMap,
   visitBack,
   visitForward,
@@ -86,6 +87,11 @@ export function useKeyboard({
         e.preventDefault()
         toggleMode?.()
       }
+    } else if ((e.key === 'h' || e.key === 'H') && (view.value === 'node' || view.value === 'tree')) {
+      // the one way home from the map or a node page — the overlay pages
+      // keep their Escape return
+      e.preventDefault()
+      home?.()
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey))

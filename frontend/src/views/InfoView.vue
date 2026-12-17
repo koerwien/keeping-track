@@ -29,6 +29,7 @@ const emit = defineEmits(['leave'])
       <li><kbd>esc</kbd><span>return from settings or info; on a node page, up to the parent</span></li>
       <li><kbd>v</kbd><span>flip classic | tree (home and tree); on a node page, show this node on the map</span></li>
       <li><kbd>F1</kbd><span>the same as v — the one key that keeps working while you type</span></li>
+      <li><kbd>h</kbd><span>the classic home screen, from the map or a node page</span></li>
     </ul>
 
     <hr class="settings-sep" />

@@ -554,6 +554,7 @@ is reused unchanged:
 | click ↗ | open the classic node page |
 | Escape | collapse the expanded node, keep selection; on a selected collapsed node, clear selection |
 | Enter | select + expand the currently selected node |
+| H | the classic home screen — the mode goes classic and the position clears; works from a node page too, not while typing or with Ctrl/⌘/Alt |
 | S | act on selected node's status chip like a left click; empty status becomes todo |
 | Shift+S | act on selected node's status chip like a right click; `todo` removes the status line |
 | A | toggle the per-forest hide-archived setting (`hide_archived`); works with lowercase or uppercase A, not while typing or with Ctrl/⌘/Alt |

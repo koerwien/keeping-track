@@ -236,6 +236,23 @@ async function goClassic() {
   })
 }
 
+// 'h': the classic home screen from any view — the mode goes classic
+// regardless of the tree_view preference (syncing it, as every classic
+// path does), and the position clears: home is no position
+async function goClassicHome() {
+  await flushSave()
+  await setTreeView(false)
+  withTransition(async () => {
+    selectedStem.value = null // home is no position: the map starts clean
+    expanded.value = false
+    node.value = null
+    view.value = 'home'
+    await refreshHome()
+    recordVisit(null)
+    announceStem(null)
+  })
+}
+
 // --- the tree's one expanded node: the classic node's data, in a box ---
 const expandInTree = loud(async (stem) => {
   await flushSave()
@@ -350,6 +367,7 @@ useKeyboard({
   back: leaveOverlay,
   pin: togglePin,
   toggleMode: toggleHomeMode,
+  home: goClassicHome,
   showOnMap,
   visitBack: () => goVisit(-1),
   visitForward: () => goVisit(1),
