@@ -25,17 +25,9 @@
   font-weight: 800;
 }
 
-/* the balls speak the same states at ball scale: a root ball is a trunk —
-   a darker grey body with a thicker dark rim — and a pinned ball takes the
-   star wash and rim. A starred root still reads as a trunk: this rule is
-   more specific than the star, the same rule the card runs. Ghosts are
-   excluded so a missing root stays the lightest ball, not a trunk */
-.tree-bubble.root:not(.ghost) {
-  border-color: #6b6b6b;
-  border-width: 2px;
-  background: radial-gradient(circle at 30% 30%, #e6e0d6, #a89c8c 55%, #6b6b6b);
-}
-
+/* a pinned ball takes the star wash and rim — a starred root pill
+   keeping the star wash, as the card does (this rule is later in the
+   cascade than the pill's own light body, the same rule the card runs) */
 .tree-bubble.pinned {
   border-color: var(--star-line);
   background: radial-gradient(circle at 30% 30%, var(--panel), var(--star-bg) 55%, var(--star-line));

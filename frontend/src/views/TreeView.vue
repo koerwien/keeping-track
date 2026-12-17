@@ -887,7 +887,7 @@ watch(
           :data-stem="n.stem"
           :title="n.name"
           @click.stop="onBubbleClick(n)"
-        ></div>
+        ><span v-if="!n.parent" class="bubble-title">{{ n.name }}</span></div>
         <GraphNode
           v-for="n in cardNodes"
           :key="n.stem"

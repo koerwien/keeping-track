@@ -166,6 +166,34 @@
   background: radial-gradient(circle at 30% 30%, #fbfaf7, #e7e1d7 55%, var(--line-strong));
 }
 
+/* the root bubbles are pills: the one ball that carries its title, so a
+   forest's roots read at a glance in the bubble regime. The pill wears
+   the ball's own 2 px faint rim and is centred on the node's one spot
+   like every ball, but grows with its title, clipped to an ellipsis past
+   the pill's max width. The body is a light wash, so the ink title
+   reads on the textured canvas. The half-margin hack only centres a
+   fixed 30px: the pill centres itself with a translate instead */
+.tree-bubble.root {
+  width: auto;
+  height: auto;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  padding: 4px 12px;
+  max-width: 150px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  background: radial-gradient(circle at 30% 30%, var(--panel), #f3eee6 55%, var(--line-strong));
+}
+
+.bubble-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tree-surface {
   position: relative;
   flex: 1;

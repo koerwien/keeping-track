@@ -360,9 +360,11 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   drag a card runs, pinning per the preference and re-parenting onto a
   card with Ctrl/⌘ — and it carries the node's **full title as a
   tooltip**. The balls speak the card's states at ball scale: a **root
-   ball is a trunk** (the grey rim and wash, a thicker edge), a **pinned
-   ball takes the star wash and rim** — a starred root ball keeping the
-    trunk look, as the card does. A regular ball is a warm grey sphere
+   ball is a pill** — the one ball that carries its title: the ball's
+   own 2 px faint rim over a light wash, the tree's name clipped to an
+   ellipsis inside the pill's max width. A **pinned ball takes the star
+   wash and rim** — a starred root pill keeping the star wash, as the
+   card does. A regular ball is a warm grey sphere
     over a 2 px rim, one step lighter than a root and one darker than a
     ghost, so the balls read on the textured canvas. A clear shadow lifts
     every ball off the canvas; a ghost keeps none, staying ethereal. The balls actually participate in the layout,
