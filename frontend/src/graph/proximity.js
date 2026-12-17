@@ -76,14 +76,16 @@ export function graphDistances(nodes, from) {
 }
 
 // The slider reads as a zoom-in from overview to focus: the higher it
-// sits, the stronger the recede — at 0.5 the full curve, at 0.25 half of
-// it, at 0 nothing at all, the whole forest clear. Crossing above 0.5
-// changes the regime instead: the simulation re-settles around what the
-// slider reveals. The distance curve itself never changes; only how much
-// of it the slider applies.
+// sits, the stronger the recede — at 0.5 the full curve, at 0.25
+// five-eighths of it, at 0 nothing at all, the whole forest clear.
+// Crossing above 0.5 changes the regime instead: the simulation
+// re-settles around what the slider reveals. The distance curve itself
+// never changes; only how much of it the slider applies.
 export function emphasisFor(distance, amount = 1) {
   const step = distance >= FLOOR_DISTANCE ? FLOOR : STEPS[distance]
-  const t = Math.min(1, Math.max(0, amount * 2))
+  // 2.5 so the 0.25 stop paints five-eighths of the curve — half read too
+  // faint next to the untouched forest — while 0.5 still clamps at full
+  const t = Math.min(1, Math.max(0, amount * 2.5))
   return {
     scale: 1 - t * (1 - step.scale),
     opacity: 1 - t * (1 - step.opacity),

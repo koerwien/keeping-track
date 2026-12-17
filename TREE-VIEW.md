@@ -374,7 +374,11 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   forest, default 0.25) offers **five positions** that read as a zoom-in
   from overview to focus, and the three card stops apply the recede by
   their amount — the higher the slider, the more of the curve paints:
-  0.25 half of it, 0.5 the full curve;
+  0.25 five-eighths of it, 0.5 the full curve. The reserved circles follow the
+  recede: a card's circle is the one its painted size implies, so the
+  dimmed cards pack denser, and a selection change or a commit that
+  moves the scales re-settles the layout at the new sizes — at emphasis
+  0, where no card recedes, a walk still moves no force;
   **a tick under the track marks each stop**, and the slider dims until a
   node is selected, since there is nothing to focus on — without one,
   the whole forest renders as cards **and the simulation runs the whole

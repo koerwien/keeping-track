@@ -100,7 +100,7 @@ function commitEmphasis() {
   emit('emphasis', nearAmount.value)
 }
 
-// click-focus-less range: preventing mousedown would also cancel native
+// click-focus-less range: preventing the press would also cancel native
 // range movement, so adjust the value manually from pointer x.
 function setRangeFromPointer(event) {
   const el = event.currentTarget
@@ -117,14 +117,21 @@ function setRangeFromPointer(event) {
   nearAmount.value = value
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
-function onRangeMousedown(event) {
+// capturing the pointer at press: a release outside the track still lands
+// here, so every slide ends in a commit and the layout always re-settles.
+// The press itself is prevented (the label) — the slider never holds
+// focus, so stepping the forest afterwards is never blocked.
+function onRangePointerdown(event) {
+  event.currentTarget.setPointerCapture?.(event.pointerId)
   setRangeFromPointer(event)
 }
-function onRangeMousemove(event) {
+function onRangePointermove(event) {
   if (event.buttons & 1) setRangeFromPointer(event)
 }
-function onRangeMouseup(event) {
+function onRangePointerup(event) {
   setRangeFromPointer(event)
+  // a focused input owns the map's keys — never let the slider hold focus
+  event.currentTarget.blur?.()
   commitEmphasis()
 }
 
@@ -268,6 +275,14 @@ const {
   boxFor,
 })
 
+// a card's recede scale — the one policy the paint and the forces both
+// read (proximity.js's emphasisFor), so a card's reserved circle is the
+// size it is painted at and the dimmed cards pack denser
+const scaleOf = (stem) =>
+  proximity.value
+    ? emphasisFor(proximity.value.get(stem) ?? Infinity, nearAmount.value).scale
+    : 1
+
 // --- the force layout ---
 // One simulation over the view's nodes and links: the first settle, a gentle
 // reheat on later payloads, the sizes an open box changes, and the pause a
@@ -279,12 +294,13 @@ const simulation = useTreeSimulation({
   reduceMotion,
   visible: () => props.visible,
   heightOf: (stem) => measured.get(stem) ?? COLLAPSED_SIZE.h,
+  revealOf: revealOfStem,
+  scaleOf,
   onFirstLayout: () => {
     measureBoxes()
     maybeFit()
   },
   onLayoutSettled: () => endFollow(),
-  revealOf: revealOfStem,
   // the bubble a drag carries is in transit (the forces read this per
   // tick): its tree's circle neither chases it nor flees it while it
   // travels between trees
@@ -295,7 +311,9 @@ const simulation = useTreeSimulation({
 // stop crossing re-settles the simulation around what the slider reveals —
 // the slider is a real zoom-out of what the map is. Without a selection
 // there is no regime (the whole forest is cards), so only a change into
-// or out of a selection, or a commit with one, re-settles.
+// or out of a selection, or a commit with one, re-settles. Within the
+// recede a walk re-forms too: the scales own the reserved circles, so a
+// new selection is a new equilibrium the layout must land at.
 watch([() => props.emphasis, proximity], ([, prox], [, previous]) => {
   if (prox || previous) simulation.reconcile()
 })
@@ -391,8 +409,11 @@ function nodeStyle(n) {
   if (n.stem === expandedStem.value) style.height = `${size.h}px`
   // proximity is painted by CSS: a transform scale, an inner canvas wash
   // and faded contents — never card opacity, which would let the map's
-  // edges show through the card. The layout still never changes, so the
-  // simulation, the fit and the measured boxes stay exactly where they were
+  // edges show through the card. The forces reserve the circles the
+  // paint implies (scaleOf): the size a card is painted at is the size
+  // the layout packs it at, and a selection change or a commit that
+  // moves the scales re-settles at the new sizes. The fit and the
+  // measured boxes keep their full-size inputs
   if (proximity.value) {
     const e = emphasisFor(proximity.value.get(n.stem) ?? Infinity, nearAmount.value)
     style['--near-scale'] = `${e.scale}`
@@ -825,6 +846,7 @@ watch(
           class="near-control"
           :class="{ idle: !proximity }"
           :title="nearTitle"
+          @pointerdown.prevent
         >
           <span class="near-label" aria-hidden="true">focus</span>
           <span class="near-slider">
@@ -837,9 +859,9 @@ watch(
               :step="EMPHASIS_STEP"
               aria-label="how strongly cards recede away from the selected node"
               @change="commitEmphasis"
-              @mousedown.prevent="onRangeMousedown"
-              @mousemove="onRangeMousemove"
-              @mouseup="onRangeMouseup"
+              @pointerdown="onRangePointerdown"
+              @pointermove="onRangePointermove"
+              @pointerup="onRangePointerup"
             />
             <!-- one tick per reachable stop, so the notches say where the
                  slider can land; the thumb covers the one it is on -->

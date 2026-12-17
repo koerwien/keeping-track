@@ -1,8 +1,8 @@
 // The proximity emphasis is pure policy: tree hops from the selected node
 // decide how far a card recedes, and the slider applies that curve by its
-// amount — at 0.5 the full curve, at 0.25 half of it, at 0 nothing at
-// all. The reveal maps a distance to what the map paints: card, bubble or
-// hidden. No DOM, no randomness — the map's look must be reproducible.
+// amount — at 0.5 the full curve, at 0.25 five-eighths of it, at 0 nothing
+// at all. The reveal maps a distance to what the map paints: card, bubble
+// or hidden. No DOM, no randomness — the map's look must be reproducible.
 
 import { describe, it, expect } from 'vitest'
 import {
@@ -82,9 +82,9 @@ describe('emphasisFor', () => {
     }
   })
 
-  it('applies half the curve at 0.25', () => {
+  it('applies five-eighths of the curve at 0.25', () => {
     for (const d of [2, 3, 4, FLOOR_DISTANCE]) {
-      expect(emphasisFor(d, 0.25).scale).toBeCloseTo((1 + emphasisFor(d, 0.5).scale) / 2)
+      expect(emphasisFor(d, 0.25).scale).toBeCloseTo((3 + 5 * emphasisFor(d, 0.5).scale) / 8)
     }
   })
 
@@ -103,9 +103,9 @@ describe('emphasisFor', () => {
 
   it('reads as a zoom-in: the higher the slider, the more recede', () => {
     const full = emphasisFor(4, 0.5)
-    const half = emphasisFor(4, 0.25)
-    expect(half.scale).toBeCloseTo((1 + full.scale) / 2)
-    expect(half.opacity).toBeCloseTo((1 + full.opacity) / 2)
+    const partial = emphasisFor(4, 0.25)
+    expect(partial.scale).toBeCloseTo((3 + 5 * full.scale) / 8)
+    expect(partial.opacity).toBeCloseTo((3 + 5 * full.opacity) / 8)
   })
 
   it('clamps a slider amount outside 0..1', () => {

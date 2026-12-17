@@ -79,6 +79,7 @@ export function useTreeSimulation({
   onFirstLayout,
   onLayoutSettled,
   revealOf,
+  scaleOf = () => 1,
   draggedStem = () => null,
   heightOf = () => COLLAPSED_SIZE.h,
 }) {
@@ -86,9 +87,9 @@ export function useTreeSimulation({
   // the nodes the simulation currently runs over: the whole forest at the
   // card stops, the focus's neighbourhood in kin-only mode
   let simulated = []
-  // what the forces last ran with: the reveal of every simulated node —
-  // the sizes, link lengths and charge shares. A change means the
-  // equilibrium moved and the re-settle must land at it.
+  // what the forces last ran with: the reveal and recede scale of every
+  // simulated node — the sizes, link lengths and charge shares. A change
+  // means the equilibrium moved and the re-settle must land at it.
   let lastRegime = null
   // the animated landing's loop: its rAF handle and whether one is in flight
   let landRaf = null
@@ -98,27 +99,34 @@ export function useTreeSimulation({
   let depth = new Map()
   let rootOf = new Map()
 
-  // the size- and reveal-dependent forces read the open box and the
-  // slider: d3 initializes collision radii and link distances once, so an
-  // expand/collapse or a stop crossing must re-apply them. Width always
-  // dominates the cards' circles (190 vs at most the expanded 340), so
-  // the collapsed card's content-driven height never moves them. A bubble
-  // reserves its small circle instead — distant nodes pack denser.
+  // the size- and reveal-dependent forces read the open box, the slider
+  // and the recede: d3 initializes collision radii and link distances
+  // once, so an expand/collapse or a stop crossing must re-apply them.
+  // Width always dominates the cards' circles (190 vs at most the
+  // expanded 340), so the collapsed card's content-driven height never
+  // moves them. A bubble reserves its small circle instead — distant
+  // nodes pack denser. A card's circle follows its recede scale
+  // (scaleOf): the size a card is painted at is the size the layout
+  // packs it at, so the dimmed cards hold no space they do not paint.
   const collideRadius = (d) =>
     revealOf(d.stem) === 'bubble'
       ? BUBBLE_RADIUS
-      : collisionRadius({ w: boxSize(d.stem, expandedStem.value).w, h: heightOf(d.stem) }) + 10
-  // a cross-tree pair's charge share, by reveal: a ball pushes a fifth as
-  // hard as a card, so the charge between trees goes soft in bubble mode
-  const repelScale = (stem) => (revealOf(stem) === 'bubble' ? BUBBLE_REPEL_SHARE : 1)
+      : (collisionRadius({ w: boxSize(d.stem, expandedStem.value).w, h: heightOf(d.stem) }) + 10) *
+        scaleOf(d.stem)
+  // a cross-tree pair's charge share, by reveal and recede: a ball pushes
+  // a fifth as hard as a card, so the charge between trees goes soft in
+  // bubble mode, and a pair weighs by the size its endpoints paint at
+  const repelScale = (stem) =>
+    (revealOf(stem) === 'bubble' ? BUBBLE_REPEL_SHARE : 1) * scaleOf(stem)
   // a link's endpoint is a stem until its force resolves it to the node
   const endpointStem = (endpoint) => (typeof endpoint === 'object' ? endpoint.stem : endpoint)
   // one endpoint's reserved radius: a bubble's small circle, or the card's
-  // corner-reaching one at its rendered height
+  // corner-reaching one at its rendered height and recede scale
   const endpointRadius = (stem) =>
     revealOf(stem) === 'bubble'
       ? BUBBLE_RADIUS
-      : collisionRadius({ w: boxSize(stem, expandedStem.value).w, h: heightOf(stem) })
+      : collisionRadius({ w: boxSize(stem, expandedStem.value).w, h: heightOf(stem) }) *
+        scaleOf(stem)
   // the edge's rest length: the two endpoints' circles touching (layout.js)
   const linkGap = (l) =>
     linkDistance(endpointRadius(endpointStem(l.source)), endpointRadius(endpointStem(l.target)))
@@ -285,8 +293,15 @@ export function useTreeSimulation({
       // from link, charge and collision. The regime picks the mechanism:
       // card pairs push per node, a regime with balls separates whole trees
       // by their live spreads — kin stays in one tree, so the two never
-      // both fire on a pair
-      .force('trees', forceTreeRepel(rootOf, { cardOf: (d) => revealOf(d.stem) === 'card' }))
+      // both fire on a pair. Each pair weighs by the size its endpoints
+      // paint at (scaleOf), so the space between trees follows the recede
+      .force(
+        'trees',
+        forceTreeRepel(rootOf, {
+          cardOf: (d) => revealOf(d.stem) === 'card',
+          shareOf: (d) => scaleOf(d.stem),
+        }),
+      )
       .force(
         'treeCircles',
         forceTreeCircles(rootOf, {
@@ -414,9 +429,11 @@ export function useTreeSimulation({
   // relayout it causes is the price the reveal pays. A regime whose
   // membership did not change only re-applies the sizes: d3 re-initializes
   // a force when its accessor is set.
-  // the regime's signature: the reveals of the simulated nodes, joined —
-  // a change means the forces run with new sizes, link lengths or shares
-  const regimeSignature = (list) => list.map((n) => revealOf(n.stem)).join('|')
+  // the regime's signature: the reveal and recede scale of every
+  // simulated node, joined — a change means the forces run with new
+  // sizes, link lengths or shares
+  const regimeSignature = (list) =>
+    list.map((n) => `${revealOf(n.stem)}:${scaleOf(n.stem)}`).join('|')
 
   function reconcile() {
     if (!sim) return
@@ -425,10 +442,14 @@ export function useTreeSimulation({
       list.length !== simulated.length || list.some((n) => !simulated.includes(n))
     const signature = regimeSignature(list)
     if (!changed && signature === lastRegime) {
-      // a selection change that alters no reveal — a walk at a card stop —
-      // moves no force. Reheating here would re-energize the sim on every
-      // keypress and creep the whole forest toward the balance: the twitch.
-      // The settled forest stays exactly where it is.
+      // a selection change that alters no reveal and no recede scale — a
+      // walk at emphasis 0, where no card recedes — moves no force.
+      // Reheating here would re-energize the sim on every keypress and
+      // creep the whole forest toward the balance: the twitch. The
+      // settled forest stays exactly where it is. Within the recede, a
+      // walk changes the scales, so it re-forms and lands at the new
+      // equilibrium — the circles the paint implies are the ones the
+      // layout must hold.
       return
     }
     simulated = list

@@ -10,8 +10,10 @@
 // untouched. A `cardOf` accessor limits the push to pairs of cards — a
 // regime of small nodes separates whole trees instead (forceTreeCircles),
 // because the per-node pair count would leave a small tree overpowered by
-// a big one's pair mass and drifting into its neighbours.
-export function forceTreeRepel(rootOf, { strength = 4, radius = 2000, cardOf = null } = {}) {
+// a big one's pair mass and drifting into its neighbours. A `shareOf`
+// accessor weighs each pair by its endpoints' mean — the recede scale, so
+// the space between trees follows the size the cards paint at.
+export function forceTreeRepel(rootOf, { strength = 4, radius = 2000, cardOf = null, shareOf = () => 1 } = {}) {
   let nodes = []
   let roots = []
 
@@ -22,6 +24,7 @@ export function forceTreeRepel(rootOf, { strength = 4, radius = 2000, cardOf = n
         if (roots[i] === roots[j]) continue
         const b = nodes[j]
         if (cardOf && !(cardOf(a) && cardOf(b))) continue
+        const share = (shareOf(a) + shareOf(b)) / 2
         let dx = b.x - a.x
         let dy = b.y - a.y
         let d2 = dx * dx + dy * dy
@@ -33,7 +36,7 @@ export function forceTreeRepel(rootOf, { strength = 4, radius = 2000, cardOf = n
         }
         const d = Math.sqrt(d2)
         if (d >= radius) continue
-        const push = ((radius - d) / radius) * strength * alpha
+        const push = ((radius - d) / radius) * strength * share * alpha
         const ux = dx / d
         const uy = dy / d
         a.vx -= ux * push
