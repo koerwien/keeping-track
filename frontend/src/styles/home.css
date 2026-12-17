@@ -134,6 +134,14 @@
   word-break: break-word;
 }
 
+/* the pinned card's twin-separator: the ancestor chain after the title,
+   deliberately quieter — smaller, unbolded, faint */
+.card-path {
+  color: var(--faint);
+  font-weight: 400;
+  font-size: 12px;
+}
+
 .card-name.ghost {
   color: var(--faint);
   font-style: italic;

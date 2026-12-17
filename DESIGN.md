@@ -211,6 +211,16 @@ never a pane beside the work.
   falling back to home in the mode last chosen — classic cards, or the
   tree map (§3.5) — and if that file no longer exists, also home.
   `↑ up` from any root leads here.
+- **Pinned cards show their path only when titles collide:** two pinned
+  notes can share a title from different subtrees, and the card shows
+  only the title. While every pinned title is unique the cards stay as
+  they are; where twins exist each shows a quiet suffix (` · parent`,
+  growing to ` · grandparent / parent` when even the parents collide —
+  sibling names are unique, so a chain always separates them). The full
+  path is on hover for any card below a root. The path names ride the
+  card payload (`path`, from `forest.parse` — the stem encodes them),
+  the suffix policy is pure and tested (`pinnedSuffix.js`), and the
+  suffix renders quieter than the title.
 
 ### 3.2 The node page
 

@@ -85,6 +85,7 @@ def test_read_node_children_status_and_ghosts(store):
     assert node["children"][0] == {
         "name": "materialized",
         "stem": "root_materialized",
+        "path": ["root", "materialized"],
         "status": None,
         "exists": True,
         "hint": "",

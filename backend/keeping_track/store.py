@@ -159,6 +159,10 @@ class Store(ForestState, ForestLocations):
         return {
             "name": name,
             "stem": cstem,
+            # the full path names — the pinned cards' disambiguation
+            # suffix and the full path on hover (the tree names are free:
+            # the stem encodes them)
+            "path": forest.parse(cstem),
             "status": cstatus,
             "exists": craw is not None,  # False → a ghost child
             "hint": self._hint(cprose),  # subtle content hint

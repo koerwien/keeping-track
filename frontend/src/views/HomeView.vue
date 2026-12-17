@@ -1,10 +1,11 @@
 <script setup>
 // home: the roots, the orphans, and the capture input — a view, not a file
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import NodeCard from '../NodeCard.vue'
 import BrandLine from '../components/BrandLine.vue'
 import { usePinnedReorder } from '../composables/usePinnedReorder'
 import { useHomeWalk } from '../composables/useHomeWalk'
+import { pinnedSuffixes } from '../pinnedSuffix'
 
 const props = defineProps({
   roots: { type: Array, required: true },
@@ -43,6 +44,10 @@ const pinnedReorder = usePinnedReorder(
 // Backspace and + act on the walked card like its ✕ and + would — a
 // pinned card's ✕ unpins (nothing is deleted), a roots card's deletes
 const root = ref(null)
+
+// the pinned cards' disambiguation suffixes: silent while every title is
+// unique, the shortest ancestor chain where twins exist (pinnedSuffix.js)
+const suffixes = computed(() => pinnedSuffixes(props.pinned))
 useHomeWalk({
   root,
   open: (stem) => emit('open', stem),
@@ -86,6 +91,7 @@ function homeItem(index) {
           :drop-target="pinnedReorder.dragOver.value === p.stem"
           :draggable="true"
           :unpin="true"
+          :suffix="suffixes.get(p.stem)"
           del-title="delete this note — its whole subtree is removed"
           @open="emit('open', p.stem)"
           @del="emit('unpin', p)"

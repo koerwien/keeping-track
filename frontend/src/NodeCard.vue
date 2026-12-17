@@ -8,6 +8,10 @@ defineProps({
   dropTarget: { type: Boolean, default: false },
   draggable: { type: Boolean, default: true },
   unpin: { type: Boolean, default: false },
+  // the pinned section's disambiguation suffix (pinnedSuffix.js): the
+  // ancestor chain that separates twins with the same title — quieter
+  // than the title, and absent while the title is unique
+  suffix: { type: String, default: '' },
   delTitle: {
     type: String,
     default: 'delete this node — its whole subtree is removed',
@@ -43,7 +47,13 @@ const emit = defineEmits([
       :title="unpin ? 'unpin this note — nothing is deleted' : delTitle"
       @click.stop="emit('del', item)"
     >{{ unpin ? '☆' : '✕' }}</button>
-    <div class="card-name" :class="{ ghost: item.exists === false }">{{ item.name }}</div>
+    <!-- the full path on hover for any card below a root; the suffix is
+         the pinned section's twin-separator, quieter than the title -->
+    <div
+      class="card-name"
+      :class="{ ghost: item.exists === false }"
+      :title="item.path && item.path.length > 1 ? item.path.join(' / ') : undefined"
+    >{{ item.name }}<span v-if="suffix" class="card-path"> · {{ suffix }}</span></div>
     <div v-if="item.hint" class="card-hint">{{ item.hint }}</div>
     <div class="card-foot">
       <span

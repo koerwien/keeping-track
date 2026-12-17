@@ -21,6 +21,16 @@ def test_pinned_notes_toggle_pin_order_and_identity(store):
     assert store.pinned() == []
 
 
+def test_pinned_cards_carry_the_full_path(store):
+    store.capture(None, "root")
+    store.capture("root", "kid")
+    store.resolve("root_kid")
+    store.toggle_pin("root_kid")
+
+    card = store.pinned()[0]
+    assert card["path"] == ["root", "kid"]
+
+
 def test_starred_stems_follow_rename_cascade(store):
     store.capture(None, "root")
     store.capture("root", "kid")
