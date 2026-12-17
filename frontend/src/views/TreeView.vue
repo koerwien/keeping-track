@@ -143,6 +143,18 @@ const nearTitle = computed(() => {
 const selectedNode = computed(
   () => simNodes.find((n) => n.stem === selectedStem.value) ?? null,
 )
+// the header's crumbs: the selected node's path from its root, walked up
+// the payload's parent links — the same crumbs the classic node page
+// shows, each one a click that walks the map to that stem
+const crumbNodes = computed(() => {
+  const out = []
+  let n = selectedNode.value
+  while (n) {
+    out.unshift(n)
+    n = simNodes.find((x) => x.stem === n.parent)
+  }
+  return out
+})
 // the selected node's tree-hop distances; null when nothing is selected.
 // Kept apart from the slider so dragging it never re-walks the forest.
 const proximity = computed(() =>
@@ -778,7 +790,17 @@ watch(
         @go-info="emit('go-info')"
       >
         <template #title>
-          <span v-if="selectedNode" class="selected-title" :title="selectedNode.name">{{ selectedNode.name }}</span>
+          <nav
+            v-if="crumbNodes.length"
+            class="crumbs"
+            aria-label="the selected node's path"
+            @mousedown.prevent
+          >
+            <template v-for="(c, i) in crumbNodes" :key="c.stem">
+              <span v-if="i" class="sep">/</span>
+              <button class="link" @click="walkTo(c.stem)">{{ c.name }}</button>
+            </template>
+          </nav>
         </template>
         <div v-if="addRoot.isOpen()" class="add-root">
           <input

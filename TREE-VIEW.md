@@ -312,8 +312,9 @@ GET /api/forest  →  { roots: [stem…], nodes: [light node…] }
   SVG; both live under one `translate(x, y) scale(k)` transform. The
   expanded editor is therefore native HTML — no `foreignObject`.
 - **Node visuals:** truncated name (≈22–26 chars, full name on hover);
-  the selected card's full name also sits in the header next to the
-  branding. Status is a chip, no redundant dot. Ghosts drawn dashed. An
+  the header shows the selected node's path as **clickable crumbs** next
+  to the branding — each one a click that walks the map to that stem.
+  Status is a chip, no redundant dot. Ghosts drawn dashed. An
   unexpanded **root** gets a thicker (3 px) solid dark-gray border, a
   light grey fill and a bold name — a **starred root keeps that trunk
   look**, the pinned ★ glyph aside.
